@@ -1,0 +1,1128 @@
+[
+  {
+    "code": 2008,
+    "name": "Albania",
+    "iso": "AL",
+    "languages": [
+      {
+        "code": "sq",
+        "name": "Albanian"
+      }
+    ]
+  },
+  {
+    "code": 2012,
+    "name": "Algeria",
+    "iso": "DZ",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      },
+      {
+        "code": "ar",
+        "name": "Arabic"
+      }
+    ]
+  },
+  {
+    "code": 2024,
+    "name": "Angola",
+    "iso": "AO",
+    "languages": [
+      {
+        "code": "pt",
+        "name": "Portuguese"
+      }
+    ]
+  },
+  {
+    "code": 2032,
+    "name": "Argentina",
+    "iso": "AR",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2051,
+    "name": "Armenia",
+    "iso": "AM",
+    "languages": [
+      {
+        "code": "hy",
+        "name": "Armenian"
+      }
+    ]
+  },
+  {
+    "code": 2036,
+    "name": "Australia",
+    "iso": "AU",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2040,
+    "name": "Austria",
+    "iso": "AT",
+    "languages": [
+      {
+        "code": "de",
+        "name": "German"
+      }
+    ]
+  },
+  {
+    "code": 2031,
+    "name": "Azerbaijan",
+    "iso": "AZ",
+    "languages": [
+      {
+        "code": "az",
+        "name": "Azeri"
+      }
+    ]
+  },
+  {
+    "code": 2048,
+    "name": "Bahrain",
+    "iso": "BH",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      }
+    ]
+  },
+  {
+    "code": 2050,
+    "name": "Bangladesh",
+    "iso": "BD",
+    "languages": [
+      {
+        "code": "bn",
+        "name": "Bengali"
+      }
+    ]
+  },
+  {
+    "code": 2056,
+    "name": "Belgium",
+    "iso": "BE",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      },
+      {
+        "code": "nl",
+        "name": "Dutch"
+      },
+      {
+        "code": "de",
+        "name": "German"
+      }
+    ]
+  },
+  {
+    "code": 2068,
+    "name": "Bolivia",
+    "iso": "BO",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2070,
+    "name": "Bosnia and Herzegovina",
+    "iso": "BA",
+    "languages": [
+      {
+        "code": "bs",
+        "name": "Bosnian"
+      }
+    ]
+  },
+  {
+    "code": 2076,
+    "name": "Brazil",
+    "iso": "BR",
+    "languages": [
+      {
+        "code": "pt",
+        "name": "Portuguese"
+      }
+    ]
+  },
+  {
+    "code": 2100,
+    "name": "Bulgaria",
+    "iso": "BG",
+    "languages": [
+      {
+        "code": "bg",
+        "name": "Bulgarian"
+      }
+    ]
+  },
+  {
+    "code": 2854,
+    "name": "Burkina Faso",
+    "iso": "BF",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2116,
+    "name": "Cambodia",
+    "iso": "KH",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2120,
+    "name": "Cameroon",
+    "iso": "CM",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2124,
+    "name": "Canada",
+    "iso": "CA",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2152,
+    "name": "Chile",
+    "iso": "CL",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2170,
+    "name": "Colombia",
+    "iso": "CO",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2188,
+    "name": "Costa Rica",
+    "iso": "CR",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2384,
+    "name": "Cote d'Ivoire",
+    "iso": "CI",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2191,
+    "name": "Croatia",
+    "iso": "HR",
+    "languages": [
+      {
+        "code": "hr",
+        "name": "Croatian"
+      }
+    ]
+  },
+  {
+    "code": 2196,
+    "name": "Cyprus",
+    "iso": "CY",
+    "languages": [
+      {
+        "code": "el",
+        "name": "Greek"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2203,
+    "name": "Czechia",
+    "iso": "CZ",
+    "languages": [
+      {
+        "code": "cs",
+        "name": "Czech"
+      }
+    ]
+  },
+  {
+    "code": 2208,
+    "name": "Denmark",
+    "iso": "DK",
+    "languages": [
+      {
+        "code": "da",
+        "name": "Danish"
+      }
+    ]
+  },
+  {
+    "code": 2218,
+    "name": "Ecuador",
+    "iso": "EC",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2818,
+    "name": "Egypt",
+    "iso": "EG",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2222,
+    "name": "El Salvador",
+    "iso": "SV",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2233,
+    "name": "Estonia",
+    "iso": "EE",
+    "languages": [
+      {
+        "code": "et",
+        "name": "Estonian"
+      }
+    ]
+  },
+  {
+    "code": 2246,
+    "name": "Finland",
+    "iso": "FI",
+    "languages": [
+      {
+        "code": "fi",
+        "name": "Finnish"
+      }
+    ]
+  },
+  {
+    "code": 2250,
+    "name": "France",
+    "iso": "FR",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2276,
+    "name": "Germany",
+    "iso": "DE",
+    "languages": [
+      {
+        "code": "de",
+        "name": "German"
+      }
+    ]
+  },
+  {
+    "code": 2288,
+    "name": "Ghana",
+    "iso": "GH",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2300,
+    "name": "Greece",
+    "iso": "GR",
+    "languages": [
+      {
+        "code": "el",
+        "name": "Greek"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2320,
+    "name": "Guatemala",
+    "iso": "GT",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2344,
+    "name": "Hong Kong",
+    "iso": "HK",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "zh-TW",
+        "name": "Chinese (Traditional)"
+      }
+    ]
+  },
+  {
+    "code": 2348,
+    "name": "Hungary",
+    "iso": "HU",
+    "languages": [
+      {
+        "code": "hu",
+        "name": "Hungarian"
+      }
+    ]
+  },
+  {
+    "code": 2356,
+    "name": "India",
+    "iso": "IN",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "hi",
+        "name": "Hindi"
+      }
+    ]
+  },
+  {
+    "code": 2360,
+    "name": "Indonesia",
+    "iso": "ID",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "id",
+        "name": "Indonesian"
+      }
+    ]
+  },
+  {
+    "code": 2372,
+    "name": "Ireland",
+    "iso": "IE",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2376,
+    "name": "Israel",
+    "iso": "IL",
+    "languages": [
+      {
+        "code": "he",
+        "name": "Hebrew"
+      },
+      {
+        "code": "ar",
+        "name": "Arabic"
+      }
+    ]
+  },
+  {
+    "code": 2380,
+    "name": "Italy",
+    "iso": "IT",
+    "languages": [
+      {
+        "code": "it",
+        "name": "Italian"
+      }
+    ]
+  },
+  {
+    "code": 2392,
+    "name": "Japan",
+    "iso": "JP",
+    "languages": [
+      {
+        "code": "ja",
+        "name": "Japanese"
+      }
+    ]
+  },
+  {
+    "code": 2400,
+    "name": "Jordan",
+    "iso": "JO",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      }
+    ]
+  },
+  {
+    "code": 2398,
+    "name": "Kazakhstan",
+    "iso": "KZ",
+    "languages": [
+      {
+        "code": "ru",
+        "name": "Russian"
+      }
+    ]
+  },
+  {
+    "code": 2404,
+    "name": "Kenya",
+    "iso": "KE",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2428,
+    "name": "Latvia",
+    "iso": "LV",
+    "languages": [
+      {
+        "code": "lv",
+        "name": "Latvian"
+      }
+    ]
+  },
+  {
+    "code": 2440,
+    "name": "Lithuania",
+    "iso": "LT",
+    "languages": [
+      {
+        "code": "lt",
+        "name": "Lithuanian"
+      }
+    ]
+  },
+  {
+    "code": 2458,
+    "name": "Malaysia",
+    "iso": "MY",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "ms",
+        "name": "Malay"
+      }
+    ]
+  },
+  {
+    "code": 2470,
+    "name": "Malta",
+    "iso": "MT",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2484,
+    "name": "Mexico",
+    "iso": "MX",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2498,
+    "name": "Moldova",
+    "iso": "MD",
+    "languages": [
+      {
+        "code": "ro",
+        "name": "Romanian"
+      }
+    ]
+  },
+  {
+    "code": 2492,
+    "name": "Monaco",
+    "iso": "MC",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2504,
+    "name": "Morocco",
+    "iso": "MA",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      },
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2104,
+    "name": "Myanmar (Burma)",
+    "iso": "MM",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2528,
+    "name": "Netherlands",
+    "iso": "NL",
+    "languages": [
+      {
+        "code": "nl",
+        "name": "Dutch"
+      }
+    ]
+  },
+  {
+    "code": 2554,
+    "name": "New Zealand",
+    "iso": "NZ",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2558,
+    "name": "Nicaragua",
+    "iso": "NI",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2566,
+    "name": "Nigeria",
+    "iso": "NG",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2807,
+    "name": "North Macedonia",
+    "iso": "MK",
+    "languages": [
+      {
+        "code": "mk",
+        "name": "Macedonian"
+      }
+    ]
+  },
+  {
+    "code": 2578,
+    "name": "Norway",
+    "iso": "NO",
+    "languages": [
+      {
+        "code": "nb",
+        "name": "Norwegian (Bokm\u00e5l)"
+      }
+    ]
+  },
+  {
+    "code": 2586,
+    "name": "Pakistan",
+    "iso": "PK",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "ur",
+        "name": "Urdu"
+      }
+    ]
+  },
+  {
+    "code": 2591,
+    "name": "Panama",
+    "iso": "PA",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2600,
+    "name": "Paraguay",
+    "iso": "PY",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2604,
+    "name": "Peru",
+    "iso": "PE",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2608,
+    "name": "Philippines",
+    "iso": "PH",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "tl",
+        "name": "Tagalog"
+      }
+    ]
+  },
+  {
+    "code": 2616,
+    "name": "Poland",
+    "iso": "PL",
+    "languages": [
+      {
+        "code": "pl",
+        "name": "Polish"
+      }
+    ]
+  },
+  {
+    "code": 2620,
+    "name": "Portugal",
+    "iso": "PT",
+    "languages": [
+      {
+        "code": "pt",
+        "name": "Portuguese"
+      }
+    ]
+  },
+  {
+    "code": 2642,
+    "name": "Romania",
+    "iso": "RO",
+    "languages": [
+      {
+        "code": "ro",
+        "name": "Romanian"
+      }
+    ]
+  },
+  {
+    "code": 2682,
+    "name": "Saudi Arabia",
+    "iso": "SA",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2686,
+    "name": "Senegal",
+    "iso": "SN",
+    "languages": [
+      {
+        "code": "fr",
+        "name": "French"
+      }
+    ]
+  },
+  {
+    "code": 2688,
+    "name": "Serbia",
+    "iso": "RS",
+    "languages": [
+      {
+        "code": "sr",
+        "name": "Serbian"
+      }
+    ]
+  },
+  {
+    "code": 2702,
+    "name": "Singapore",
+    "iso": "SG",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "zh-CN",
+        "name": "Chinese (Simplified)"
+      }
+    ]
+  },
+  {
+    "code": 2703,
+    "name": "Slovakia",
+    "iso": "SK",
+    "languages": [
+      {
+        "code": "sk",
+        "name": "Slovak"
+      }
+    ]
+  },
+  {
+    "code": 2705,
+    "name": "Slovenia",
+    "iso": "SI",
+    "languages": [
+      {
+        "code": "sl",
+        "name": "Slovenian"
+      }
+    ]
+  },
+  {
+    "code": 2710,
+    "name": "South Africa",
+    "iso": "ZA",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2410,
+    "name": "South Korea",
+    "iso": "KR",
+    "languages": [
+      {
+        "code": "ko",
+        "name": "Korean"
+      }
+    ]
+  },
+  {
+    "code": 2724,
+    "name": "Spain",
+    "iso": "ES",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2144,
+    "name": "Sri Lanka",
+    "iso": "LK",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2752,
+    "name": "Sweden",
+    "iso": "SE",
+    "languages": [
+      {
+        "code": "sv",
+        "name": "Swedish"
+      }
+    ]
+  },
+  {
+    "code": 2756,
+    "name": "Switzerland",
+    "iso": "CH",
+    "languages": [
+      {
+        "code": "de",
+        "name": "German"
+      },
+      {
+        "code": "fr",
+        "name": "French"
+      },
+      {
+        "code": "it",
+        "name": "Italian"
+      }
+    ]
+  },
+  {
+    "code": 2158,
+    "name": "Taiwan",
+    "iso": "TW",
+    "languages": [
+      {
+        "code": "zh-TW",
+        "name": "Chinese (Traditional)"
+      }
+    ]
+  },
+  {
+    "code": 2764,
+    "name": "Thailand",
+    "iso": "TH",
+    "languages": [
+      {
+        "code": "th",
+        "name": "Thai"
+      }
+    ]
+  },
+  {
+    "code": 2788,
+    "name": "Tunisia",
+    "iso": "TN",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      }
+    ]
+  },
+  {
+    "code": 2792,
+    "name": "Turkiye",
+    "iso": "TR",
+    "languages": [
+      {
+        "code": "tr",
+        "name": "Turkish"
+      }
+    ]
+  },
+  {
+    "code": 2804,
+    "name": "Ukraine",
+    "iso": "UA",
+    "languages": [
+      {
+        "code": "uk",
+        "name": "Ukrainian"
+      },
+      {
+        "code": "ru",
+        "name": "Russian"
+      }
+    ]
+  },
+  {
+    "code": 2784,
+    "name": "United Arab Emirates",
+    "iso": "AE",
+    "languages": [
+      {
+        "code": "ar",
+        "name": "Arabic"
+      },
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2826,
+    "name": "United Kingdom",
+    "iso": "GB",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      }
+    ]
+  },
+  {
+    "code": 2840,
+    "name": "United States",
+    "iso": "US",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2858,
+    "name": "Uruguay",
+    "iso": "UY",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2862,
+    "name": "Venezuela",
+    "iso": "VE",
+    "languages": [
+      {
+        "code": "es",
+        "name": "Spanish"
+      }
+    ]
+  },
+  {
+    "code": 2704,
+    "name": "Vietnam",
+    "iso": "VN",
+    "languages": [
+      {
+        "code": "en",
+        "name": "English"
+      },
+      {
+        "code": "vi",
+        "name": "Vietnamese"
+      }
+    ]
+  }
+]

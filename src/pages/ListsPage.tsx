@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, ArrowUpRight, Folder, FolderPlus, Plus, RefreshCw, Search, Target, Trash2 } from 'lucide-react';
+import { api, ApiClientError } from '../lib/api';
+import { useLists } from '../lib/hooks';
+import { formatRelative } from '../lib/format';
+import { CreateListModal } from '../components/CreateListModal';
+import { Favicon } from '../components/Favicon';
+import { RefreshAllProjectsModal } from '../components/RefreshAllProjectsModal';
+import { ErrorPanel } from '../components/StateBlocks';
+import { useToast } from '../components/Toast';
+
+const FOLDER_COLORS = ['#d8f45b', '#ffe0a8', '#c8e7ff', '#ffd1c4', '#e7dcff', '#cdeee9'];
+
+export function ListsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const listsQuery = useLists();
+  const lists = listsQuery.data?.lists || [];
+  const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
+  const [refreshAllOpen, setRefreshAllOpen] = useState(searchParams.get('refresh') === 'all');
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1') setCreateOpen(true);
+    if (searchParams.get('refresh') === 'all') setRefreshAllOpen(true);
+  }, [searchParams]);
+
+  const closeRefreshAll = () => {
+    setRefreshAllOpen(false);
+    if (searchParams.has('refresh')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('refresh');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const closeCreate = () => {
+    setCreateOpen(false);
+    if (searchParams.has('new')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('new');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => api.deleteList(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lists'] });
+      queryClient.invalidateQueries({ queryKey: ['status'] });
+      toast('Keyword list deleted.', 'success');
+    },
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not delete the list.', 'error'),
+  });
+
+  const confirmDelete = (id: string, name: string, count: number) => {
+    const ok = window.confirm(`Delete “${name}”?\n\nThis removes the list and its ${count} saved keyword${count === 1 ? '' : 's'} from Queryfern. Cached metrics stay in the local cache.`);
+    if (ok) deleteMutation.mutate(id);
+  };
+
+  const totalKeywords = lists.reduce((sum, list) => sum + list.keywordCount, 0);
+
+  return (
+    <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow">Keyword lists</div>
+          <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[46px]">Keep the keywords worth acting on.</h1>
+          <p className="mt-3 max-w-[600px] text-[14px] leading-relaxed text-muted">
+            Group keywords around a project, client, or content sprint. Lists are stored locally in Queryfern; metrics are only fetched when you ask for them.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setRefreshAllOpen(true)}
+            className="btn btn-ghost"
+            title="Fetch fresh keyword metrics and domain positions for every list"
+          >
+            <RefreshCw size={15} /> Refresh all projects
+          </button>
+          <Link to="/" className="btn btn-ghost">
+            <Search size={15} /> Explore a keyword
+          </Link>
+          <button type="button" onClick={() => setCreateOpen(true)} className="btn btn-primary">
+            <Plus size={16} strokeWidth={2.4} /> New list
+          </button>
+        </div>
+      </div>
+
+      {lists.length > 0 ? (
+        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-muted">
+          <span>
+            <span className="font-semibold text-ink tnum">{lists.length}</span> list{lists.length === 1 ? '' : 's'}
+          </span>
+          <span className="text-muted-2">·</span>
+          <span>
+            <span className="font-semibold text-ink tnum">{totalKeywords}</span> saved keyword{totalKeywords === 1 ? '' : 's'}
+          </span>
+          <span className="text-muted-2">·</span>
+          <span>Up to 100 keywords per list</span>
+        </div>
+      ) : null}
+
+      <div className="mt-6">
+        {listsQuery.isLoading ? (
+          <div className="card divide-y divide-line overflow-hidden">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="flex items-center gap-4 px-5 py-5">
+                <div className="skeleton h-11 w-11 rounded-2xl" />
+                <div className="flex-1 space-y-2">
+                  <div className="skeleton h-4 w-44" />
+                  <div className="skeleton h-3 w-72" />
+                </div>
+                <div className="skeleton h-4 w-16" />
+              </div>
+            ))}
+          </div>
+        ) : listsQuery.isError ? (
+          <ErrorPanel error={listsQuery.error} onRetry={() => listsQuery.refetch()} title="Could not load your keyword lists" />
+        ) : lists.length === 0 ? (
+          <div className="card relative overflow-hidden px-6 py-14 text-center sm:py-20">
+            <div className="dot-grid pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(circle_at_center,black,transparent_72%)]" aria-hidden="true" />
+            <div className="relative mx-auto max-w-[480px]">
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-[20px] bg-contrast text-lime shadow-[0_18px_40px_-18px_rgba(14,27,26,0.5)]">
+                <FolderPlus size={24} strokeWidth={1.9} />
+              </span>
+              <h2 className="font-display mt-5 text-[26px] font-semibold tracking-[-0.03em] text-ink">No keyword lists yet</h2>
+              <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                Start with a name, then add keywords from any ideas table or the bulk overview. You can also paste a list of seed keywords to begin.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                <button type="button" onClick={() => setCreateOpen(true)} className="btn btn-primary">
+                  <Plus size={16} /> Create your first list
+                </button>
+                <Link to="/" className="btn btn-ghost">
+                  <Search size={15} /> Explore a keyword
+                </Link>
+              </div>
+              <div className="mt-8 grid gap-2 text-left">
+                {[
+                  ['Save from any table', 'Tick keywords in Matching terms, Related terms, Search suggestions, or the bulk overview, then choose “Add to list”.'],
+                  ['Load metrics on demand', 'Open a list and load overview metrics for every keyword in one request — cached keywords are free.'],
+                  ['Export when ready', 'Download the saved keywords or the full metrics table as CSV.'],
+                ].map(([title, text]) => (
+                  <div key={title} className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface/80 px-3.5 py-3">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-lime text-on-accent">
+                      <ArrowRight size={11} strokeWidth={2.6} />
+                    </span>
+                    <p className="text-[12px] leading-relaxed text-muted">
+                      <span className="font-semibold text-ink">{title}.</span> {text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="card overflow-hidden">
+            <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_110px_110px_92px] items-center gap-4 border-b border-line bg-surface-2/70 px-5 py-3 text-[11.5px] font-semibold text-muted md:grid">
+              <span>List</span>
+              <span>Saved keywords</span>
+              <span>Keywords</span>
+              <span>Updated</span>
+              <span className="text-right">Actions</span>
+            </div>
+            <div className="divide-y divide-line/80">
+              {lists.map((list, index) => (
+                <div
+                  key={list.id}
+                  className="group grid grid-cols-1 gap-3 px-5 py-4 transition hover:bg-row-hover md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_110px_110px_92px] md:items-center md:gap-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    {list.targetDomain ? (
+                      <Favicon domain={list.targetDomain} size={44} className="rounded-2xl shadow-[0_2px_8px_-2px_rgba(14,27,26,0.18)]" />
+                    ) : (
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[#0e1b1a]" style={{ background: FOLDER_COLORS[index % FOLDER_COLORS.length] }}>
+                        <Folder size={19} strokeWidth={1.9} />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <Link to={`/lists/${list.id}`} className="focus-ring block truncate rounded font-display text-[18px] font-semibold leading-tight tracking-[-0.02em] text-ink decoration-line-strong underline-offset-4 hover:underline">
+                        {list.name}
+                      </Link>
+                      <p className="mt-1 line-clamp-1 text-[12px] text-muted">{list.description || 'No description'}</p>
+                      {list.targetDomain ? (
+                        <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full border border-lime-2/60 bg-lime/20 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
+                          <Target size={10} strokeWidth={2.2} className="shrink-0" />
+                          Tracking <span className="truncate font-mono font-medium">{list.targetDomain}</span>
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap gap-1.5">
+                    {list.preview.length ? (
+                      <>
+                        {list.preview.slice(0, 3).map((keyword) => (
+                          <span key={keyword} className="max-w-[150px] truncate rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-muted" title={keyword}>
+                            {keyword}
+                          </span>
+                        ))}
+                        {list.keywordCount > 3 ? (
+                          <span className="rounded-lg px-1.5 py-1 font-mono text-[10.5px] text-muted-2">+{list.keywordCount - 3}</span>
+                        ) : null}
+                      </>
+                    ) : (
+                      <span className="text-[12px] italic text-muted-2">No keywords yet</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink tnum md:block">
+                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">KEYWORDS</span>
+                    {list.keywordCount}
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[12px] text-muted md:block">
+                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">UPDATED</span>
+                    {formatRelative(list.updatedAt)}
+                  </div>
+                  <div className="flex items-center gap-1.5 md:justify-end">
+                    <Link
+                      to={`/lists/${list.id}`}
+                      className="focus-ring inline-flex h-8 items-center gap-1 rounded-full bg-contrast px-3 text-[12px] font-semibold text-contrast-text transition hover:bg-contrast-2"
+                    >
+                      Open <ArrowUpRight size={13} />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => confirmDelete(list.id, list.name, list.keywordCount)}
+                      disabled={deleteMutation.isPending}
+                      className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad disabled:opacity-40"
+                      title={`Delete ${list.name}`}
+                      aria-label={`Delete ${list.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CreateListModal open={createOpen} onClose={closeCreate} />
+      <RefreshAllProjectsModal open={refreshAllOpen} onClose={closeRefreshAll} />
+    </div>
+  );
+}

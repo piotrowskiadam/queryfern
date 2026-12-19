@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e1b1a" />
+    <meta
+      name="description"
+      content="Queryfern is a local keyword research workspace powered by DataForSEO."
+    />
+    <title>Queryfern — Keyword research</title>
+    <script>
+      // Apply the saved theme before first paint so there is no flash of the default palette.
+      (function () {
+        try {
+          var prefs = JSON.parse(localStorage.getItem('queryfern.theme.v2') || 'null') || {};
+          var mode = prefs.mode === 'dark' ? 'dark' : 'light';
+          var light = ['original', 'solarized-light', 'github-light', 'catppuccin-latte', 'rose-pine-dawn'];
+          var dark = ['queryfern-dark', 'dracula', 'monokai', 'nord', 'one-dark'];
+          var id = mode === 'dark'
+            ? (dark.indexOf(prefs.dark) >= 0 ? prefs.dark : 'queryfern-dark')
+            : (light.indexOf(prefs.light) >= 0 ? prefs.light : 'original');
+          var root = document.documentElement;
+          root.dataset.theme = id;
+          root.dataset.mode = mode;
+          root.style.colorScheme = mode;
+        } catch (error) {}
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

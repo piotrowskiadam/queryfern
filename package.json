@@ -1,0 +1,72 @@
+{
+  "name": "queryfern",
+  "version": "1.0.0",
+  "description": "A local keyword research workspace powered by the DataForSEO API.",
+  "license": "MIT",
+  "author": "Adam Piotrowski",
+  "homepage": "https://github.com/piotrowskiadam/queryfern#readme",
+  "bugs": {
+    "url": "https://github.com/piotrowskiadam/queryfern/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/piotrowskiadam/queryfern.git"
+  },
+  "keywords": [
+    "keyword-research",
+    "seo",
+    "dataforseo",
+    "serp",
+    "express",
+    "react"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c cyan,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "NODE_ENV=production tsx server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "desktop:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop/server.cjs",
+    "desktop:prepare": "npm run build && npm run desktop:server",
+    "desktop:start": "npm run desktop:prepare && electron . --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer",
+    "desktop:package": "npm run desktop:prepare && node desktop/package.mjs",
+    "desktop:install": "npm run desktop:package && bash desktop/install-local.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@tanstack/react-query": "^5.108.8",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "main": "desktop/main.cjs"
+}

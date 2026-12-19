@@ -1,0 +1,307 @@
+// Shared types used by both the Express server and the React client.
+
+export interface LanguageOption {
+  code: string;
+  name: string;
+}
+
+export interface LocationOption {
+  code: number;
+  name: string;
+  iso: string;
+  languages: LanguageOption[];
+}
+
+export interface MonthlyPoint {
+  year: number;
+  month: number;
+  volume: number | null;
+}
+
+export interface KeywordRow {
+  keyword: string;
+  volume: number | null;
+  kd: number | null;
+  cpc: number | null;
+  competition: number | null;
+  competitionLevel: string | null;
+  intent: string | null;
+  foreignIntents: string[];
+  trendMonthly: number | null;
+  trendQuarterly: number | null;
+  trendYearly: number | null;
+  monthly: MonthlyPoint[];
+  serpFeatures: string[];
+  coreKeyword: string | null;
+  lastUpdated: string | null;
+  lowTopBid: number | null;
+  highTopBid: number | null;
+  avgBacklinks: number | null;
+  avgReferringDomains: number | null;
+  avgMainDomainRank: number | null;
+  trafficPotential?: number | null;
+  tpKeywordsCount?: number | null;
+  tpTargetUrl?: string | null;
+  categories?: number[];
+}
+
+export interface OverviewResponse {
+  keyword: string;
+  row: KeywordRow;
+  location: LocationOption;
+  language: LanguageOption;
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+}
+
+export type BulkOverviewRow = KeywordRow & { cached?: boolean };
+
+export interface BulkOverviewResponse {
+  rows: BulkOverviewRow[];
+  missing: string[];
+  cost: number;
+  cachedCount: number;
+  liveCount: number;
+  fetchedAt: string;
+  location: LocationOption;
+  language: LanguageOption;
+}
+
+export type IdeaType = 'matching' | 'related' | 'suggestions';
+
+export interface IdeasResponse {
+  type: IdeaType;
+  seedKeyword: string;
+  items: KeywordRow[];
+  totalAvailable: number;
+  itemsCount: number;
+  sourceLabel: string;
+  params: Record<string, string | number | boolean>;
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+}
+
+export interface SerpRow {
+  position: number;
+  title: string;
+  url: string;
+  displayUrl: string;
+  domain: string;
+  description: string | null;
+  domainRank: number | null;
+  pageRank: number | null;
+  backlinks: number | null;
+  estTraffic: number | null;
+  trafficValue: number | null;
+  isVideo?: boolean;
+  isFeaturedSnippet?: boolean;
+  breadcrumb?: string | null;
+}
+
+export interface SerpResponse {
+  keyword: string;
+  items: SerpRow[];
+  itemTypes: string[];
+  seResultsCount: number | null;
+  peopleAlsoAsk: string[];
+  relatedSearches: string[];
+  topUrl: string | null;
+  fetchedAt: string;
+  datetime: string | null;
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+  checkUrl: string | null;
+  location: LocationOption;
+  language: LanguageOption;
+}
+
+export interface TrafficPotentialResponse {
+  targetUrl: string;
+  etv: number | null;
+  keywordCount: number | null;
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+}
+
+export interface CountryVolume {
+  code: string;
+  name: string;
+  volume: number;
+  percentage: number;
+}
+
+export interface GlobalVolumeResponse {
+  keyword: string;
+  searchVolume: number | null;
+  countries: CountryVolume[];
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+}
+
+export interface KeywordListSummary {
+  id: string;
+  name: string;
+  description: string;
+  keywordCount: number;
+  createdAt: string;
+  updatedAt: string;
+  preview: string[];
+  targetDomain: string | null;
+}
+
+export interface KeywordList {
+  id: string;
+  name: string;
+  description: string;
+  keywords: string[];
+  createdAt: string;
+  updatedAt: string;
+  targetDomain: string | null;
+}
+
+export interface TrackedDomain {
+  domain: string;
+  listId?: string;
+  listName?: string;
+}
+
+export interface ListPositionItem {
+  keyword: string;
+  position: number | null;
+}
+
+export interface ListPositionsResponse {
+  listId: string;
+  domain: string;
+  items: ListPositionItem[];
+  foundCount: number;
+  totalCount: number;
+  location: LocationOption;
+  language: LanguageOption;
+  cached: boolean;
+  cachedAt: string;
+  cost: number;
+  source: string;
+}
+
+export interface UsageEntry {
+  ts: string;
+  endpoint: string;
+  label: string;
+  cost: number;
+}
+
+export interface UsageSummary {
+  today: number;
+  month: number;
+  total: number;
+  calls: number;
+  monthCalls: number;
+  recent: UsageEntry[];
+}
+
+export interface AccountInfo {
+  loginMasked: string;
+  balance: number | null;
+  totalDeposited: number | null;
+  currency: string;
+  fetchedAt: string;
+  dailyLimit?: number | null;
+  dailyUsed?: number | null;
+}
+
+export interface AuthStatus {
+  configured: boolean;
+  source: 'settings' | 'env' | 'none';
+  loginMasked: string | null;
+}
+
+export interface SettingsInfo {
+  budgetCap: number;
+  cacheTtlHours: number;
+}
+
+export interface StatusResponse {
+  auth: AuthStatus;
+  settings: SettingsInfo;
+  usage: UsageSummary;
+  cache: { entries: number; bytes: number };
+  listsCount: number;
+  version: string;
+}
+
+export interface ApiErrorBody {
+  error: string;
+  code?: string;
+  details?: string;
+  needsCredentials?: boolean;
+}
+
+export interface ProjectsRefreshEstimateList {
+  listId: string;
+  listName: string;
+  keywordCount: number;
+  targetDomain: string | null;
+  checksPositions: boolean;
+  keywordEntries?: number;
+}
+
+export interface ProjectsRefreshEstimate {
+  location: LocationOption;
+  language: LanguageOption;
+  totals: {
+    lists: number;
+    activeLists: number;
+    listsWithDomain: number;
+    keywords: number;
+    uniqueKeywords: number;
+    batches: number;
+    positionChecks: number;
+  };
+  estimate: {
+    overviewCost: number;
+    positionsCost: number;
+    totalCost: number;
+  };
+  lists: ProjectsRefreshEstimateList[];
+}
+
+export interface ProjectsRefreshListResult {
+  listId: string;
+  listName: string;
+  keywordCount: number;
+  targetDomain: string | null;
+  foundCount: number | null;
+  totalCount: number | null;
+  positions: ListPositionItem[] | null;
+  error?: string | null;
+}
+
+export interface ProjectsRefreshResult {
+  refreshedAt: string;
+  location: LocationOption;
+  language: LanguageOption;
+  totals: {
+    lists: number;
+    activeLists: number;
+    listsWithDomain: number;
+    uniqueKeywords: number;
+    overviewFetched: number;
+    overviewMissing: string[];
+    positionChecks: number;
+    positionsChecked: number;
+    positionsFound: number;
+  };
+  cost: {
+    overview: number;
+    positions: number;
+    total: number;
+  };
+  lists: ProjectsRefreshListResult[];
+  failures: Array<{ scope: string; message: string }>;
+}
