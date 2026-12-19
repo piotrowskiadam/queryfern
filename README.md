@@ -8,7 +8,9 @@
 Queryfern is a local keyword research workspace powered by your **DataForSEO** API credentials. Search a keyword to see its volume, difficulty, traffic potential, and 12-month trend, inspect the live Google SERP, explore hundreds of keyword ideas, save the winners to lists, and export everything to CSV. Everything runs on your machine — there is no database, no account, and no external service between you and DataForSEO.
 
 <p align="center">
-  <a href="https://github.com/piotrowskiadam/queryfern/issues"><strong>Report an issue</strong></a>
+  <a href="https://github.com/piotrowskiadam/queryfern/releases/latest"><strong>Download</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/piotrowskiadam/queryfern/issues">Report an issue</a>
   &nbsp;·&nbsp;
   <a href="https://app.dataforseo.com/api-access">DataForSEO API access</a>
   &nbsp;·&nbsp;
@@ -129,7 +131,9 @@ DataForSEO's REST API uses HTTP Basic auth built from your API **login** and **p
 
 ### Linux desktop app
 
-Queryfern includes an optional Electron wrapper for Linux x64 that runs the local Express server in-process and opens the UI in its own window. To build and install it for the current user:
+Queryfern includes an optional Electron wrapper for Linux x64 that runs the local Express server in-process and opens the UI in its own window. Prebuilt archives are attached to [GitHub Releases](https://github.com/piotrowskiadam/queryfern/releases): a Linux desktop package, a self-contained web/API server (needs only Node.js 22+, run `node server.cjs`), and a source snapshot.
+
+To build and install it for the current user:
 
 ```bash
 npm run desktop:install

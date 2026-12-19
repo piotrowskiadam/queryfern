@@ -5,4 +5,6 @@ dist
 *.log
 .DS_Store
 release/
+release-artifacts/
+.release-stage.*
 desktop/server.cjs
