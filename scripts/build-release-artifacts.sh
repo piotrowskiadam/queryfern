@@ -71,7 +71,10 @@ QUERYFERN_DATA_DIR is set.
 EOF
 tar -C "$STAGE" -czf "$OUT/queryfern-$VERSION-linux-x64.tar.gz" "queryfern-$VERSION-linux-x64"
 
-# 3. Source snapshot (tracked files only, no node_modules/.env/.data/build output).
+# 3. Linux distribution packages (deb, rpm, AppImage).
+bash scripts/package-linux.sh "$ROOT/release/Queryfern-linux-x64" "$VERSION" "$OUT"
+
+# 4. Source snapshot (tracked files only, no node_modules/.env/.data/build output).
 git archive --format=zip --prefix="queryfern-$VERSION/" -o "$OUT/queryfern-$VERSION-source.zip" HEAD
 
 echo "[release] Built artifacts in $OUT:"

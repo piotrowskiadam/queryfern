@@ -25,20 +25,12 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 
 ## Highlights
 
-- **Overview** — Keyword Difficulty gauge (0–100), search volume and trend, traffic potential, global volume, CPC, paid competition, search intent, core keyword, top-10 link profile, SERP features, 12/24-month volume chart, top-ranking pages, People Also Ask, and a top-five keyword-ideas preview.
-- **Matching terms** — broad Terms match or exact Phrase match, a Questions-only filter, and client-side filters for volume, KD, CPC, intent, SERP feature, include/exclude terms, and free-text search.
-- **Related terms** — Google's related-searches graph at depth 1–3 with the same filter and sort controls.
-- **Search suggestions** — Google Ads keyword suggestions enriched with DataForSEO Keyword Difficulty and search intent.
-- **SERP overview** — live Google top 10 with resolved publisher links, domain/page rank, backlinks, estimated traffic from the query, traffic value, SERP features, PAA, and related searches. Hidden Google redirect links in the Overview preview can be unlocked in place with **Unlock links** (or by opening the SERP overview tab).
-- **Bulk overview** — paste up to 100 keywords and compare them in one sortable, filterable table.
-- **Keyword lists with domain tracking** — save keywords from any table, load metrics on demand, edit/delete lists, remove keywords, export CSV. Give a list a **tracked domain** (e.g. `example.com`) and loading metrics adds a **Position** column with your domain's current organic position (top 100, subdomains included) for every keyword. Matches are highlighted in the Overview preview and SERP overview with a **Your domain** badge. Lists hold up to 100 keywords and are stored locally.
-- **Settings & usage** — connect or replace your DataForSEO key, see your real account balance, track Queryfern's API spend, set a monthly budget cap, adjust cache lifetime, clear the local cache, and read exactly how every metric maps to DataForSEO.
-- **Built for real API costs** — every request is cached locally, every live response shows its actual DataForSEO cost, expensive actions ask for confirmation first, and cached data is always free.
-- **Refresh all projects** — one button on the All lists page and a refresh icon next to “Keyword lists” in the sidebar. It opens a cost-estimate dialog, then bypasses the cache for every saved keyword and every tracked-domain position check across all lists.
-- **Destination favicons** — SERP overview rows show each publisher's real favicon instead of a letter tile. Icons are proxied and cached locally under `.data/favicons` (Google favicon service, with DuckDuckGo as fallback), and the coloured initial tile returns automatically whenever a site has no icon. Lists with a tracked domain reuse that favicon as their folder icon in the sidebar and All lists view; lists without a domain keep the generic folder.
-- **Appearance themes** — Settings → Appearance offers a Light / Dark mode switch and a second dropdown listing the themes for that mode: Original Queryfern, Solarized Light, GitHub Light, Catppuccin Latte, Rosé Pine Dawn (light) and Original Queryfern Dark, Dracula, Monokai, Nord, One Dark (dark).
-- **Country flags** — location pickers show the country flag emoji next to each market, including the selected market in the trigger button.
-- **GNOME desktop app** — an Electron shell with a native window, icon, app-grid entry, and Desktop shortcut. It starts its own local API server and shares the project's data and credentials. See [Linux desktop app](#linux-desktop-app).
+- **Keyword overview** — search volume and 12/24-month trend, Keyword Difficulty gauge, traffic potential, global volume, CPC, paid competition, intent, SERP features, core keyword, top pages, and People Also Ask.
+- **Ideas, SERPs, and bulk views** — Matching terms, Related terms, and Google Ads suggestions with filters and CSV export; a live top-10 SERP overview with resolved links, rank/backlink metrics, estimated traffic, and favicons; bulk comparison for up to 100 keywords.
+- **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all projects with a cost estimate before anything is billed.
+- **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
+- **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).
+- **Linux desktop app** — optional Electron shell with a native window, app-grid entry, and Desktop shortcut that shares the workspace's local data and credentials. See [Linux desktop app](#linux-desktop-app).
 
 ![Keyword overview](docs/screenshots/overview.png)
 
@@ -62,6 +54,29 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 ![Settings](docs/screenshots/settings.png)
 
 </details>
+
+---
+
+## Themes & appearance
+
+Queryfern ships with **10 built-in themes — five light and five dark** — and every screen, chart, table, modal, and tooltip follows the active palette. Open **Settings → Appearance** to switch color mode and theme; each mode remembers its own selection, and the live preview updates instantly.
+
+| Light | Dark |
+| --- | --- |
+| **Original Queryfern**<br><img src="docs/themes/original.png" alt="Original Queryfern theme" width="100%"> | **Original Queryfern Dark**<br><img src="docs/themes/queryfern-dark.png" alt="Original Queryfern Dark theme" width="100%"> |
+| **Solarized Light**<br><img src="docs/themes/solarized-light.png" alt="Solarized Light theme" width="100%"> | **Dracula**<br><img src="docs/themes/dracula.png" alt="Dracula theme" width="100%"> |
+| **GitHub Light**<br><img src="docs/themes/github-light.png" alt="GitHub Light theme" width="100%"> | **Monokai**<br><img src="docs/themes/monokai.png" alt="Monokai theme" width="100%"> |
+| **Catppuccin Latte**<br><img src="docs/themes/catppuccin-latte.png" alt="Catppuccin Latte theme" width="100%"> | **Nord**<br><img src="docs/themes/nord.png" alt="Nord theme" width="100%"> |
+| **Rosé Pine Dawn**<br><img src="docs/themes/rose-pine-dawn.png" alt="Rosé Pine Dawn theme" width="100%"> | **One Dark**<br><img src="docs/themes/one-dark.png" alt="One Dark theme" width="100%"> |
+
+Details:
+
+- **Original Queryfern** (warm paper, ink-green, and lime) and **Original Queryfern Dark** are the default brand palettes; the other eight are adaptations of their well-known palettes to Queryfern's interface tokens.
+- **Color mode** — segmented Light / Dark switch; switching Light → Dark → Light returns you to the theme you last used in that mode.
+- **Theme dropdown** — lists only the themes for the selected mode, with a live preview card showing sample metric tiles, accent buttons, and chips for the active palette.
+- The choice is stored locally in `localStorage` (`queryfern.theme.v2`) and applied by an inline script in `index.html` before first paint, so there is no flash on reload. The desktop app stores it in its Chromium profile.
+- Themes are implemented as CSS custom properties under `:root, [data-theme="original"]` and `[data-theme="…"]` blocks at the bottom of `src/index.css`. Components use semantic tokens (`ink`, `paper`, `surface`, `line`, `lime` primary accent, `coral`, `contrast`, `on-accent`, `elevated`, `row-hover`, danger/warning tokens, KD/intent palettes). Charts, gauge rings, sparklines, favicon placeholders, tooltips, modals, sidebar glows, skeleton loaders, scrollbars, native form controls (`color-scheme`), checkboxes, and selects all follow the active theme.
+- The Settings page previews all tokens; the rest of the app updates instantly without a reload.
 
 ---
 
@@ -131,7 +146,7 @@ DataForSEO's REST API uses HTTP Basic auth built from your API **login** and **p
 
 ### Linux desktop app
 
-Queryfern includes an optional Electron wrapper for Linux x64 that runs the local Express server in-process and opens the UI in its own window. Prebuilt archives are attached to [GitHub Releases](https://github.com/piotrowskiadam/queryfern/releases): a Linux desktop package, a self-contained web/API server (needs only Node.js 22+, run `node server.cjs`), and a source snapshot.
+Queryfern includes an optional Electron wrapper for Linux x64 that runs the local Express server in-process and opens the UI in its own window. Prebuilt packages are attached to [GitHub Releases](https://github.com/piotrowskiadam/queryfern/releases): Linux desktop builds as `.tar.gz`, `.deb`, `.rpm`, and `.AppImage`, a self-contained web/API server (needs only Node.js 22+, run `node server.cjs`), and a source snapshot.
 
 To build and install it for the current user:
 
@@ -250,28 +265,6 @@ Google wraps many organic result URLs in redirect links. Resolving all of them r
 - caches the result for up to 12 hours so it's instant afterwards. Resolved links then replace the hidden ones in both the Overview preview and the SERP overview.
 
 Switching tabs does not cancel the in-flight full SERP request on the server; the result is cached when it completes. Clicking a locked title in the Overview preview triggers the same unlock flow. The browser client and API both accept `full=true` and `full=1` (and the same for refresh flags).
-
----
-
-## Appearance & themes
-
-Open **Settings → Appearance**:
-
-- **Color mode** — segmented Light / Dark switch.
-- **Theme dropdown** — lists only the themes for the selected mode. Each mode remembers its own selection, so switching Light → Dark → Light returns you to the theme you last used in that mode.
-
-| Mode | Themes |
-|---|---|
-| Light | **Original Queryfern** (default, the warm paper + ink-green + lime palette), Solarized Light, GitHub Light, Catppuccin Latte, Rosé Pine Dawn |
-| Dark | **Original Queryfern Dark** (default dark), Dracula, Monokai, Nord, One Dark |
-
-Details:
-
-- Dracula, Monokai, Nord, One Dark, Solarized Light, GitHub Light, Catppuccin Latte and Rosé Pine Dawn are adaptations of their well-known palettes to Queryfern's interface tokens. Original Queryfern and Original Queryfern Dark are the brand palettes.
-- A live preview card beside the dropdown shows sample metric tiles, accent buttons and chips for the active theme, and changes immediately when you switch.
-- The choice is stored locally in `localStorage` (`queryfern.theme.v2`) and applied by an inline script in `index.html` before first paint, so there is no light/dark flash on reload. The desktop app stores it in its Chromium profile.
-- Themes are implemented as CSS custom properties under `:root, [data-theme="original"]` and `[data-theme="…"]` blocks at the bottom of `src/index.css`. Components use semantic tokens (`ink`, `paper`, `surface`, `line`, `lime` primary accent, `coral`, `contrast`, `on-accent`, `elevated`, `row-hover`, danger/warning tokens, KD/intent palettes). Charts, gauge rings, sparklines, favicon placeholders, tooltips, modals, sidebar glows, skeleton loaders, scrollbars, native form controls (`color-scheme`), checkboxes and selects all follow the active theme.
-- The Settings page previews all tokens; the rest of the app updates instantly without a reload.
 
 ---
 
