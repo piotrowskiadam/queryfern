@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,53 +13,97 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  linux:
+    name: Build Linux packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - name: Check whether release already exists
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.check.outputs.exists != 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-
-      - if: steps.check.outputs.exists != 'true'
-        run: npm ci
-
-      - if: steps.check.outputs.exists != 'true'
-        run: npm run typecheck && npm test
-
-      - if: steps.check.outputs.exists != 'true'
-        name: Install Linux packaging tools
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Install Linux packaging tools
         run: |
           sudo apt-get update
           sudo apt-get install -y rpm squashfs-tools desktop-file-utils
-
-      - if: steps.check.outputs.exists != 'true'
-        name: Build release packages
+      - name: Build release artifacts
         run: bash scripts/build-release-artifacts.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: release-artifacts/*
+          if-no-files-found: error
 
-      - if: steps.check.outputs.exists != 'true'
-        name: Publish GitHub release
+  windows:
+    name: Build Windows packages
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Ensure NSIS is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
+          $nsis = "C:\Program Files (x86)\NSIS"
+          if (Test-Path $nsis) {
+            $nsis | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - name: Build Windows packages
+        shell: pwsh
+        run: ./scripts/package-windows.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  macos:
+    name: Build macOS packages
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build macOS packages
+        run: bash scripts/package-macos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          gh release create "$TAG" release-artifacts/* \
-            --title "Queryfern ${TAG#v}" \
-            --generate-notes
+          ls -lh artifacts
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "Queryfern ${TAG#v}" \
+              --generate-notes
+          fi

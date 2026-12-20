@@ -30,7 +30,7 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 - **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all projects with a cost estimate before anything is billed.
 - **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
 - **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).
-- **Linux desktop app** — optional Electron shell with a native window, app-grid entry, and Desktop shortcut that shares the workspace's local data and credentials. See [Linux desktop app](#linux-desktop-app).
+- **Desktop app** — optional Electron shell for Linux, Windows, and macOS with a native window, installer/portable packages, and local data and credentials. See [Desktop app](#desktop-app-linux-windows--macos).
 
 ![Keyword overview](docs/screenshots/overview.png)
 
@@ -144,11 +144,26 @@ DataForSEO's REST API uses HTTP Basic auth built from your API **login** and **p
 | `QUERYFERN_MONTHLY_BUDGET_CAP` | Optional default monthly USD cap (`0` = no cap) |
 | `QUERYFERN_CACHE_TTL_HOURS` | Optional default cache lifetime in hours (default `168`) |
 
-### Linux desktop app
+### Desktop app (Linux, Windows & macOS)
 
-Queryfern includes an optional Electron wrapper for Linux x64 that runs the local Express server in-process and opens the UI in its own window. Prebuilt packages are attached to [GitHub Releases](https://github.com/piotrowskiadam/queryfern/releases): Linux desktop builds as `.tar.gz`, `.deb`, `.rpm`, and `.AppImage`, a self-contained web/API server (needs only Node.js 22+, run `node server.cjs`), and a source snapshot.
+Queryfern includes an optional Electron shell that runs the local Express server in-process and opens the UI in its own window. Prebuilt packages are attached to [GitHub Releases](https://github.com/piotrowskiadam/queryfern/releases):
 
-To build and install it for the current user:
+| Platform | Release assets | Install |
+| --- | --- | --- |
+| Linux x64 | `queryfern_…_amd64.deb`, `queryfern-…-1.x86_64.rpm`, `queryfern-…-x86_64.AppImage`, `queryfern-…-linux-x64.tar.gz` | `sudo apt install ./queryfern_…_amd64.deb`, `sudo dnf install ./queryfern-…-1.x86_64.rpm`, or `chmod +x` and run the AppImage; deb/rpm add a `queryfern` command and app-grid entry. |
+| Windows x64 | `Queryfern-Setup-….exe`, `queryfern-…-windows-x64.zip` | Run the installer (per-user install with Start Menu and Desktop shortcuts) or extract the portable zip and run `Queryfern.exe`. |
+| macOS (Apple Silicon & Intel) | `Queryfern-…-macos-arm64.dmg`, `Queryfern-…-macos-x64.dmg`, and matching `.zip` builds | Open the DMG and drag **Queryfern** to Applications. |
+
+Windows and macOS builds are **unsigned** (macOS builds are ad-hoc signed) to keep the releases free and open:
+
+- **Windows:** SmartScreen may show “Windows protected your PC” — choose **More info → Run anyway**.
+- **macOS:** On first launch, right-click **Queryfern.app → Open**, or run `xattr -dr com.apple.quarantine /Applications/Queryfern.app` if macOS says the app is damaged.
+
+Connect your DataForSEO key in **Settings** on first launch. Cache, lists, and settings are stored in the platform's per-user app data folder, or pass `QUERYFERN_DATA_DIR` / `QUERYFERN_ENV_FILE` to share a specific `.data` and `.env`. A self-contained web/API server archive (`queryfern-…-web.tar.gz`, needs only Node.js 22+, run `node server.cjs`) and a source snapshot are also attached to every release.
+
+#### Build and install locally (Linux)
+
+To build and install the desktop app for the current Linux user:
 
 ```bash
 npm run desktop:install
@@ -169,19 +184,23 @@ Launch it from **GNOME Activities** (search “Queryfern”) or double-click the
 
 What the desktop wrapper does:
 
-- Runs an Electron window (1440×940, min 1024×700) with the Queryfern icon, a minimal native menu (**File / Edit / View / Help**), and single-instance behavior (launching again focuses the existing window).
+- Runs an Electron window (1440×940, min 1024×700) with the Queryfern icon, a minimal native menu (**File / Edit / View / Help**, plus the standard macOS app menu), and single-instance behavior (launching again focuses the existing window).
 - Starts the bundled Queryfern Express server **in-process** on `127.0.0.1:8787`, or the next free port if 8787 is already in use (for example while `npm start` is also running). It waits for `/api/status` before showing the UI.
 - Serves the production frontend from the app bundle (no browser tab, no external URLs loaded inside the shell). External links open in your default browser.
-- Shares the project's `.data` folder and `.env` credentials through `QUERYFERN_DATA_DIR` and `QUERYFERN_ENV_FILE` in the launcher, so keyword lists, cache, settings, and API credentials stay in sync with the web version. If launched directly without those variables, it falls back to Electron's `userData` directory.
-- Uses `--no-sandbox`, disabled GPU/software-rasterizer, and `--disable-dev-shm-usage` for stability on VMs and Linux setups without working GPU acceleration. All traffic stays on the local loopback interface.
+- Shares the project's `.data` folder and `.env` credentials through `QUERYFERN_DATA_DIR` and `QUERYFERN_ENV_FILE` in the Linux launcher, so keyword lists, cache, settings, and API credentials stay in sync with the web version. If launched directly without those variables, it falls back to Electron's per-user data directory.
+- On Linux, uses `--no-sandbox`, disabled GPU/software-rasterizer, and `--disable-dev-shm-usage` for stability on VMs and setups without working GPU acceleration. All traffic stays on the local loopback interface.
 
 Other desktop commands:
 
 ```bash
-npm run desktop:prepare   # build frontend + bundle desktop/server.cjs only
-npm run desktop:start     # run the Electron shell from the project (development)
-npm run desktop:package   # prepare + package into release/Queryfern-linux-x64
+npm run desktop:prepare       # build frontend + bundle desktop/server.cjs only
+npm run desktop:start         # run the Electron shell from the project (development)
+npm run desktop:package       # prepare + package Linux x64 into release/Queryfern-linux-x64
+npm run desktop:package:win   # prepare + package Windows x64
+npm run desktop:package:mac   # prepare + package macOS arm64 and x64
 ```
+
+Release packaging scripts live in `scripts/`: `build-release-artifacts.sh` (all Linux assets including web/source bundles), `package-linux.sh` (deb/rpm/AppImage), `package-windows.ps1` (NSIS installer + portable zip on Windows), and `package-macos.sh` (ad-hoc signed DMG/zip on macOS). The `Release` GitHub Actions workflow runs them on tag pushes and attaches everything to the GitHub release.
 
 Notes:
 

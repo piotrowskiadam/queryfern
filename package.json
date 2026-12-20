@@ -36,6 +36,8 @@
     "desktop:prepare": "npm run build && npm run desktop:server",
     "desktop:start": "npm run desktop:prepare && electron . --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer",
     "desktop:package": "npm run desktop:prepare && node desktop/package.mjs",
+    "desktop:package:win": "npm run desktop:prepare && node desktop/package.mjs win32 x64",
+    "desktop:package:mac": "npm run desktop:prepare && node desktop/package.mjs darwin arm64 && node desktop/package.mjs darwin x64",
     "desktop:install": "npm run desktop:package && bash desktop/install-local.sh"
   },
   "dependencies": {

@@ -9,13 +9,16 @@ const http = require('node:http');
 const APP_NAME = 'Queryfern';
 app.setName(APP_NAME);
 nativeTheme.themeSource = 'light';
+if (process.platform === 'win32') app.setAppUserModelId('com.piotrowskiadam.queryfern');
 
-// Keep the desktop app stable on a wide range of Linux/GPU/driver setups (including VMs and
+// Keep the Linux desktop app stable on a wide range of GPU/driver setups (including VMs and
 // containers): the UI is 2D and does not need GPU compositing, and /dev/shm can be tiny.
-app.disableHardwareAcceleration();
-app.commandLine.appendSwitch('disable-gpu');
-app.commandLine.appendSwitch('disable-software-rasterizer');
-app.commandLine.appendSwitch('disable-dev-shm-usage');
+if (process.platform === 'linux') {
+  app.disableHardwareAcceleration();
+  app.commandLine.appendSwitch('disable-gpu');
+  app.commandLine.appendSwitch('disable-software-rasterizer');
+  app.commandLine.appendSwitch('disable-dev-shm-usage');
+}
 
 let mainWindow = null;
 let serverPort = 8787;
@@ -43,7 +46,7 @@ function resolvePaths() {
     envFile,
     staticDir: path.join(appPath, 'dist'),
     serverEntry: path.join(appPath, 'desktop', 'server.cjs'),
-    icon: path.join(appPath, 'desktop', 'icon.png'),
+    icon: path.join(appPath, 'desktop', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
   };
 }
 
@@ -177,7 +180,42 @@ function createWindow(paths) {
 }
 
 function buildMenu(paths) {
+  const isMac = process.platform === 'darwin';
+  const showAbout = () =>
+    dialog.showMessageBox(mainWindow || undefined, {
+      type: 'info',
+      title: 'About Queryfern',
+      message: 'Queryfern — Keyword research',
+      detail: [
+        'A local keyword research workspace powered by the DataForSEO API.',
+        '',
+        `Version ${app.getVersion()}`,
+        `Data folder: ${paths.dataDir}`,
+        '',
+        'Not affiliated with DataForSEO.',
+      ].join('\n'),
+      buttons: ['OK'],
+    });
+
   const template = [
+    ...(isMac
+      ? [
+          {
+            label: app.name,
+            submenu: [
+              { label: 'About Queryfern', click: showAbout },
+              { type: 'separator' },
+              { role: 'services' },
+              { type: 'separator' },
+              { role: 'hide' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit' },
+            ],
+          },
+        ]
+      : []),
     {
       label: 'File',
       submenu: [
@@ -188,7 +226,7 @@ function buildMenu(paths) {
         },
         { type: 'separator' },
         { role: 'close', label: 'Close Window' },
-        { role: 'quit', label: 'Quit Queryfern' },
+        ...(isMac ? [] : [{ role: 'quit', label: 'Quit Queryfern' }]),
       ],
     },
     {
@@ -223,24 +261,7 @@ function buildMenu(paths) {
           label: 'DataForSEO API Access',
           click: () => shell.openExternal('https://app.dataforseo.com/api-access'),
         },
-        {
-          label: 'About Queryfern',
-          click: () =>
-            dialog.showMessageBox(mainWindow || undefined, {
-              type: 'info',
-              title: 'About Queryfern',
-              message: 'Queryfern — Keyword research',
-              detail: [
-                'A local keyword research workspace powered by the DataForSEO API.',
-                '',
-                `Version ${app.getVersion()}`,
-                `Data folder: ${paths.dataDir}`,
-                '',
-                'Not affiliated with DataForSEO.',
-              ].join('\n'),
-              buttons: ['OK'],
-            }),
-        },
+        ...(isMac ? [] : [{ label: 'About Queryfern', click: showAbout }]),
       ],
     },
   ];
