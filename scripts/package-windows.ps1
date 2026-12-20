@@ -65,5 +65,5 @@ $Icon = Join-Path $Root "desktop\icon.ico"
 & $Makensis "/DVERSION=$Version" "/DAPP_DIR=$AppDir" "/DOUTFILE=$Installer" "/DICON=$Icon" $NsiScript
 if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
 
-Write-Host "[package] Windows packages built in $OutDir:"
+Write-Host "[package] Windows packages built in ${OutDir}:"
 Get-ChildItem $OutDir | Format-Table Name, Length

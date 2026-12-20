@@ -14,7 +14,9 @@ OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 # Generate a full .icns from the PNG icon using macOS tools.
 if command -v iconutil >/dev/null 2>&1 && command -v sips >/dev/null 2>&1; then
-  ICONSET="$(mktemp -d "$ROOT/.release-stage.iconset.XXXXXX")"
+  ICONSET_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/queryfern-iconset.XXXXXX")"
+  ICONSET="$ICONSET_ROOT/Queryfern.iconset"
+  mkdir -p "$ICONSET"
   sips -z 16 16 desktop/icon.png --out "$ICONSET/icon_16x16.png" >/dev/null
   sips -z 32 32 desktop/icon.png --out "$ICONSET/icon_16x16@2x.png" >/dev/null
   sips -z 32 32 desktop/icon.png --out "$ICONSET/icon_32x32.png" >/dev/null
@@ -26,7 +28,7 @@ if command -v iconutil >/dev/null 2>&1 && command -v sips >/dev/null 2>&1; then
   sips -z 512 512 desktop/icon.png --out "$ICONSET/icon_512x512.png" >/dev/null
   cp desktop/icon.png "$ICONSET/icon_512x512@2x.png"
   iconutil -c icns "$ICONSET" -o desktop/icon.icns
-  rm -rf "$ICONSET"
+  rm -rf "$ICONSET_ROOT"
 fi
 
 if [ ! -f desktop/icon.icns ]; then
