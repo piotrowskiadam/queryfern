@@ -24,6 +24,32 @@ function round6(value: number): number {
   return Number(value.toFixed(6));
 }
 
+/** Accepts an array (POST body) or comma-separated string (GET query) of selected list ids. */
+export function parseListIds(raw: unknown): string[] | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const values = Array.isArray(raw) ? raw : String(raw).split(',');
+  const ids = values
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter(Boolean);
+  if (!ids.length) return undefined;
+  return Array.from(new Set(ids));
+}
+
+function selectLists(lists: KeywordList[], listIdsRaw?: unknown): KeywordList[] {
+  const ids = parseListIds(listIdsRaw);
+  if (!ids) return lists;
+  const wanted = new Set(ids);
+  const selected = lists.filter((list) => wanted.has(list.id));
+  if (!selected.length) {
+    throw new AppError(
+      400,
+      'None of the selected keyword lists were found. Close the dialog and try again.',
+      'NO_SELECTED_LISTS',
+    );
+  }
+  return selected;
+}
+
 export interface ProjectsRefreshPlan {
   totals: ProjectsRefreshEstimate['totals'];
   estimate: ProjectsRefreshEstimate['estimate'];
@@ -96,20 +122,22 @@ export function computeProjectsRefreshPlan(lists: KeywordList[]): ProjectsRefres
 export async function getProjectsRefreshEstimate(
   locationRaw: unknown,
   languageRaw: unknown,
+  listIdsRaw?: unknown,
 ): Promise<ProjectsRefreshEstimate> {
   const location = await requireLocation(locationRaw);
   const language = requireLanguage(location, languageRaw);
-  const plan = computeProjectsRefreshPlan(allKeywordLists());
+  const plan = computeProjectsRefreshPlan(selectLists(allKeywordLists(), listIdsRaw));
   return { location, language, ...plan };
 }
 
 export async function refreshAllProjects(input: {
   location?: unknown;
   language?: unknown;
+  listIds?: unknown;
 }): Promise<ProjectsRefreshResult> {
   const location = await requireLocation(input.location);
   const language = requireLanguage(location, input.language);
-  const lists = allKeywordLists();
+  const lists = selectLists(allKeywordLists(), input.listIds);
   if (!lists.length) {
     throw new AppError(400, 'No keyword lists to refresh yet. Create a list and add keywords first.', 'NO_LISTS');
   }

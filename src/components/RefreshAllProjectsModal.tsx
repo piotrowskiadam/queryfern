@@ -22,6 +22,8 @@ import { Favicon } from './Favicon';
 interface RefreshAllProjectsModalProps {
   open: boolean;
   onClose: () => void;
+  /** When provided, only these keyword lists are estimated and refreshed. */
+  listIds?: string[];
 }
 
 const FALLBACK_US: LocationOption = {
@@ -39,10 +41,16 @@ function errorText(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function RefreshAllProjectsModal({ open, onClose }: RefreshAllProjectsModalProps) {
+export function RefreshAllProjectsModal({ open, onClose, listIds }: RefreshAllProjectsModalProps) {
   const queryClient = useQueryClient();
   const locationsQuery = useLocations();
   const locations = locationsQuery.data?.locations || [FALLBACK_US];
+  const selectionKey = useMemo(
+    () => (listIds?.length ? Array.from(new Set(listIds)).sort().join(',') : ''),
+    [listIds],
+  );
+  const selection = useMemo(() => (selectionKey ? selectionKey.split(',') : undefined), [selectionKey]);
+  const isSelected = Boolean(selectionKey);
 
   const [market, setMarket] = useState(() => getMarketPrefs());
   const [result, setResult] = useState<ProjectsRefreshResult | null>(null);
@@ -55,16 +63,16 @@ export function RefreshAllProjectsModal({ open, onClose }: RefreshAllProjectsMod
     : activeLocation.languages.find((language) => language.code === 'en')?.code || activeLocation.languages[0]?.code || 'en';
 
   const estimateQ = useQuery({
-    queryKey: ['projects-refresh-estimate', activeLocation.code, activeLanguage],
-    queryFn: () => api.projectsRefreshEstimate({ location: activeLocation.code, language: activeLanguage }),
-    enabled: open && locationsQuery.isSuccess,
+    queryKey: ['projects-refresh-estimate', activeLocation.code, activeLanguage, selectionKey],
+    queryFn: () => api.projectsRefreshEstimate({ location: activeLocation.code, language: activeLanguage, listIds: selection }),
+    enabled: open && locationsQuery.isSuccess && (!isSelected || Boolean(selectionKey)),
     staleTime: 0,
     retry: false,
   });
   const estimate = estimateQ.data;
 
   const mutation = useMutation({
-    mutationFn: () => api.refreshAllProjects({ location: activeLocation.code, language: activeLanguage }),
+    mutationFn: () => api.refreshAllProjects({ location: activeLocation.code, language: activeLanguage, listIds: selection }),
     onSuccess: (data) => {
       saveMarketPrefs({ locationCode: activeLocation.code, languageCode: activeLanguage });
       setResult(data);
@@ -89,7 +97,7 @@ export function RefreshAllProjectsModal({ open, onClose }: RefreshAllProjectsMod
     setElapsed(0);
     mutation.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, selectionKey]);
 
   useEffect(() => {
     if (!mutation.isPending) {
@@ -121,12 +129,24 @@ export function RefreshAllProjectsModal({ open, onClose }: RefreshAllProjectsMod
     mutation.reset();
   };
 
-  const title = result ? 'Refresh complete' : mutation.isPending ? 'Refreshing all projects…' : 'Refresh all projects';
+  const title = result
+    ? 'Refresh complete'
+    : mutation.isPending
+      ? isSelected
+        ? 'Refreshing selected projects…'
+        : 'Refreshing all projects…'
+      : isSelected
+        ? 'Refresh selected projects'
+        : 'Refresh all projects';
   const description = result
     ? 'Fresh keyword metrics and domain positions are now stored in the local cache.'
     : mutation.isPending
-      ? 'Fetching fresh DataForSEO results for every saved keyword. Keep this dialog open.'
-      : 'Fetch new keyword metrics for every keyword in all projects (keyword lists) and re-check your domain positions where a tracked domain is set.';
+      ? isSelected
+        ? 'Fetching fresh DataForSEO results for the selected keywords. Keep this dialog open.'
+        : 'Fetching fresh DataForSEO results for every saved keyword. Keep this dialog open.'
+      : isSelected
+        ? 'Fetch new keyword metrics for every keyword in the selected projects (keyword lists) and re-check your domain positions where a tracked domain is set.'
+        : 'Fetch new keyword metrics for every keyword in all projects (keyword lists) and re-check your domain positions where a tracked domain is set.';
 
   const footer = result ? (
     <button type="button" className="btn btn-primary" onClick={handleClose}>
@@ -154,7 +174,9 @@ export function RefreshAllProjectsModal({ open, onClose }: RefreshAllProjectsMod
         <RefreshCw size={15} />
         {estimate
           ? `Refresh ${uniqueCount} keyword${uniqueCount === 1 ? '' : 's'}${trackedListCount ? ` + ${trackedListCount} position check${trackedListCount === 1 ? '' : 's'}` : ''} · ~${formatCost(estimate.estimate.totalCost)}`
-          : 'Refresh all projects'}
+          : isSelected
+            ? 'Refresh selected projects'
+            : 'Refresh all projects'}
       </button>
     </>
   );

@@ -19,7 +19,7 @@ vi.mock('../services/positions', () => ({
   getListPositions: vi.fn(),
 }));
 
-import { refreshAllProjects } from '../services/projects';
+import { getProjectsRefreshEstimate, refreshAllProjects } from '../services/projects';
 import { getBulkOverview } from '../services/explorer';
 import { getListPositions } from '../services/positions';
 import { allKeywordLists, touchKeywordLists } from '../store';
@@ -131,11 +131,67 @@ describe('refreshAllProjects orchestration', () => {
     expect(touchKeywordLists).not.toHaveBeenCalled();
   });
 
-  it('rejects when there are no lists or no saved keywords', async () => {
+  it('refreshes only the selected list ids', async () => {
+    vi.mocked(allKeywordLists).mockReturnValue(lists);
+    vi.mocked(getBulkOverview).mockResolvedValue({
+      rows: [{ keyword: 'przeprowadzki łódź' }, { keyword: 'piercing łódź' }] as never,
+      missing: [],
+      cost: 0.01224,
+      cachedCount: 0,
+      liveCount: 2,
+      fetchedAt: '2026-01-01T00:00:00.000Z',
+      location: { code: 2616, name: 'Poland', iso: 'PL', languages: [{ code: 'pl', name: 'Polish' }] },
+      language: { code: 'pl', name: 'Polish' },
+    });
+    vi.mocked(getListPositions).mockResolvedValue({
+      listId: 'a',
+      domain: 'alpha.pl',
+      items: [],
+      foundCount: 0,
+      totalCount: 2,
+      location: { code: 2616, name: 'Poland', iso: 'PL', languages: [{ code: 'pl', name: 'Polish' }] },
+      language: { code: 'pl', name: 'Polish' },
+      cached: false,
+      cachedAt: '2026-01-01T00:00:00.000Z',
+      cost: 0.01212,
+      source: 'test',
+    });
+
+    const result = await refreshAllProjects({ location: 2616, language: 'pl', listIds: ['a'] });
+
+    expect(getBulkOverview).toHaveBeenCalledWith({
+      keywords: ['przeprowadzki łódź', 'piercing łódź'],
+      location: 2616,
+      language: 'pl',
+      refresh: true,
+    });
+    expect(getListPositions).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getListPositions).mock.calls[0][0].list.id).toBe('a');
+    expect(touchKeywordLists).toHaveBeenCalledWith(['a'], result.refreshedAt);
+    expect(result.totals).toMatchObject({ lists: 1, activeLists: 1, uniqueKeywords: 2, positionChecks: 1 });
+    expect(result.lists.map((entry) => entry.listId)).toEqual(['a']);
+  });
+
+  it('estimates only selected list ids from a comma-separated query value', async () => {
+    vi.mocked(allKeywordLists).mockReturnValue(lists);
+
+    const estimate = await getProjectsRefreshEstimate(2616, 'pl', 'b, a');
+
+    expect(estimate.totals).toMatchObject({ lists: 2, activeLists: 2, uniqueKeywords: 3, positionChecks: 1 });
+    expect(estimate.lists.map((entry) => entry.listId)).toEqual(['a', 'b']);
+    expect(getBulkOverview).not.toHaveBeenCalled();
+  });
+
+  it('rejects when there are no lists, no saved keywords, or selected ids are missing', async () => {
     vi.mocked(allKeywordLists).mockReturnValue([]);
     await expect(refreshAllProjects({ location: 2616, language: 'pl' })).rejects.toMatchObject({ code: 'NO_LISTS' });
 
     vi.mocked(allKeywordLists).mockReturnValue([makeList({ id: 'empty', keywords: [], targetDomain: 'example.com' })]);
     await expect(refreshAllProjects({ location: 2616, language: 'pl' })).rejects.toMatchObject({ code: 'NO_KEYWORDS' });
+
+    vi.mocked(allKeywordLists).mockReturnValue(lists);
+    await expect(refreshAllProjects({ location: 2616, language: 'pl', listIds: ['missing'] })).rejects.toMatchObject({
+      code: 'NO_SELECTED_LISTS',
+    });
   });
 });

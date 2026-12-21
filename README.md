@@ -27,7 +27,7 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 
 - **Keyword overview** — search volume and 12/24-month trend, Keyword Difficulty gauge, traffic potential, global volume, CPC, paid competition, intent, SERP features, core keyword, top pages, and People Also Ask.
 - **Ideas, SERPs, and bulk views** — Matching terms, Related terms, and Google Ads suggestions with filters and CSV export; a live top-10 SERP overview with resolved links, rank/backlink metrics, estimated traffic, and favicons; bulk comparison for up to 100 keywords.
-- **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all projects with a cost estimate before anything is billed.
+- **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all or selected projects with a cost estimate before anything is billed.
 - **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
 - **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).
 - **Desktop app** — optional Electron shell for Linux, Windows, and macOS with a native window, installer/portable packages, and local data and credentials. See [Desktop app](#desktop-app-linux-windows--macos).
@@ -228,7 +228,7 @@ Notes:
 | Keyword lists | Stored locally by Queryfern in `.data/lists.json` — not synced to DataForSEO. |
 | List domain positions | `POST /v3/dataforseo_labs/google/serp_competitors/live` with the list's keywords (up to 200), filtered via `domain ilike %domain%`; organic positions only, subdomains merged, top 100. One request per list check. |
 | Tracked-domain SERP highlight | The configured list domain is matched client-side against SERP hostnames (`domain` and any `*.domain` subdomain). The keyword page collects tracked domains from lists containing that keyword (and from an explicit `?target=` URL parameter). |
-| Refresh all projects | Server-side orchestration of `keyword_overview/live` in batches of up to 100 unique keywords + one `serp_competitors/live` request per list with a tracked domain, all with cache bypass. `GET /api/projects/refresh/estimate` computes scope and cost first. |
+| Refresh all / selected projects | Server-side orchestration of `keyword_overview/live` in batches of up to 100 unique keywords + one `serp_competitors/live` request per list with a tracked domain, all with cache bypass. An optional `listIds` parameter limits the run to selected lists. `GET /api/projects/refresh/estimate` computes scope and cost first. |
 | Appearance | Stored locally (`localStorage` key `queryfern.theme.v2`); each theme is a block of CSS custom properties on `<html data-theme="…">` that every Tailwind token references. No external theme assets or network requests. |
 | Location flags | Flag emoji derived from the ISO country code bundled with DataForSEO locations; no image assets required. |
 
@@ -332,9 +332,11 @@ queryfern/
 - Opening a list shows the saved keywords and an on-demand **Load metrics** action. Cached keywords are free; uncached keywords cost about $0.012 each.
 - Removing a keyword while metrics are shown reloads metrics for the remaining list (all cached, usually free). Adding keywords returns to the saved view so metrics are fetched only after you ask again.
 
-#### Refresh all projects
+#### Refresh all or selected projects
 
 Use **Refresh all projects** in the All lists header (or the refresh icon beside the “Keyword lists” heading in the sidebar) to fetch new data for every saved keyword across every list, and re-check positions for every list with a tracked domain.
+
+On the All lists page you can also tick the checkboxes next to one or more lists (or use the header checkbox to select all). Once a selection is active, a **Refresh selected** button appears next to **Refresh all projects** and runs the same estimate → confirm → progress → result flow for just the selected projects, including only their unique keywords and tracked-domain position checks.
 
 1. A confirmation dialog shows the **market** (changeable with the same flag-aware location picker), number of active projects, unique keywords, position checks, and an **estimated cost** with a per-project breakdown. The estimate uses observed DataForSEO pricing: batches of up to 100 unique keywords (`$0.012` task fee + `$0.00012` per keyword) plus one SERP Competitors request per tracked list (`~$0.01212`).
 2. Nothing is billed until you press the primary **Refresh …** button. While it runs, the dialog shows a timer and the list of position checks.

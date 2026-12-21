@@ -220,13 +220,13 @@ app.get('/api/traffic-potential', async (req, res) => {
 /* --------------------------- Projects refresh ---------------------------- */
 
 app.get('/api/projects/refresh/estimate', async (req, res) => {
-  const data = await getProjectsRefreshEstimate(req.query.location, req.query.language);
+  const data = await getProjectsRefreshEstimate(req.query.location, req.query.language, req.query.listIds);
   res.json(data);
 });
 
 app.post('/api/projects/refresh', async (req, res) => {
   const body = req.body || {};
-  const data = await refreshAllProjects({ location: body.location, language: body.language });
+  const data = await refreshAllProjects({ location: body.location, language: body.language, listIds: body.listIds });
   res.json(data);
 });
 

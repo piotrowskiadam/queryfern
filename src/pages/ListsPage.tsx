@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ArrowUpRight, Folder, FolderPlus, Plus, RefreshCw, Search, Target, Trash2 } from 'lucide-react';
@@ -22,11 +22,45 @@ export function ListsPage() {
   const lists = listsQuery.data?.lists || [];
   const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1');
   const [refreshAllOpen, setRefreshAllOpen] = useState(searchParams.get('refresh') === 'all');
+  const [refreshSelectedOpen, setRefreshSelectedOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const selectAllRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') setCreateOpen(true);
     if (searchParams.get('refresh') === 'all') setRefreshAllOpen(true);
   }, [searchParams]);
+
+  // Drop selections that no longer exist (for example after deleting a list).
+  useEffect(() => {
+    setSelectedIds((previous) => {
+      if (previous.size === 0) return previous;
+      const existing = new Set(lists.map((list) => list.id));
+      const next = new Set(Array.from(previous).filter((id) => existing.has(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [lists]);
+
+  const selectedListIds = Array.from(selectedIds);
+  const allSelected = lists.length > 0 && lists.every((list) => selectedIds.has(list.id));
+  const someSelected = lists.some((list) => selectedIds.has(list.id));
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected && !allSelected;
+  }, [someSelected, allSelected]);
+
+  const toggleSelected = (id: string, checked: boolean) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleAllSelected = (checked: boolean) => {
+    setSelectedIds(checked ? new Set(lists.map((list) => list.id)) : new Set());
+  };
 
   const closeRefreshAll = () => {
     setRefreshAllOpen(false);
@@ -74,6 +108,17 @@ export function ListsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          {selectedListIds.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setRefreshSelectedOpen(true)}
+              className="btn btn-primary"
+              title={`Fetch fresh keyword metrics and domain positions for ${selectedListIds.length} selected list${selectedListIds.length === 1 ? '' : 's'}`}
+            >
+              <RefreshCw size={15} /> Refresh selected
+              <span className="rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] leading-none">{selectedListIds.length}</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setRefreshAllOpen(true)}
@@ -161,7 +206,17 @@ export function ListsPage() {
         ) : (
           <div className="card overflow-hidden">
             <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_110px_110px_92px] items-center gap-4 border-b border-line bg-surface-2/70 px-5 py-3 text-[11.5px] font-semibold text-muted md:grid">
-              <span>List</span>
+              <span className="flex items-center gap-3">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  aria-label="Select all lists"
+                  checked={allSelected}
+                  onChange={(event) => toggleAllSelected(event.target.checked)}
+                  className="h-3.5 w-3.5 cursor-pointer rounded border-line-strong accent-[var(--color-lime)]"
+                />
+                List
+              </span>
               <span>Saved keywords</span>
               <span>Keywords</span>
               <span>Updated</span>
@@ -174,6 +229,13 @@ export function ListsPage() {
                   className="group grid grid-cols-1 gap-3 px-5 py-4 transition hover:bg-row-hover md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_110px_110px_92px] md:items-center md:gap-4"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${list.name}`}
+                      checked={selectedIds.has(list.id)}
+                      onChange={(event) => toggleSelected(list.id, event.target.checked)}
+                      className="h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-[var(--color-lime)]"
+                    />
                     {list.targetDomain ? (
                       <Favicon domain={list.targetDomain} size={44} className="rounded-2xl shadow-[0_2px_8px_-2px_rgba(14,27,26,0.18)]" />
                     ) : (
@@ -245,6 +307,11 @@ export function ListsPage() {
 
       <CreateListModal open={createOpen} onClose={closeCreate} />
       <RefreshAllProjectsModal open={refreshAllOpen} onClose={closeRefreshAll} />
+      <RefreshAllProjectsModal
+        open={refreshSelectedOpen && selectedListIds.length > 0}
+        onClose={() => setRefreshSelectedOpen(false)}
+        listIds={selectedListIds}
+      />
     </div>
   );
 }

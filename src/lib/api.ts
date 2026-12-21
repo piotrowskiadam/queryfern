@@ -125,8 +125,10 @@ export const api = {
   listPositions: (id: string, params: { location: number; language: string; refresh?: boolean }) =>
     request<ListPositionsResponse>('GET', `/lists/${encodeURIComponent(id)}/positions`, { params }),
   trackedDomains: (keyword: string) => request<{ domains: TrackedDomain[] }>('GET', '/tracking/domains', { params: { keyword } }),
-  projectsRefreshEstimate: (params: { location: number; language: string }) =>
-    request<ProjectsRefreshEstimate>('GET', '/projects/refresh/estimate', { params }),
-  refreshAllProjects: (body: { location: number; language: string }) =>
+  projectsRefreshEstimate: (params: { location: number; language: string; listIds?: string[] }) =>
+    request<ProjectsRefreshEstimate>('GET', '/projects/refresh/estimate', {
+      params: { ...params, listIds: params.listIds?.length ? params.listIds.join(',') : undefined },
+    }),
+  refreshAllProjects: (body: { location: number; language: string; listIds?: string[] }) =>
     request<ProjectsRefreshResult>('POST', '/projects/refresh', { body }),
 };
