@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Download, FolderPlus, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Copy, Download, FolderPlus, RefreshCw, X } from 'lucide-react';
 import type { BulkOverviewResponse, KeywordRow } from '../../shared/types';
 import { api } from '../lib/api';
 import { useRefreshControl } from '../lib/hooks';
@@ -18,6 +18,7 @@ import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
 import { AddToListModal } from '../components/AddToListModal';
 import { useToast } from '../components/Toast';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
+import { copyKeywordsTable } from '../lib/clipboard';
 import { formatCompact, formatCost, formatCurrency, formatNumber, kdInfo } from '../lib/format';
 
 interface BulkExplorePageProps {
@@ -93,6 +94,17 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
     if (!exportRows.length) return;
     exportKeywordsCsv(exportRows, `bulk-overview-${locationCode}-${keywords.length}kw`);
     toast(`Exported ${exportRows.length} keyword${exportRows.length === 1 ? '' : 's'} to CSV.`, 'success');
+  };
+
+  const handleCopyTable = async () => {
+    const copyRows = selectedVisible.length ? selectedVisible : filtered;
+    if (!copyRows.length) return;
+    try {
+      const count = await copyKeywordsTable(copyRows);
+      toast(`Copied ${count} keyword${count === 1 ? '' : 's'} with search volume to clipboard.`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not copy keywords to clipboard.', 'error');
+    }
   };
 
   const handleRefresh = () => {
@@ -271,6 +283,14 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
                   <Download size={13} /> Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyTable}
+                  className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
+                  title="Copy Keyword, Search volume, KD, CPC, and Intent as a table for Sheets, Excel, or Docs"
+                >
+                  <Copy size={13} /> Copy as table
                 </button>
                 <button type="button" onClick={() => setAddKeywords(selectedVisible.map((row) => row.keyword))} className="btn btn-primary btn-xs">
                   <FolderPlus size={13} /> Add to list

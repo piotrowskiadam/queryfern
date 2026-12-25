@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Copy,
   Download,
   FolderPlus,
   Lightbulb,
@@ -26,6 +27,7 @@ import { CostChip, Hint } from '../components/Panel';
 import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
 import { exportKeywordsCsv } from '../lib/exportRows';
+import { copyKeywordsTable } from '../lib/clipboard';
 import { formatNumber, formatRelative } from '../lib/format';
 
 export interface MatchingControl {
@@ -164,6 +166,17 @@ export function IdeasView({
     if (!exportRows.length) return;
     exportKeywordsCsv(exportRows, `${type}-${keyword}-${locationCode}`);
     toast(`Exported ${exportRows.length} keyword${exportRows.length === 1 ? '' : 's'} to CSV.`, 'success');
+  };
+
+  const handleCopyTable = async () => {
+    const copyRows = selectedVisible.length ? selectedVisible : filtered;
+    if (!copyRows.length) return;
+    try {
+      const count = await copyKeywordsTable(copyRows);
+      toast(`Copied ${count} keyword${count === 1 ? '' : 's'} with search volume to clipboard.`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not copy keywords to clipboard.', 'error');
+    }
   };
 
   const handleRefresh = () => {
@@ -350,6 +363,14 @@ export function IdeasView({
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
                   <Download size={13} /> Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyTable}
+                  className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
+                  title="Copy Keyword, Search volume, KD, CPC, and Intent as a table for Sheets, Excel, or Docs"
+                >
+                  <Copy size={13} /> Copy as table
                 </button>
                 <button type="button" onClick={() => onAddKeywords(selectedVisible.map((row) => row.keyword))} className="btn btn-primary btn-xs">
                   <FolderPlus size={13} /> Add to list

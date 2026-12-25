@@ -26,7 +26,7 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 ## Highlights
 
 - **Keyword overview** — search volume and 12/24-month trend, Keyword Difficulty gauge, traffic potential, global volume, CPC, paid competition, intent, SERP features, core keyword, top pages, and People Also Ask.
-- **Ideas, SERPs, and bulk views** — Matching terms, Related terms, and Google Ads suggestions with filters and CSV export; a live top-10 SERP overview with resolved links, rank/backlink metrics, estimated traffic, and favicons; bulk comparison for up to 100 keywords.
+- **Ideas, SERPs, and bulk views** — Matching terms, Related terms, and Google Ads suggestions with filters, CSV export, and **Copy as table** (Keyword, Search volume, KD, CPC, Intent) for pasting selected keywords straight into Sheets, Excel, or Docs; a live top-10 SERP overview with resolved links, rank/backlink metrics, estimated traffic, and favicons; bulk comparison for up to 100 keywords.
 - **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all or selected projects with a cost estimate before anything is billed.
 - **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
 - **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BarChart3,
+  Copy,
   Download,
   FolderPlus,
   Globe2,
@@ -37,6 +38,7 @@ import { useToast } from '../components/Toast';
 import { parseBulkInput } from '../lib/keywords';
 import { downloadCsv } from '../lib/format';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
+import { copyKeywordsTable } from '../lib/clipboard';
 import { positionBadgeStyle } from '../lib/domains';
 
 const FALLBACK_US: LocationOption = {
@@ -403,6 +405,17 @@ export function ListDetailPage() {
     } else {
       downloadCsv(`${list.name}-keywords`, ['Keyword'], keywords.map((keyword) => [keyword]));
       toast(`Exported ${keywords.length} saved keyword${keywords.length === 1 ? '' : 's'} to CSV.`, 'success');
+    }
+  };
+
+  const handleCopyTable = async () => {
+    const copyRows = selectedVisible.length ? selectedVisible : filtered;
+    if (!copyRows.length) return;
+    try {
+      const count = await copyKeywordsTable(copyRows);
+      toast(`Copied ${count} keyword${count === 1 ? '' : 's'} with search volume to clipboard.`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not copy keywords to clipboard.', 'error');
     }
   };
 
@@ -898,6 +911,14 @@ export function ListDetailPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
                     <Download size={13} /> Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyTable}
+                    className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
+                    title="Copy Keyword, Search volume, KD, CPC, and Intent as a table for Sheets, Excel, or Docs"
+                  >
+                    <Copy size={13} /> Copy as table
                   </button>
                   <button
                     type="button"
