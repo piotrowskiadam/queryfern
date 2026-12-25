@@ -288,7 +288,7 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
                   type="button"
                   onClick={handleCopyTable}
                   className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
-                  title="Copy Keyword, Search volume, KD, CPC, and Intent as a table for Sheets, Excel, or Docs"
+                  title="Copy Keyword and Search volume as a table (no header row) for Sheets, Excel, or Docs"
                 >
                   <Copy size={13} /> Copy as table
                 </button>
