@@ -1,10 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, ChevronsUpDown, CircleHelp, Plus, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  CircleHelp,
+  Columns3,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import type { KeywordRow } from '../../shared/types';
 import { Sparkline } from './Sparkline';
 import { IntentBadge } from './IntentBadge';
 import { SerpFeatureChips } from './SerpFeatureChips';
 import { formatCompact, formatNumber, kdInfo } from '../lib/format';
+import {
+  clampColumnWidth,
+  DEFAULT_COLUMN_WIDTHS,
+  defaultKeywordTableLayout,
+  KEYWORD_COLUMN_LABELS,
+  loadKeywordTableLayout,
+  moveKeywordColumn,
+  saveKeywordTableLayout,
+  type KeywordColumnId,
+  type KeywordTableLayout,
+} from '../lib/tableLayout';
 
 export type KeywordSortKey = 'keyword' | 'volume' | 'kd' | 'cpc' | 'competition' | 'intent' | 'trend';
 
@@ -86,6 +109,53 @@ export function KeywordTable({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const [layout, setLayout] = useState<KeywordTableLayout>(() => loadKeywordTableLayout());
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const columnsMenuRef = useRef<HTMLDivElement>(null);
+  const resizeRef = useRef<{ id: KeywordColumnId; startX: number; startWidth: number } | null>(null);
+  const customizable = !compact;
+  const hasExtra = Boolean(extraColumn);
+
+  const availableColumns = useMemo<KeywordColumnId[]>(() => {
+    const columns: KeywordColumnId[] = ['keyword'];
+    if (hasExtra) columns.push('extra');
+    columns.push('intent', 'volume', 'kd', 'cpc', 'competition', 'trend');
+    if (!hideFeatures) columns.push('serpFeatures');
+    columns.push('actions');
+    return columns;
+  }, [hasExtra, hideFeatures]);
+
+  const orderedColumns = useMemo<KeywordColumnId[]>(() => {
+    const availableSet = new Set(availableColumns);
+    const ordered = layout.order.filter((column) => availableSet.has(column));
+    for (const column of availableColumns) {
+      if (!ordered.includes(column)) ordered.push(column);
+    }
+    return ordered;
+  }, [layout.order, availableColumns]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => saveKeywordTableLayout(layout), 120);
+    return () => window.clearTimeout(timer);
+  }, [layout]);
+
+  useEffect(() => {
+    if (!columnsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (columnsMenuRef.current && !columnsMenuRef.current.contains(event.target as Node)) {
+        setColumnsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setColumnsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [columnsOpen]);
 
   const sorted = useMemo(() => {
     const copy = [...rows];
@@ -118,6 +188,66 @@ export function KeywordTable({
       selectAllRef.current.indeterminate = pageSelectedCount > 0 && !allPageSelected;
     }
   }, [pageSelectedCount, allPageSelected]);
+
+  const widthFor = (id: KeywordColumnId): number => layout.widths[id] ?? DEFAULT_COLUMN_WIDTHS[id];
+  const columnLabel = (id: KeywordColumnId): string =>
+    id === 'extra' ? extraColumn?.header || KEYWORD_COLUMN_LABELS.extra : KEYWORD_COLUMN_LABELS[id];
+
+  const setColumnWidth = (id: KeywordColumnId, width: number) => {
+    setLayout((previous) => ({
+      ...previous,
+      widths: { ...previous.widths, [id]: clampColumnWidth(id, width) },
+    }));
+  };
+
+  const startResize = (id: KeywordColumnId, event: React.PointerEvent<HTMLElement>) => {
+    if (!customizable) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startWidth = widthFor(id);
+    resizeRef.current = { id, startX: event.clientX, startWidth };
+    const previousCursor = document.body.style.cursor;
+    const previousUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const current = resizeRef.current;
+      if (!current) return;
+      setColumnWidth(current.id, current.startWidth + (moveEvent.clientX - current.startX));
+    };
+    const onUp = () => {
+      resizeRef.current = null;
+      document.body.style.cursor = previousCursor;
+      document.body.style.userSelect = previousUserSelect;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  const onResizeKeyDown = (id: KeywordColumnId, event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    setColumnWidth(id, widthFor(id) + (event.key === 'ArrowRight' ? 16 : -16));
+  };
+
+  const moveColumn = (id: KeywordColumnId, direction: -1 | 1) => {
+    setLayout((previous) => ({
+      ...previous,
+      order: moveKeywordColumn(previous.order, availableColumns, id, direction),
+    }));
+  };
+
+  const resetLayout = () => {
+    setLayout(defaultKeywordTableLayout());
+  };
+
+  const selectColWidth = selectable ? 38 : 18;
+  const tableWidth = selectColWidth + orderedColumns.reduce((sum, id) => sum + widthFor(id), 0);
 
   if (!rows.length) {
     return <>{emptyState || <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-[13px] text-muted">No keywords to show.</div>}</>;
@@ -154,10 +284,142 @@ export function KeywordTable({
     );
   };
 
+  const headerCell = (id: KeywordColumnId) => {
+    switch (id) {
+      case 'keyword':
+        return <SortHeader label="Keyword" sortKey="keyword" />;
+      case 'extra':
+        return (
+          <span className="inline-flex items-center text-[11.5px] font-semibold text-muted" title={extraColumn?.headerTitle}>
+            {columnLabel(id)}
+          </span>
+        );
+      case 'intent':
+        return <SortHeader label="Intent" sortKey="intent" />;
+      case 'volume':
+        return <SortHeader label="Volume" sortKey="volume" align="right" title="Average monthly searches (last 12 months)" />;
+      case 'kd':
+        return <SortHeader label="KD" sortKey="kd" align="right" title="Keyword Difficulty, 0–100" />;
+      case 'cpc':
+        return <SortHeader label="CPC" sortKey="cpc" align="right" title="Average cost per click, USD" />;
+      case 'competition':
+        return <SortHeader label="Comp." sortKey="competition" align="right" title="Paid search competition (0–1)" />;
+      case 'trend':
+        return <SortHeader label="Trend" sortKey="trend" title="12-month volume trend and year-over-year change" />;
+      case 'serpFeatures':
+        return <span className="text-[11.5px] font-semibold text-muted">SERP features</span>;
+      case 'actions':
+        return <span className="block text-right text-[11.5px] font-semibold text-muted">Actions</span>;
+      default:
+        return null;
+    }
+  };
+
+  const headerClass = (id: KeywordColumnId): string => {
+    switch (id) {
+      case 'keyword':
+        return 'px-2.5 py-3 text-left';
+      case 'extra':
+        return 'whitespace-nowrap px-2.5 py-3 text-left';
+      case 'intent':
+        return 'px-2.5 py-3 text-left';
+      case 'volume':
+        return 'whitespace-nowrap px-2.5 py-3 text-right';
+      case 'kd':
+        return 'whitespace-nowrap px-2 py-3 text-right';
+      case 'cpc':
+        return 'whitespace-nowrap px-2.5 py-3 text-right';
+      case 'competition':
+        return 'whitespace-nowrap px-2.5 py-3 text-right';
+      case 'trend':
+        return 'px-2.5 py-3 text-left';
+      case 'serpFeatures':
+        return 'px-2.5 py-3 text-left';
+      case 'actions':
+        return 'whitespace-nowrap py-3 pl-2 pr-2 text-right';
+      default:
+        return 'px-2.5 py-3';
+    }
+  };
+
   return (
     <div>
+      {customizable ? (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <span className="text-[10.5px] text-muted-2">Keyword text wraps in full. Drag column edges to resize.</span>
+          <div ref={columnsMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setColumnsOpen((value) => !value)}
+              aria-haspopup="dialog"
+              aria-expanded={columnsOpen}
+              className="focus-ring inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[11px] font-medium text-muted transition hover:border-ink/25 hover:text-ink"
+            >
+              <Columns3 size={12} /> Columns
+            </button>
+            {columnsOpen ? (
+              <div
+                role="dialog"
+                aria-label="Column settings"
+                className="absolute right-0 top-full z-40 mt-1.5 w-[252px] rounded-2xl border border-line bg-surface p-2.5 shadow-[var(--shadow-pop)]"
+              >
+                <div className="flex items-center justify-between px-1.5 pb-2">
+                  <span className="text-[11.5px] font-semibold text-ink">Column order</span>
+                  <button
+                    type="button"
+                    onClick={resetLayout}
+                    className="focus-ring inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-surface-2 hover:text-ink"
+                    title="Reset column order and widths"
+                  >
+                    <RotateCcw size={11} /> Reset
+                  </button>
+                </div>
+                <div className="space-y-0.5">
+                  {orderedColumns.map((id, index) => (
+                    <div key={id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] text-ink-2 hover:bg-surface-2">
+                      <span className="truncate">{columnLabel(id)}</span>
+                      <span className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          aria-label={`Move ${columnLabel(id)} column up`}
+                          title="Move up"
+                          disabled={index === 0}
+                          onClick={() => moveColumn(id, -1)}
+                          className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30"
+                        >
+                          <ArrowUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${columnLabel(id)} column down`}
+                          title="Move down"
+                          disabled={index === orderedColumns.length - 1}
+                          onClick={() => moveColumn(id, 1)}
+                          className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30"
+                        >
+                          <ArrowDown size={12} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 border-t border-line/70 px-1.5 pt-2 text-[10.5px] leading-relaxed text-muted-2">
+                  Drag the edge of any column header to change its width.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <div className="scroll-thin overflow-x-auto rounded-2xl border border-line bg-surface">
-        <table className={`w-full text-left ${hideFeatures ? 'min-w-[860px]' : 'min-w-[1100px]'}`}>
+        <table className="text-left" style={{ width: tableWidth, minWidth: tableWidth, tableLayout: 'fixed' }}>
+          <colgroup>
+            <col style={{ width: selectColWidth }} />
+            {orderedColumns.map((id) => (
+              <col key={id} style={{ width: widthFor(id) }} />
+            ))}
+          </colgroup>
           <thead>
             <tr className="border-b border-line bg-surface-2/75 text-[11.5px]">
               {selectable ? (
@@ -174,40 +436,28 @@ export function KeywordTable({
               ) : (
                 <th className="w-[18px]" />
               )}
-              <th className="px-2.5 py-3">
-                <SortHeader label="Keyword" sortKey="keyword" />
-              </th>
-              {extraColumn ? (
-                <th className="w-[92px] min-w-[86px] px-2.5 py-3" title={extraColumn.headerTitle}>
-                  <span className="inline-flex items-center text-[11.5px] font-semibold text-muted">{extraColumn.header}</span>
+              {orderedColumns.map((id) => (
+                <th
+                  key={id}
+                  className={`relative border-r border-line/50 last:border-r-0 ${headerClass(id)}`}
+                >
+                  {headerCell(id)}
+                  {customizable ? (
+                    <span
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={`Resize ${columnLabel(id)} column`}
+                      title="Drag to resize column"
+                      tabIndex={0}
+                      onPointerDown={(event) => startResize(id, event)}
+                      onKeyDown={(event) => onResizeKeyDown(id, event)}
+                      className="group/resize absolute -right-1 top-0 z-10 flex h-full w-2 cursor-col-resize touch-none items-center justify-center focus:outline-none"
+                    >
+                      <span className="h-5 w-px rounded-full bg-line-strong/80 opacity-0 transition group-hover/resize:opacity-100 group-focus/resize:opacity-100" />
+                    </span>
+                  ) : null}
                 </th>
-              ) : null}
-              <th className="w-[108px] min-w-[104px] px-2.5 py-3">
-                <SortHeader label="Intent" sortKey="intent" />
-              </th>
-              <th className="w-[72px] px-2.5 py-3 text-right">
-                <SortHeader label="Volume" sortKey="volume" align="right" title="Average monthly searches (last 12 months)" />
-              </th>
-              <th className="w-[52px] px-2 py-3 text-right">
-                <SortHeader label="KD" sortKey="kd" align="right" title="Keyword Difficulty, 0–100" />
-              </th>
-              <th className="w-[64px] px-2.5 py-3 text-right">
-                <SortHeader label="CPC" sortKey="cpc" align="right" title="Average cost per click, USD" />
-              </th>
-              <th className="w-[66px] px-2.5 py-3 text-right">
-                <SortHeader label="Comp." sortKey="competition" align="right" title="Paid search competition (0–1)" />
-              </th>
-              <th className="w-[140px] min-w-[132px] px-2.5 py-3">
-                <SortHeader label="Trend" sortKey="trend" title="12-month volume trend and year-over-year change" />
-              </th>
-              {!hideFeatures ? (
-                <th className={`${extraColumn ? 'w-[196px] min-w-[196px]' : 'w-[236px] min-w-[236px]'} px-2 py-3`}>
-                  <span className="text-[11.5px] font-semibold text-muted">SERP features</span>
-                </th>
-              ) : null}
-              <th className="w-[82px] px-2 py-3 pr-3 text-right">
-                <span className="text-[11.5px] font-semibold text-muted">Actions</span>
-              </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -236,131 +486,161 @@ export function KeywordTable({
                   ) : (
                     <td />
                   )}
-                  <td className={`${extraColumn ? 'max-w-[190px]' : 'max-w-[236px]'} px-2.5 py-3 align-top`}>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpen(row);
-                      }}
-                      className="focus-ring block max-w-full truncate rounded text-left text-[13.5px] font-semibold tracking-[-0.01em] text-ink decoration-line-strong underline-offset-4 transition group-hover:underline"
-                      title={row.keyword}
-                    >
-                      {row.keyword}
-                    </button>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted-2">
-                      {isQuestion(row.keyword) ? (
-                        <span className="inline-flex items-center gap-0.5" title="Question keyword">
-                          <CircleHelp size={10.5} /> question
-                        </span>
-                      ) : null}
-                      {showCachedDot && cached ? (
-                        <span className="inline-flex items-center gap-1" title="Served from local cache — no API charge">
-                          <span className="h-1.5 w-1.5 rounded-full bg-good" /> cached
-                        </span>
-                      ) : null}
-                      {row.coreKeyword && row.coreKeyword !== row.keyword ? (
-                        <span className="truncate" title={`Core keyword: ${row.coreKeyword}`}>
-                          core: {row.coreKeyword}
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
-                  {extraColumn ? (
-                    <td className="whitespace-nowrap px-2.5 py-3 align-top" onClick={(event) => event.stopPropagation()}>
-                      {extraColumn.render(row)}
-                    </td>
-                  ) : null}
-                  <td className="whitespace-nowrap px-2.5 py-3 align-top">
-                    <IntentBadge intent={row.intent} size="sm" />
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3 text-right align-top" title={row.volume !== null ? `${formatNumber(row.volume)} searches / month` : undefined}>
-                    <span className="text-[13.5px] font-semibold text-ink tnum">{formatCompact(row.volume)}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-3 text-right align-top">
-                    {row.kd === null ? (
-                      <span className="text-[12.5px] text-muted-2">—</span>
-                    ) : (
-                      <span
-                        className="inline-flex h-6 min-w-[34px] items-center justify-center rounded-lg px-1.5 text-[12px] font-bold tnum"
-                        style={{ color: kd.color, background: kd.soft }}
-                        title={`${kd.label} — ${kd.description}`}
-                      >
-                        {row.kd}
-                      </span>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3 text-right align-top">
-                    <span className="text-[13px] font-medium text-ink tnum">{row.cpc === null ? '—' : `$${row.cpc.toFixed(2)}`}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3 text-right align-top">
-                    {row.competition === null ? (
-                      <span className="text-[12.5px] text-muted-2">—</span>
-                    ) : (
-                      <>
-                        <div className="text-[13px] font-medium text-ink tnum" title={`Competition index ${row.competition.toFixed(2)} (0–1)`}>
-                          {row.competition.toFixed(2)}
-                        </div>
-                        <div className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted-2">{row.competitionLevel || '—'}</div>
-                      </>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-2.5 py-3 align-top">
-                    <div
-                      className="flex items-center gap-1.5"
-                      title={`Monthly: ${row.trendMonthly ?? '—'}% · Quarterly: ${row.trendQuarterly ?? '—'}% · Yearly: ${row.trendYearly ?? '—'}%`}
-                    >
-                      <Sparkline points={row.monthly} width={62} height={26} />
-                      {row.trendYearly !== null ? (
-                        <span className={`text-[11px] font-semibold tnum ${row.trendYearly >= 0 ? 'text-good' : 'text-bad'}`}>
-                          {row.trendYearly >= 0 ? '+' : ''}
-                          {formatNumber(row.trendYearly)}%
-                        </span>
-                      ) : null}
-                    </div>
-                  </td>
-                  {!hideFeatures ? (
-                    <td className="px-2 py-3 align-top">
-                      <div className={extraColumn ? 'w-[180px] min-w-[180px]' : 'w-[220px] min-w-[220px]'}>
-                        <SerpFeatureChips features={row.serpFeatures} size="sm" />
-                      </div>
-                    </td>
-                  ) : null}
-                  <td className="whitespace-nowrap px-2 py-3 pr-3 text-right align-top" onClick={(event) => event.stopPropagation()}>
-                    <div className="inline-flex items-center gap-1">
-                      {onAdd ? (
-                        <button
-                          type="button"
-                          onClick={() => onAdd(row)}
-                          className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
-                          title="Add to keyword list"
-                          aria-label={`Add ${row.keyword} to a list`}
-                        >
-                          <Plus size={15} strokeWidth={2.2} />
-                        </button>
-                      ) : null}
-                      {onRemove ? (
-                        <button
-                          type="button"
-                          onClick={() => onRemove(row)}
-                          className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad"
-                          title="Remove from list"
-                          aria-label={`Remove ${row.keyword} from list`}
-                        >
-                          <X size={15} strokeWidth={2.2} />
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => onOpen(row)}
-                        className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
-                        title="Open keyword overview"
-                        aria-label={`Explore ${row.keyword}`}
-                      >
-                        <ArrowUpRight size={15} strokeWidth={2.2} />
-                      </button>
-                    </div>
-                  </td>
+                  {orderedColumns.map((id) => {
+                    switch (id) {
+                      case 'keyword':
+                        return (
+                          <td key={id} className="whitespace-normal px-2.5 py-3 align-top">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onOpen(row);
+                              }}
+                              className="focus-ring block w-full whitespace-normal break-words rounded text-left text-[13.5px] font-semibold tracking-[-0.01em] text-ink decoration-line-strong underline-offset-4 transition [overflow-wrap:anywhere] group-hover:underline"
+                              title={row.keyword}
+                            >
+                              {row.keyword}
+                            </button>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-muted-2">
+                              {isQuestion(row.keyword) ? (
+                                <span className="inline-flex items-center gap-0.5" title="Question keyword">
+                                  <CircleHelp size={10.5} /> question
+                                </span>
+                              ) : null}
+                              {showCachedDot && cached ? (
+                                <span className="inline-flex items-center gap-1" title="Served from local cache — no API charge">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-good" /> cached
+                                </span>
+                              ) : null}
+                              {row.coreKeyword && row.coreKeyword !== row.keyword ? (
+                                <span className="break-words [overflow-wrap:anywhere]" title={`Core keyword: ${row.coreKeyword}`}>
+                                  core: {row.coreKeyword}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                        );
+                      case 'extra':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2.5 py-3 align-top" onClick={(event) => event.stopPropagation()}>
+                            {extraColumn?.render(row)}
+                          </td>
+                        );
+                      case 'intent':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2.5 py-3 align-top">
+                            <IntentBadge intent={row.intent} size="sm" />
+                          </td>
+                        );
+                      case 'volume':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2.5 py-3 text-right align-top" title={row.volume !== null ? `${formatNumber(row.volume)} searches / month` : undefined}>
+                            <span className="text-[13.5px] font-semibold text-ink tnum">{formatCompact(row.volume)}</span>
+                          </td>
+                        );
+                      case 'kd':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2 py-3 text-right align-top">
+                            {row.kd === null ? (
+                              <span className="text-[12.5px] text-muted-2">—</span>
+                            ) : (
+                              <span
+                                className="inline-flex h-6 min-w-[34px] items-center justify-center rounded-lg px-1.5 text-[12px] font-bold tnum"
+                                style={{ color: kd.color, background: kd.soft }}
+                                title={`${kd.label} — ${kd.description}`}
+                              >
+                                {row.kd}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      case 'cpc':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2.5 py-3 text-right align-top">
+                            <span className="text-[13px] font-medium text-ink tnum">{row.cpc === null ? '—' : `$${row.cpc.toFixed(2)}`}</span>
+                          </td>
+                        );
+                      case 'competition':
+                        return (
+                          <td key={id} className="whitespace-nowrap px-2.5 py-3 text-right align-top">
+                            {row.competition === null ? (
+                              <span className="text-[12.5px] text-muted-2">—</span>
+                            ) : (
+                              <>
+                                <div className="text-[13px] font-medium text-ink tnum" title={`Competition index ${row.competition.toFixed(2)} (0–1)`}>
+                                  {row.competition.toFixed(2)}
+                                </div>
+                                <div className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted-2">{row.competitionLevel || '—'}</div>
+                              </>
+                            )}
+                          </td>
+                        );
+                      case 'trend':
+                        return (
+                          <td key={id} className="px-2.5 py-3 align-top">
+                            <div
+                              className="flex flex-wrap items-center gap-1.5"
+                              title={`Monthly: ${row.trendMonthly ?? '—'}% · Quarterly: ${row.trendQuarterly ?? '—'}% · Yearly: ${row.trendYearly ?? '—'}%`}
+                            >
+                              <Sparkline points={row.monthly} width={62} height={26} />
+                              {row.trendYearly !== null ? (
+                                <span className={`text-[11px] font-semibold tnum ${row.trendYearly >= 0 ? 'text-good' : 'text-bad'}`}>
+                                  {row.trendYearly >= 0 ? '+' : ''}
+                                  {formatNumber(row.trendYearly)}%
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                        );
+                      case 'serpFeatures':
+                        return (
+                          <td key={id} className="px-2 py-3 align-top">
+                            <SerpFeatureChips features={row.serpFeatures} size="sm" />
+                          </td>
+                        );
+                      case 'actions':
+                        return (
+                          <td key={id} className="whitespace-nowrap py-3 pl-2 pr-2 text-right align-top" onClick={(event) => event.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1">
+                              {onAdd ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onAdd(row)}
+                                  className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
+                                  title="Add to keyword list"
+                                  aria-label={`Add ${row.keyword} to a list`}
+                                >
+                                  <Plus size={15} strokeWidth={2.2} />
+                                </button>
+                              ) : null}
+                              {onRemove ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onRemove(row)}
+                                  className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad"
+                                  title="Remove from list"
+                                  aria-label={`Remove ${row.keyword} from list`}
+                                >
+                                  <X size={15} strokeWidth={2.2} />
+                                </button>
+                              ) : null}
+                              <button
+                                type="button"
+                                onClick={() => onOpen(row)}
+                                className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
+                                title="Open keyword overview"
+                                aria-label={`Explore ${row.keyword}`}
+                              >
+                                <ArrowUpRight size={15} strokeWidth={2.2} />
+                              </button>
+                            </div>
+                          </td>
+                        );
+                      default:
+                        return null;
+                    }
+                  })}
                 </tr>
               );
             })}

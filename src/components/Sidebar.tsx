@@ -146,7 +146,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                     >
                       <Clock3 size={13} strokeWidth={2} className="mt-0.5 shrink-0 text-white/35 group-hover:text-lime/80" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-white/80 group-hover:text-white">{entry.keyword}</span>
+                        <span className="block break-words font-medium text-white/80 [overflow-wrap:anywhere] group-hover:text-white">{entry.keyword}</span>
                         <span className="mt-0.5 block truncate text-[10.5px] text-white/35">{entry.locationName}</span>
                       </span>
                     </Link>

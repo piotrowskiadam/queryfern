@@ -150,7 +150,7 @@ export function LandingPage() {
                     className="focus-ring group rounded-2xl border border-line bg-surface px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-[var(--shadow-card)]"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="line-clamp-1 text-[13.5px] font-semibold text-ink">{entry.keyword}</span>
+                      <span className="min-w-0 break-words text-[13.5px] font-semibold text-ink [overflow-wrap:anywhere]">{entry.keyword}</span>
                       <ArrowRight size={14} className="mt-0.5 shrink-0 text-muted-2 transition group-hover:translate-x-0.5 group-hover:text-ink" />
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">

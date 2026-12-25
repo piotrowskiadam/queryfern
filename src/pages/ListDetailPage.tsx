@@ -674,7 +674,7 @@ export function ListDetailPage() {
               <div className="flex flex-wrap gap-2 px-5 pb-6 pt-4 sm:px-6">
                 {keywords.map((keyword) => (
                   <span key={keyword} className="group inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-[12.5px] font-medium text-ink-2 transition hover:border-ink/25 hover:bg-elevated">
-                    <Link to={`/?${keywordParams(keyword).toString()}`} className="focus-ring max-w-[280px] truncate rounded py-0.5 decoration-line-strong underline-offset-4 hover:underline" title={keyword}>
+                    <Link to={`/?${keywordParams(keyword).toString()}`} className="focus-ring max-w-full break-words rounded py-0.5 decoration-line-strong underline-offset-4 [overflow-wrap:anywhere] hover:underline" title={keyword}>
                       {keyword}
                     </Link>
                     <button

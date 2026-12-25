@@ -260,7 +260,7 @@ export function ListsPage() {
                     {list.preview.length ? (
                       <>
                         {list.preview.slice(0, 3).map((keyword) => (
-                          <span key={keyword} className="max-w-[150px] truncate rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-muted" title={keyword}>
+                          <span key={keyword} className="max-w-full break-words rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-muted [overflow-wrap:anywhere]" title={keyword}>
                             {keyword}
                           </span>
                         ))}
