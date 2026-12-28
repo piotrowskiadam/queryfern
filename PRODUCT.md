@@ -1,0 +1,70 @@
+# Queryfern product brief
+
+## What Queryfern is
+
+A local-first keyword research workspace powered by a user's own **DataForSEO** API credentials. Search a keyword, judge its opportunity, inspect the live Google SERP, explore keyword ideas, save the best terms into project lists, track a domain's organic positions, and export or copy clean tables — with every API request cached locally and its actual DataForSEO cost shown.
+
+## Editions
+
+### Queryfern Freelancer (available now, `main`)
+For:
+- solo SEO freelancers;
+- small-business owners managing SEO for their own company;
+- people who want to explore the full feature set locally with their own DataForSEO key before deploying the team edition in their company.
+
+Properties: no accounts, no database, JSON `.data/`, local web app + Electron desktop packages for Linux, Windows, and macOS. Include a self-contained web/API archive for lightweight self-hosting.
+
+### Queryfern Agency (in development, `agency` branch)
+For small SEO agencies and teams who need shared projects and accountability without turning clients into users.
+
+Properties:
+- self-hosted on a VPS with Docker Compose (install experience inspired by n8n: copy `.env`, `docker compose up -d`, open URL, create owner account);
+- nearly identical research, lists, tracking, refresh, export, and appearance features as Freelancer;
+- accounts + roles: `admin` and `editor` only;
+- admin manages the workspace, encrypted DataForSEO credentials, budget/cache settings, and members;
+- admin creates users with **temporary passwords** (typed or generated, shown once), users must change them at first sign-in; admin can reset any user's password (revokes sessions) for troubleshooting;
+- clients have **no accounts**: they receive read-only report links that serve immutable snapshots without costs, credentials, or internal workspace data;
+- audit log for auth/admin/report/credential events.
+
+## Personas and jobs to be done
+
+| Persona | Main job | Success looks like |
+|---|---|---|
+| SEO freelancer | Qualify keywords and find quick wins for client content plans | Fast overview → ideas → SERP → save to project list → copy/export |
+| Small-business owner | Understand what their market searches and where they rank | Track their domain per list, refresh costs clearly bounded, read cached results |
+| Agency admin | Keep team productive without leaking credentials or overspending | Encrypted workspace key, budget cap, usage ledger, member management, password resets |
+| Agency editor | Run research and deliver client reports | Shared workspace research, create projects, publish report link |
+| Client (no account) | Read a report from their agency | Open `/r/<token>` read-only page, print/save PDF, no login/cost/credential exposure |
+
+## Core workflows (must stay fast and obvious)
+
+1. **Keyword overview** — volume + 12/24-month trend, KD gauge, traffic potential, global volume, CPC/competition, intent, SERP features, core keyword, top-10 link profile, top pages, PAA, keyword ideas preview.
+2. **Keyword ideas** — Matching terms (Terms/Phrase), Related terms (depth 1–3), Search suggestions; filters, sorting, CSV, Copy as table.
+3. **SERP overview** — top 10 with resolved publisher links, DR/PR/backlinks, estimated traffic/value, SERP features; tracked-domain highlight.
+4. **Bulk overview** — up to 100 keywords in one sortable/filterable table.
+5. **Projects/lists** — save keywords, unified comparison table, quick add/edit/remove drawer, optional tracked domain with organic top-100 position column, refresh all/selected with cost estimate.
+6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap.
+7. **Agency reports** — publish immutable snapshots to tokenized read-only links (planned; see `docs/AGENCY_PLAN.md`).
+
+## Product principles and constraints
+
+- **Cost transparency first.** Cache hits are free and clearly marked; live requests show actual DataForSEO cost; paid actions ask before spending; budget caps protect workspaces.
+- **Local data ownership.** Credentials never go to the browser; keyword lists/cache live on the user's machine or their own Agency server.
+- **No artificial friction.** Don't add extra screens when cached data can already render; lists open straight into the working table.
+- **Calm, analytical craft.** Dense data without clutter; purposeful motion only; themes and reduced motion respected.
+- **No client accounts.** Reports are shared as read-only snapshots; clients never access the internal API or trigger paid requests.
+- **Freelancer stays lightweight.** Agency features live behind edition entry points so the local desktop build does not gain database/auth weight.
+
+## Explicit non-goals (for now)
+
+- No public sign-up, billing/subscription system, or multi-tenant SaaS onboarding.
+- No client login/comment/approval workspace in the Agency MVP.
+- No scheduled background refreshes or historical position charts yet (later phase).
+- No server-side PDF rendering in report MVP (print stylesheet + browser Save as PDF first).
+- No i18n yet; planned locales: English (default), Polish, Spanish, Ukrainian (marked machine translation, not verified).
+
+## Current status snapshot
+
+- Freelancer v1.4.0 shipped with Linux/Windows/macOS/web/source release assets.
+- Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset) plus frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target).
+- Next Agency milestones: report snapshot backend + public report page, Dockerfile/Compose + GHCR release workflow, Freelancer `.data` import, backups, full E2E, then i18n.

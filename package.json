@@ -35,6 +35,7 @@
     "agency:start": "NODE_ENV=production tsx server/agency/index.ts",
     "agency:reset-password": "tsx server/agency/cli.ts reset-password",
     "typecheck": "tsc --noEmit",
+    "docs:check": "node scripts/check-docs-links.mjs",
     "test": "vitest run",
     "desktop:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop/server.cjs",
     "desktop:prepare": "npm run build && npm run desktop:server",

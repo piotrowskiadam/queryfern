@@ -222,6 +222,27 @@ Notes:
 
 ---
 
+## Documentation
+
+The README covers installation and features; deeper references live in the repository and are written for contributors, fork authors, and coding agents:
+
+| Document | What it covers |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Canonical guide for coding agents: guardrails, commands, invariants, and where to change what. |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | System diagram, editions/branches, server and frontend modules, data flows, persistence, security, and release pipeline. |
+| [`PRODUCT.md`](PRODUCT.md) | Product positioning, editions, personas, core workflows, and non-goals. |
+| [`DESIGN.md`](DESIGN.md) | Visual system, design tokens, themes, components, motion rules, and accessibility floor. |
+| [`docs/API.md`](docs/API.md) | HTTP endpoint reference, auth/CSRF rules, payload shapes, error codes, and DataForSEO endpoint map. |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Local setup, environment variables, testing, how-to recipes, packaging, and debugging. |
+| [`docs/FORKING.md`](docs/FORKING.md) | Fork/rebrand checklist, upstream sync, extension seams, and gotchas for fork authors. |
+| [`GLOSSARY.md`](GLOSSARY.md) | Domain and codebase vocabulary. |
+| [`docs/README.md`](docs/README.md) | Documentation index and ownership map. |
+| [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) | Queryfern Agency design and delivery plan (on the `agency` branch). |
+
+`CLAUDE.md` and `.github/copilot-instructions.md` point to `AGENTS.md` so different AI coding harnesses pick up the same context.
+
+---
+
 ## Feature → DataForSEO mapping
 
 | Queryfern feature | DataForSEO endpoint(s) | Notes |
@@ -330,6 +351,8 @@ queryfern/
 - **Backend:** Node 22, Express 5, native `fetch`, file-based cache/JSON storage, TypeScript via `tsx`.
 - **No database required.** All state is local under `.data/`.
 
+For full module responsibilities, request flows, cache/storage details, and the Agency edition architecture, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ### Caching & refresh semantics
 
 - Cache files are keyed by namespace + canonical parameters (keyword, location, language, options) and store `{ cachedAt, value }`.
@@ -374,11 +397,12 @@ Each list stores one optional **tracked domain** (bare domain or full URL — pr
 
 ```bash
 npm run typecheck
+npm run docs:check
 npm test
 npm run build
 ```
 
-42 Vitest unit tests cover:
+53 Vitest unit tests cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -392,7 +416,7 @@ npm run build
 - SERP Competitors position extraction (subdomain merging, best-position selection, malformed values, lookalike domains)
 - Refresh-all-projects scope/cost planning (deduplication, batches of 100, tracked-list position checks, empty lists) and server orchestration with mocked DataForSEO services (success, partial failure, no lists/keywords)
 
-Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow.
+Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 
 ---
 

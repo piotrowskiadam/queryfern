@@ -1,0 +1,463 @@
+# Queryfern HTTP API reference
+
+Base URL in development: `http://localhost:8787`. The Vite dev server on `:5173` proxies `/api` to the Express server. In production the same Express process serves both `/api/*` and the built SPA.
+
+All request and response bodies are JSON unless noted. JSON body limit is **2 MB**. TypeScript shapes for most payloads live in `shared/types.ts`; Agency request/response helpers are in `src/lib/api.ts` and `src/agency/AuthProvider.tsx`.
+
+- **Shared endpoints** exist on both editions (`main` Freelancer and `agency` Agency).
+- **Freelancer-only endpoints** (`/api/settings/*`) are not registered in Agency.
+- **Agency-only endpoints** are marked below and exist only on the `agency` branch.
+- **Planned endpoints** are marked as such and are not implemented yet.
+
+## Conventions
+
+### Query flags
+
+Boolean query parameters accept `1`, `true`, `yes`, or `on` (case-insensitive). Missing/false-like values are false.
+
+### Error responses
+
+```json
+{
+  "error": "Human-readable, actionable message.",
+  "code": "STABLE_ERROR_CODE",
+  "details": "optional provider/technical detail",
+  "needsCredentials": true
+}
+```
+
+- `error` is always present for handled errors; `code` is normally present.
+- `needsCredentials: true` tells the UI to send the user to credential settings.
+- Unknown errors are logged server-side and returned as `500 { "error": "Something went wrong on the server.", "code": "INTERNAL_ERROR" }`.
+- Unknown `/api/*` paths return `404 { "error": "API endpoint not found.", "code": "NOT_FOUND" }`.
+
+### Authentication
+
+- **Freelancer:** no authentication. Anyone who can reach the server can use the API; keep it on localhost/your own machine.
+- **Agency:** all `/api/*` routes require a valid session **except**:
+  - `GET /api/health`
+  - `GET /api/auth/setup-status`
+  - `POST /api/setup`
+  - `POST /api/auth/login`
+- The session token is sent only as an HttpOnly cookie (`qf_session` on plain HTTP/localhost, `__Host-qf_session` on HTTPS/secure setups). The token is never returned in JSON.
+- Login, setup, and `GET /api/auth/me` return a per-session `csrfToken`. Authenticated **non-GET/HEAD/OPTIONS** requests must send it in the `X-CSRF-Token` header or fail with `403 CSRF_FAILED`.
+- If the user has a temporary password (`mustChangePassword: true`), all authenticated endpoints except `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/logout-all`, and `POST /api/auth/change-password` fail with `403 PASSWORD_CHANGE_REQUIRED`.
+- Admin-only endpoints require `role === "admin"`; editors receive `403 ADMIN_ONLY`.
+- Agency workspace IDs are implied by the session. Shared research/list endpoints operate on the signed-in user's workspace; there is no workspace ID parameter.
+
+### Data freshness and cost fields
+
+Paid data responses include `cached` (boolean), `cachedAt` (ISO timestamp), and `cost` (actual USD cost of the live request; `0` when served from cache). Passing `refresh=1` (or `refresh: true` in bodies where supported) bypasses cache reads and performs a paid live fetch. See `ARCHITECTURE.md` and `README.md` for TTLs and DataForSEO pricing.
+
+## Shared endpoints
+
+### Status, account, settings, cache
+
+#### `GET /api/status`
+
+Returns `StatusResponse`:
+
+```json
+{
+  "auth": { "configured": true, "source": "settings", "loginMasked": "so•••••@example.com" },
+  "settings": { "budgetCap": 0, "cacheTtlHours": 168 },
+  "usage": {
+    "today": 0.012,
+    "month": 0.024,
+    "total": 0.5,
+    "calls": 12,
+    "monthCalls": 3,
+    "recent": [{ "ts": "2026-01-01T10:00:00.000Z", "endpoint": "/v3/dataforseo_labs/google/keyword_overview/live", "label": "Keyword overview · seo tools", "cost": 0.012 }]
+  },
+  "cache": { "entries": 42, "bytes": 1234567 },
+  "listsCount": 3,
+  "version": "1.4.0"
+}
+```
+
+- `auth.source` is `"settings" | "env" | "none"` in Freelancer, `"settings" | "none"` in Agency (workspace row).
+- In Agency all fields describe the signed-in workspace (workspace credentials/settings/usage, workspace list count, shared cache stats).
+- Lists/usage/cache are workspace-scoped in Agency; the cache itself is shared per instance.
+
+#### `GET /api/account?refresh=1`
+
+- **Freelancer:** any caller.
+- **Agency:** admin only (`requireAdmin`).
+
+Fetches DataForSEO account info (`GET /v3/appendix/user_data`, free, cached in memory 60 s per credential header). Returns `{ "account": AccountInfo }`:
+
+```json
+{
+  "account": {
+    "loginMasked": "so•••••@example.com",
+    "balance": 123.45,
+    "totalDeposited": 500,
+    "currency": "USD",
+    "fetchedAt": "2026-01-01T10:00:00.000Z",
+    "dailyLimit": 100,
+    "dailyUsed": 0.12
+  }
+}
+```
+
+Errors: `401 NO_CREDENTIALS` / `DFS_UNAUTHORIZED`.
+
+#### Freelancer only: `POST /api/settings/credentials`
+
+- Body: `{ "apiKey": "base64-or-login:password" }` **or** `{ "login": "...", "password": "..." }`.
+- Normalizes and **tests the credential live** against DataForSEO before saving to `.data/settings.json`.
+- Returns `{ "status": StatusResponse, "account": AccountInfo }`.
+- Errors: `400 INVALID_CREDENTIALS`, `401 DFS_UNAUTHORIZED`, `402 DFS_FORBIDDEN`, etc.
+
+#### Freelancer only: `DELETE /api/settings/credentials`
+
+Clears the saved `.data/settings.json` key (environment credentials can then apply again). Returns `{ "status": StatusResponse }`.
+
+#### Freelancer only: `PATCH /api/settings/preferences`
+
+Body: `{ "budgetCap"?: number, "cacheTtlHours"?: number }`.
+
+- `budgetCap`: `0`–`10,000` USD, rounded to 2 decimals (`0` disables cap).
+- `cacheTtlHours`: `1`–`720`, rounded to integer.
+
+Returns `{ "status": StatusResponse, "stored": { ...StoredSettings } }`. Errors: `400 BAD_SETTINGS`.
+
+#### `POST /api/cache/clear`
+
+- **Freelancer:** any caller. **Agency:** admin only.
+
+Deletes all files in `DATA_DIR/cache/` (not lists, settings, favicons, recent searches, or Agency DB rows). Returns `{ "removed": number, "status": StatusResponse }`.
+
+### Favicons and locations
+
+#### `GET /api/favicon?domain=example.com`
+
+Returns the cached/fetched favicon bytes with `Content-Type` (`image/png`, `image/x-icon`, `image/gif`, `image/jpeg`, `image/webp`, or `image/svg+xml`) and `Cache-Control: public, max-age=2592000, immutable`. On miss/negative cache: `404` with `Cache-Control: public, max-age=1800`. Invalid hostname: `400` empty body, `Cache-Control: no-store`. Not JSON.
+
+#### `GET /api/locations?refresh=1`
+
+Returns `{ "locations": LocationOption[] }`:
+
+```json
+{ "code": 2840, "name": "United States", "iso": "US", "languages": [{ "code": "en", "name": "English" }] }
+```
+
+Loaded from DataForSEO Labs locations/languages (free) and cached 7 days; falls back to the bundled 94-country list if unavailable. `refresh=1` bypasses cache. `language` parameters elsewhere should use one of the country's language codes; missing/unsupported languages fall back to `en` or the first available language.
+
+### Keyword research
+
+All research endpoints validate `keyword` (trimmed, lowercased, 1–80 chars) and market (`location` numeric location code, default `2840`; `language` code). They require DataForSEO credentials (`401 NO_CREDENTIALS` when absent) and budget allowance (`402 BUDGET_CAP` when cap reached).
+
+#### `GET /api/overview?keyword=&location=&language=&refresh=1`
+
+Returns `OverviewResponse`:
+
+```json
+{
+  "keyword": "seo tools",
+  "row": { "keyword": "seo tools", "volume": 12000, "kd": 45, "cpc": 3.2, "...": "see KeywordRow" },
+  "location": { "code": 2840, "name": "United States", "iso": "US", "languages": [] },
+  "language": { "code": "en", "name": "English" },
+  "cached": false,
+  "cachedAt": "2026-01-01T10:00:00.000Z",
+  "cost": 0.012
+}
+```
+
+`KeywordRow` fields: `keyword`, `volume`, `kd`, `cpc`, `competition`, `competitionLevel`, `intent`, `foreignIntents[]`, `trendMonthly`, `trendQuarterly`, `trendYearly`, `monthly[{year,month,volume}]`, `serpFeatures[]`, `coreKeyword`, `lastUpdated`, `lowTopBid`, `highTopBid`, `avgBacklinks`, `avgReferringDomains`, `avgMainDomainRank`, optional `trafficPotential`, `tpKeywordsCount`, `tpTargetUrl`, `categories[]`. Missing provider values are `null`.
+
+Errors: `400 EMPTY_KEYWORD`, `400 KEYWORD_TOO_LONG`, `400 BAD_LOCATION`, `400 BAD_LANGUAGE`, `404 KEYWORD_NOT_FOUND`.
+
+#### `POST /api/overview/bulk`
+
+Body:
+
+```json
+{ "keywords": ["seo tools", "keyword research"], "location": 2840, "language": "en", "refresh": false }
+```
+
+- Up to **100** unique valid keywords (invalid entries are skipped; zero valid → `400 EMPTY_KEYWORD`; >100 → `400 TOO_MANY_KEYWORDS`).
+- Uncached keywords are fetched in one task; `refresh: true` forces all live (boolean `true` only).
+- Response `BulkOverviewResponse`:
+  - `rows: BulkOverviewRow[]` (`KeywordRow` + optional `cached`)
+  - `missing: string[]`
+  - `cost`, `cachedCount`, `liveCount`, `fetchedAt`, `location`, `language`.
+
+#### `GET /api/ideas?type=&keyword=&location=&language=&match=&depth=&limit=&refresh=1`
+
+- `type`: `matching` (default) | `related` | `suggestions`; invalid → `400 BAD_IDEA_TYPE`.
+- `match` (matching only): `terms` (default) | `phrase`.
+- `depth` (related only): 1–3, default 2.
+- `limit`: clamped 20–500 (matching default 300), 20–300 (related default 150), 20–200 (suggestions default 100). Suggestions selects top 100 by volume before enrichment.
+- Response `IdeasResponse`: `type`, `seedKeyword`, `items: KeywordRow[]`, `totalAvailable`, `itemsCount`, `sourceLabel`, `params`, `cached`, `cachedAt`, `cost`.
+
+#### `GET /api/serp?keyword=&location=&language=&full=1&refresh=1`
+
+- Without `full` (fast preview): cached namespace `serp-fast`, TTL min(cache TTL, 2 h), resolves at most first 3 Google redirect URLs with short network requests; can reuse a cached full result.
+- With `full=1`: cached namespace `serp-full`, TTL min(cache TTL, 12 h), asks DataForSEO to resolve redirect URLs and enriches with backlink/rank metrics. Can take 1–2 minutes on a cache miss.
+- Response `SerpResponse`: `keyword`, `items: SerpRow[]` (`position`, `title`, `url`, `displayUrl`, `domain`, `description`, `domainRank`, `pageRank`, `backlinks`, `estTraffic`, `trafficValue`, `isVideo?`, `isFeaturedSnippet?`, `breadcrumb?`), `itemTypes`, `seResultsCount`, `peopleAlsoAsk[]`, `relatedSearches[]`, `topUrl`, `fetchedAt`, `datetime`, `cached`, `cachedAt`, `cost`, `checkUrl`, `location`, `language`.
+
+#### `GET /api/global-volume?keyword=&refresh=1`
+
+Worldwide Clickstream search volume and top 24 country distribution. Cached 30 days under `global-volume` independent of cache TTL. Returns `GlobalVolumeResponse`:
+
+```json
+{
+  "keyword": "seo tools",
+  "searchVolume": 250000,
+  "countries": [{ "code": "US", "name": "United States", "volume": 80000, "percentage": 32 }],
+  "cached": false,
+  "cachedAt": "2026-01-01T10:00:00.000Z",
+  "cost": 0.012
+}
+```
+
+- `GET /api/global-volume?keyword=&peek=1` reads the cache only: returns a cached `GlobalVolumeResponse` (`cached: true`, `cost: 0`) or `{ "available": false }`; never triggers a paid call.
+
+#### `GET /api/traffic-potential?url=&location=&language=&refresh=1`
+
+Requires an absolute `http(s)` `url` (otherwise `400 BAD_TARGET_URL`). Returns `{ targetUrl, etv, keywordCount, cached, cachedAt, cost }`.
+
+### Lists / projects
+
+On Agency these are backed by workspace-scoped SQLite tables (`projects` + `project_keywords`) and require an authenticated session. In Freelancer they are `.data/lists.json`. The HTTP shapes are identical.
+
+- `KeywordList`: `{ id, name, description, keywords: string[], createdAt, updatedAt, targetDomain: string | null }`.
+- `KeywordListSummary`: `{ id, name, description, keywordCount, createdAt, updatedAt, preview: string[4], targetDomain }`.
+- Limits: name 1–80 chars, unique case-insensitively per workspace/store; description up to 240 chars; up to 100 keywords per list; keywords trimmed/collapsed, max 120 chars, duplicates skipped case-insensitively; `targetDomain` accepts bare domain or URL, normalized to lowercase hostname without `www.`/path, bare IP rejected (`400 INVALID_TARGET_DOMAIN`). `null` or empty string clears the tracked domain.
+
+| Method & path | Body | Response | Notes |
+|---|---|---|---|
+| `GET /api/lists` | — | `{ lists: KeywordListSummary[] }` | Sorted by `updatedAt` desc. |
+| `POST /api/lists` | `{ name, description?, keywords?, targetDomain? }` | `201 { list, lists }` | Duplicate name → `409 LIST_NAME_EXISTS`; empty name → `400 INVALID_LIST_NAME`. |
+| `GET /api/lists/:id` | — | `{ list }` | Missing/other-workspace → `404 LIST_NOT_FOUND`. |
+| `PATCH /api/lists/:id` | `{ name?, description?, targetDomain? }` | `{ list, lists }` | Renaming duplicate → `409 LIST_NAME_EXISTS`. |
+| `DELETE /api/lists/:id` | — | `{ lists }` | Cascades keywords in Agency; 404 if absent. |
+| `POST /api/lists/:id/keywords` | `{ keywords: string[] }` | `{ list, lists }` | `400 NO_KEYWORDS` if none valid; `400 LIST_LIMIT` if exceeding 100 (transactional in Agency). |
+| `POST /api/lists/:id/keywords/remove` | `{ keywords: string[] }` | `{ list, lists }` | Case-insensitive removal. |
+| `PATCH /api/lists/:id/keywords` | `{ from, to }` | `{ list, lists }` | Rename one keyword. Errors: `NO_KEYWORD`, `INVALID_KEYWORD`, `KEYWORD_NOT_FOUND`, `409 KEYWORD_EXISTS`. |
+| `GET /api/lists/:id/positions?location=&language=&refresh=1` | — | `ListPositionsResponse` | Requires tracked domain (`400 NO_TARGET_DOMAIN`) and keywords (`400 NO_KEYWORDS`); see below. |
+| `GET /api/tracking/domains?keyword=seo%20tools` | — | `{ domains: TrackedDomain[] }` | Domains from lists containing that exact keyword (case-insensitive), deduped; each `{ domain, listId, listName }`. |
+
+`ListPositionsResponse`:
+
+```json
+{
+  "listId": "lst_ab12cd34ef",
+  "domain": "example.com",
+  "items": [{ "keyword": "seo tools", "position": 4 }, { "keyword": "rank tracker", "position": null }],
+  "foundCount": 1,
+  "totalCount": 2,
+  "location": { "code": 2840, "name": "United States", "iso": "US", "languages": [] },
+  "language": { "code": "en", "name": "English" },
+  "cached": false,
+  "cachedAt": "2026-01-01T10:00:00.000Z",
+  "cost": 0.01212,
+  "source": "DataForSEO Labs · SERP Competitors (organic)"
+}
+```
+
+Positions are domain-level, organic only, top 100, subdomains merged, best integer position per keyword, `null` when not found. Uses up to 200 keywords.
+
+### Project refresh orchestration
+
+#### `GET /api/projects/refresh/estimate?location=&language=&listIds=lst_a,lst_b`
+
+Computes scope and estimated cost without making any DataForSEO call (only resolves market). `listIds` optional comma-separated list; if provided but none match workspaces lists → `400 NO_SELECTED_LISTS`.
+
+Response `ProjectsRefreshEstimate`:
+
+```json
+{
+  "location": { "...": "LocationOption" },
+  "language": { "...": "LanguageOption" },
+  "totals": { "lists": 2, "activeLists": 2, "listsWithDomain": 1, "keywords": 15, "uniqueKeywords": 12, "batches": 1, "positionChecks": 1 },
+  "estimate": { "overviewCost": 0.01344, "positionsCost": 0.01212, "totalCost": 0.02556 },
+  "lists": [{ "listId": "lst_…", "listName": "…", "keywordCount": 10, "targetDomain": "example.com", "checksPositions": true }]
+}
+```
+
+Estimate assumes current `PROJECT_REFRESH_PRICING` constants (batches of 100 unique keywords: `$0.012` + `$0.00012`/keyword; one position request per active tracked list: `$0.012` + `$0.00012`).
+
+#### `POST /api/projects/refresh`
+
+Body: `{ "location": 2840, "language": "en", "listIds": ["lst_a"] }` (`listIds` optional; omitted = all lists). This is a **paid, cache-bypassing** operation; the UI calls the estimate endpoint and confirms before calling this.
+
+Response `ProjectsRefreshResult`:
+
+```json
+{
+  "refreshedAt": "2026-01-01T10:00:00.000Z",
+  "location": { "...": "LocationOption" },
+  "language": { "...": "LanguageOption" },
+  "totals": {
+    "lists": 2, "activeLists": 2, "listsWithDomain": 1, "uniqueKeywords": 12,
+    "overviewFetched": 12, "overviewMissing": [], "positionChecks": 1,
+    "positionsChecked": 1, "positionsFound": 8
+  },
+  "cost": { "overview": 0.01344, "positions": 0.01212, "total": 0.02556 },
+  "lists": [{ "listId": "lst_…", "listName": "…", "keywordCount": 10, "targetDomain": "example.com", "foundCount": 8, "totalCount": 10, "positions": [{ "keyword": "…", "position": 3 }], "error": null }],
+  "failures": [{ "scope": "Keyword overviews (batch 1)", "message": "…" }]
+}
+```
+
+Errors: `400 NO_LISTS`, `400 NO_KEYWORDS`, `400 NO_SELECTED_LISTS`. Partial failures are reported in `failures`; list `updatedAt` is only bumped when all overview batches succeed.
+
+## Agency-only endpoints (`agency` branch)
+
+All routes below are implemented in `server/agency/app.ts`. Except for health, setup-status, setup, and login, they require a session cookie + CSRF header for mutations as described above.
+
+### Bootstrap and auth
+
+| Method & path | Auth | Body / params | Success response | Notable errors |
+|---|---|---|---|---|
+| `GET /api/health` | Public | — | `{ ok: true }` | — |
+| `GET /api/auth/setup-status` | Public | — | `{ needsSetup: boolean, setupTokenRequired: boolean }` | — |
+| `POST /api/setup` | Public, only while zero users | `{ workspaceName, name, email, password, setupToken? }` (token may also be `X-Setup-Token` header) | `201 AgencyMe` + session cookie; `mustChangePassword: false`, `role: "admin"` | `403 INVALID_SETUP_TOKEN`, `409 ALREADY_SETUP`, `400 INVALID_WORKSPACE_NAME/INVALID_NAME/INVALID_EMAIL/WEAK_PASSWORD` |
+| `POST /api/auth/login` | Public | `{ email, password }` | `200 AgencyMe` + session cookie | `401 INVALID_CREDENTIALS`, `429 ACCOUNT_LOCKED`, `403 NO_WORKSPACE` |
+| `GET /api/auth/me` | Session | — | `AgencyMe` | `401 UNAUTHENTICATED` / `SESSION_EXPIRED` |
+| `POST /api/auth/logout` | Session | `{}` | `{ ok: true }` + clears cookie | `401` |
+| `POST /api/auth/logout-all` | Session | `{}` | `{ ok: true }` + clears cookie; deletes all sessions for user | `401` |
+| `POST /api/auth/change-password` | Session | `{ currentPassword, newPassword }` | `{ ok: true, mustChangePassword: false }`; revokes other sessions | `400 INVALID_CURRENT_PASSWORD`, `400 WEAK_PASSWORD`, `400 PASSWORD_UNCHANGED` |
+
+`AgencyMe` shape (setup, login, `/api/auth/me`):
+
+```json
+{
+  "user": { "id": "usr_…", "email": "owner@example.com", "name": "Owner" },
+  "workspace": { "id": "ws_…", "name": "Example SEO", "agencyName": "Example SEO" },
+  "role": "admin",
+  "csrfToken": "…",
+  "mustChangePassword": false,
+  "version": "1.4.0"
+}
+```
+
+- Setup response `workspace` currently contains `{ id, name }`; login/me include `agencyName`. Setup response `mustChangePassword` is `false`; login/me reflect the DB flag.
+- Cookie lifetime: `QUERYFERN_SESSION_DAYS` (default 14, max 90). Session cookie is `__Host-qf_session; Secure` when `QUERYFERN_PUBLIC_URL` is `https://…`, `QUERYFERN_COOKIE_SECURE=1|true`, or trusted proxy + secure request; otherwise `qf_session` without `Secure`.
+- Login lockout: 5 consecutive failures lock the account for 15 minutes (`429 ACCOUNT_LOCKED`). Failures and success are audit-logged.
+
+### Workspace and credentials (admin only)
+
+All routes below return `403 ADMIN_ONLY` for editors.
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /api/workspace` | — | `{ workspace: AgencyWorkspaceInfo, auth: { configured, source: 'settings' \| 'none', loginMasked }, memberCount }` |
+| `PATCH /api/workspace` | `{ name?, agencyName?, budgetCap?, cacheTtlHours? }` | `{ workspace }` |
+| `GET /api/workspace/usage` | — | `{ usage: UsageSummary }` (workspace totals/recent) |
+| `GET /api/account?refresh=1` | — | `{ account: AccountInfo }` (same account shape as shared endpoint; admin only in Agency) |
+| `PUT /api/workspace/credentials` | `{ apiKey? }` or `{ login?, password? }` | `{ ok: true, loginMasked }` |
+| `DELETE /api/workspace/credentials` | — | `{ ok: true }` |
+| `POST /api/cache/clear` | — | `{ removed, status: StatusResponse }` |
+
+- `AgencyWorkspaceInfo`: `{ id, name, agencyName: string | null, budgetCap, cacheTtlHours, createdAt }`.
+- `PATCH` validation: `name` 1–80 chars, `agencyName` ≤120 chars (empty clears), `budgetCap` 0–10,000 (`BAD_SETTINGS`), `cacheTtlHours` 1–720 (`BAD_SETTINGS`).
+- `PUT` credentials normalizes input, tests it live against DataForSEO before saving, encrypts with AES-256-GCM (`QUERYFERN_ENCRYPTION_KEY`), stores masked login, invalidates account cache, audit-logs `credentials.updated`. Raw credentials are never returned. If the encryption key is missing/invalid the server fails to start (`ENCRYPTION_KEY_MISSING`/`ENCRYPTION_KEY_INVALID`) and decryption errors return `CREDENTIALS_DECRYPT_FAILED`.
+
+### Team members (admin only)
+
+All routes below return `403 ADMIN_ONLY` for editors. `AgencyMember`: `{ id, email, name, role: 'admin' | 'editor', mustChangePassword, disabled, createdAt, updatedAt, lastLoginAt: string | null }`.
+
+| Method & path | Body | Response | Notes / errors |
+|---|---|---|---|
+| `GET /api/workspace/members` | — | `{ members: AgencyMember[] }` | Never includes password hashes. |
+| `POST /api/workspace/members` | `{ email, name, role?: 'admin' \| 'editor', password? }` | `201 { user: AgencyMember, temporaryPassword: string \| null }`, `Cache-Control: no-store` | New user always starts with `mustChangePassword: true`. If `password` omitted/blank, server generates a 16-char temporary password and returns it once; if supplied, `temporaryPassword` is `null` (admin already knows it). Errors: `EMAIL_EXISTS` (409), `INVALID_EMAIL`, `INVALID_NAME`, `INVALID_ROLE`, `WEAK_PASSWORD` (password must be 12–200 chars). Audit `user.created`. |
+| `POST /api/workspace/members/:id/reset-password` | `{ password? }` | `{ user, temporaryPassword: string \| null }`, `Cache-Control: no-store` | Sets `mustChangePassword: true`, clears failed login/lockout, revokes all target sessions, audit `user.password_reset`. Admin never sees old password. `404 USER_NOT_FOUND`. |
+| `PATCH /api/workspace/members/:id` | `{ role?, disabled? }` | `{ user }` | Role change or disable revokes target sessions. Cannot disable/demote the last active admin (`400 LAST_ADMIN`). `404 USER_NOT_FOUND`, `400 INVALID_ROLE`. Audit `user.updated`. |
+| `DELETE /api/workspace/members/:id` | — | `{ ok: true }` | Cascades sessions/memberships, nulls references. Cannot delete self (`400 CANNOT_DELETE_SELF`); cannot delete last active admin (`400 LAST_ADMIN`). Audit `user.deleted`. |
+
+### Shared research/list routes in Agency
+
+All shared endpoints listed above are available with these differences:
+
+- Authenticated + workspace-scoped.
+- `/api/status` returns workspace-scoped `auth`/`settings`/`usage`/`listsCount` and shared cache stats.
+- `/api/settings/credentials`, `/api/settings/preferences` are **not registered**; use `/api/workspace*`.
+- `/api/account` and `/api/cache/clear` are admin-only.
+- All list routes operate only on the signed-in user's workspace; IDs from another workspace behave as not found.
+- Live DataForSEO usage is recorded against `workspace_id` and `user_id`; budget cap checks use workspace monthly spend.
+
+## Planned endpoints (not implemented yet)
+
+The following are specified in `docs/AGENCY_PLAN.md` §4–§5 for the Agency reports milestone but **do not exist in the current codebase**:
+
+- `GET /api/reports?projectId=`
+- `POST /api/reports`
+- `GET /api/reports/:id`
+- `PATCH /api/reports/:id`
+- `POST /api/reports/:id/revoke`
+- `DELETE /api/reports/:id`
+- `GET /api/public/reports/:token`
+- `POST /api/public/reports/:token/unlock`
+- SPA route `GET /r/:token`
+
+Planned semantics: immutable versioned snapshot per publish, hashed share token returned once, optional password hash, expiry/revocation, view tracking, no credentials/costs/internal IDs/other projects, `Cache-Control: no-store` on public endpoints, generic 404 for invalid/revoked/expired token. The `reports`, `report_views`, and `audit_log` tables already exist in the Agency migration.
+
+## Error code reference
+
+### General and credentials
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `BAD_SETTINGS` | Budget cap/cache TTL outside allowed range. |
+| 400 | `INVALID_CREDENTIALS` | Missing/malformed API key or login/password input. |
+| 401 | `NO_CREDENTIALS` | No DataForSEO credentials configured (`needsCredentials: true`). |
+| 401 | `DFS_UNAUTHORIZED` | DataForSEO rejected credentials (`needsCredentials: true`). |
+| 402 | `DFS_FORBIDDEN` | DataForSEO could not bill / plan restriction. |
+| 402 | `BUDGET_CAP` | Workspace/local monthly budget cap reached. |
+| 429 | `DFS_RATE_LIMIT` | DataForSEO rate limit. |
+| 400 | `DFS_INVALID_FIELD` | DataForSEO task rejected a field. |
+| 502 | `DFS_TASK_ERROR`, `DFS_NETWORK`, `DFS_BAD_RESPONSE`, `DFS_HTTP_ERROR`, `DFS_ACCOUNT_EMPTY` | Provider/network/response failures. |
+| 404 | `NOT_FOUND` | Unknown `/api` endpoint. |
+| 500 | `INTERNAL_ERROR` | Unexpected server error. |
+
+### Research and lists
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `EMPTY_KEYWORD`, `KEYWORD_TOO_LONG`, `BAD_KEYWORDS`, `TOO_MANY_KEYWORDS` | Invalid keyword input. |
+| 404 | `KEYWORD_NOT_FOUND` | No keyword data for that market. |
+| 400 | `BAD_LOCATION`, `BAD_LANGUAGE` | Unsupported market. |
+| 400 | `BAD_IDEA_TYPE` | Unknown ideas report type. |
+| 400 | `BAD_TARGET_URL` | Traffic potential URL invalid. |
+| 400 | `NO_TARGET_DOMAIN`, `NO_KEYWORDS` | Positions/refresh prerequisite missing. |
+| 400 | `NO_LISTS`, `NO_SELECTED_LISTS` | Refresh has nothing to refresh / selected IDs unknown. |
+| 400 | `INVALID_LIST_NAME`, `INVALID_TARGET_DOMAIN`, `NO_KEYWORDS`, `LIST_LIMIT`, `NO_KEYWORD`, `INVALID_KEYWORD` | List mutation validation. |
+| 404 | `LIST_NOT_FOUND`, `KEYWORD_NOT_FOUND` | Missing list/keyword (also cross-workspace in Agency). |
+| 409 | `LIST_NAME_EXISTS`, `KEYWORD_EXISTS` | Duplicate name/keyword. |
+
+### Agency auth and workspace
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `INVALID_EMAIL`, `INVALID_NAME`, `INVALID_WORKSPACE_NAME`, `INVALID_AGENCY_NAME`, `INVALID_ROLE`, `WEAK_PASSWORD`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED` | Input/profile validation. |
+| 400 | `LAST_ADMIN`, `CANNOT_DELETE_SELF` | Member safety guards. |
+| 401 | `UNAUTHENTICATED`, `SESSION_EXPIRED`, `INVALID_CREDENTIALS` | Missing/expired session or bad login. |
+| 403 | `CSRF_FAILED`, `ADMIN_ONLY`, `PASSWORD_CHANGE_REQUIRED`, `INVALID_SETUP_TOKEN`, `NO_WORKSPACE` | Authorization/guard failures. |
+| 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND` | Missing resource in the session's workspace. |
+| 409 | `ALREADY_SETUP`, `EMAIL_EXISTS` | Setup already completed / duplicate email. |
+| 429 | `ACCOUNT_LOCKED` | Login lockout active. |
+| 500 | `ENCRYPTION_KEY_MISSING`, `ENCRYPTION_KEY_INVALID`, `CREDENTIALS_DECRYPT_FAILED`, `USER_CREATE_FAILED` | Server crypto/state errors. |
+
+### Audit log actions
+
+Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`. Report events are planned with the report feature. Passwords/tokens are never written to metadata.
+
+## DataForSEO endpoint map
+
+| Feature | DataForSEO API v3 endpoint(s) |
+|---|---|
+| Keyword overview / bulk overview | `POST /v3/dataforseo_labs/google/keyword_overview/live` |
+| Traffic potential | `POST /v3/dataforseo_labs/google/ranked_keywords/live` |
+| Global volume + countries | `POST /v3/keywords_data/clickstream_data/global_search_volume/live` |
+| Matching terms | `POST /v3/dataforseo_labs/google/keyword_suggestions/live` |
+| Related terms | `POST /v3/dataforseo_labs/google/related_keywords/live` |
+| Search suggestions | `POST /v3/keywords_data/google_ads/keywords_for_keywords/live`, `POST /v3/dataforseo_labs/google/bulk_keyword_difficulty/live`, `POST /v3/dataforseo_labs/google/search_intent/live` |
+| SERP fast/full | `POST /v3/serp/google/organic/live/advanced` |
+| SERP link metrics (full) | `POST /v3/backlinks/bulk_ranks/live`, `POST /v3/backlinks/bulk_backlinks/live` |
+| List domain positions | `POST /v3/dataforseo_labs/google/serp_competitors/live` |
+| Locations & languages | `GET /v3/dataforseo_labs/locations_and_languages` (free) |
+| Account balance | `GET /v3/appendix/user_data` (free) |
+
+Pricing displayed in estimates uses observed Labs pricing constants (`server/services/projects.ts`); actual `cost` values come from DataForSEO responses and are authoritative.
