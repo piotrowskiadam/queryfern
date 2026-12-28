@@ -1,6 +1,9 @@
 node_modules
 dist
+dist-agency
 .env
+.env.*
+!.env.example
 .data
 *.log
 .DS_Store

@@ -31,6 +31,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit",
+    "docs:check": "node scripts/check-docs-links.mjs",
     "test": "vitest run",
     "desktop:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop/server.cjs",
     "desktop:prepare": "npm run build && npm run desktop:server",
