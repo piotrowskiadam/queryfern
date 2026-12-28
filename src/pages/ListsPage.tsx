@@ -104,7 +104,7 @@ export function ListsPage() {
           <div className="eyebrow">Keyword lists</div>
           <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[46px]">Keep the keywords worth acting on.</h1>
           <p className="mt-3 max-w-[600px] text-[14px] leading-relaxed text-muted">
-            Group keywords around a project, client, or content sprint. Lists are stored locally in Queryfern; metrics are only fetched when you ask for them.
+            Group keywords around a project, client, or content sprint. Lists are stored locally in Queryfern; metrics load automatically from cache and refresh on demand.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -188,7 +188,7 @@ export function ListsPage() {
               <div className="mt-8 grid gap-2 text-left">
                 {[
                   ['Save from any table', 'Tick keywords in Matching terms, Related terms, Search suggestions, or the bulk overview, then choose “Add to list”.'],
-                  ['Load metrics on demand', 'Open a list and load overview metrics for every keyword in one request — cached keywords are free.'],
+                  ['Open a ready comparison table', 'Opening a list shows its keyword metrics automatically — cached data is free, and only new keywords are fetched.'],
                   ['Export when ready', 'Download the saved keywords or the full metrics table as CSV.'],
                 ].map(([title, text]) => (
                   <div key={title} className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface/80 px-3.5 py-3">

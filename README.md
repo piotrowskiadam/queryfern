@@ -27,7 +27,7 @@ Queryfern is a local keyword research workspace powered by your **DataForSEO** A
 
 - **Keyword overview** — search volume and 12/24-month trend, Keyword Difficulty gauge, traffic potential, global volume, CPC, paid competition, intent, SERP features, core keyword, top pages, and People Also Ask.
 - **Ideas, SERPs, and bulk views** — Matching terms, Related terms, and Google Ads suggestions with filters, CSV export, and **Copy as table** (two columns — Keyword and Search volume, no header row) for pasting selected keywords straight into Sheets, Excel, or Docs; full keyword text wraps instead of being truncated, and every keyword table has resizable, reorderable columns saved locally; a live top-10 SERP overview with resolved links, rank/backlink metrics, estimated traffic, and favicons; bulk comparison for up to 100 keywords.
-- **Keyword lists with domain tracking** — save keywords to lists, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all or selected projects with a cost estimate before anything is billed.
+- **Keyword lists with domain tracking** — save keywords to lists (including a quick-add drawer), open straight into a live comparison table that reuses cached metrics, track your domain's organic position for every keyword, highlight your results in SERPs, and refresh all or selected projects with a cost estimate before anything is billed.
 - **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
 - **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).
 - **Desktop app** — optional Electron shell for Linux, Windows, and macOS with a native window, installer/portable packages, and local data and credentials. See [Desktop app](#desktop-app-linux-windows--macos).
@@ -329,8 +329,8 @@ queryfern/
 
 - Stored in `.data/lists.json`; max 100 keywords per list; duplicates are ignored case-insensitively.
 - Adding keywords from a table does **not** fetch metrics — it just saves the strings.
-- Opening a list shows the saved keywords and an on-demand **Load metrics** action. Cached keywords are free; uncached keywords cost about $0.012 each.
-- Removing a keyword while metrics are shown reloads metrics for the remaining list (all cached, usually free). Adding keywords returns to the saved view so metrics are fetched only after you ask again.
+- Opening a list shows the keyword comparison table immediately: cached overview metrics (and tracked-domain positions) are reused for free, and only missing or uncached data is fetched from DataForSEO. There is no separate “load metrics” screen.
+- **Add keywords** opens a quick-add drawer so you can paste or type new keywords without leaving the list; duplicates are skipped and the table updates automatically. Removing a keyword updates the table immediately while reusing cached metrics for the remaining list.
 
 #### Refresh all or selected projects
 
@@ -341,7 +341,7 @@ On the All lists page you can also tick the checkboxes next to one or more lists
 1. A confirmation dialog shows the **market** (changeable with the same flag-aware location picker), number of active projects, unique keywords, position checks, and an **estimated cost** with a per-project breakdown. The estimate uses observed DataForSEO pricing: batches of up to 100 unique keywords (`$0.012` task fee + `$0.00012` per keyword) plus one SERP Competitors request per tracked list (`~$0.01212`).
 2. Nothing is billed until you press the primary **Refresh …** button. While it runs, the dialog shows a timer and the list of position checks.
 3. On completion it reports the **actual** DataForSEO cost, freshly fetched keyword count, position checks completed/found, and per-project results. Partial failures (for example a budget cap or a plan restriction on one step) are listed without hiding the successful steps.
-4. The run bypasses the cache for every included keyword and position check and overwrites those cache entries. Projects whose keyword-metrics step completed are marked as updated, so “Updated … ago” in All lists reflects the refresh. Open a project and choose **Load metrics & positions** to view the fresh data — it loads from cache at no extra cost.
+4. The run bypasses the cache for every included keyword and position check and overwrites those cache entries. Projects whose keyword-metrics step completed are marked as updated, so “Updated … ago” in All lists reflects the refresh. Open a project to view the fresh data from cache at no extra cost.
 5. The button is also available from the sidebar on any page via `/lists?refresh=all`.
 
 #### Tracking your domain on a list
@@ -349,7 +349,7 @@ On the All lists page you can also tick the checkboxes next to one or more lists
 Each list stores one optional **tracked domain** (bare domain or full URL — protocol, `www.` and paths are stripped automatically; subdomains count as the same site).
 
 - Configure it in three places: the **“Track your domain on this list”** strip on the list page (quick add, change, stop tracking), the **Edit** dialog, or the **New list** dialog.
-- With a tracked domain set, **Load metrics & positions** runs two DataForSEO requests: the bulk overview and one **SERP Competitors** request for your domain (about $0.012 extra, cached 7 days). Both are cached locally.
+- With a tracked domain set, opening a list (or updating its keywords) runs the bulk overview and one **SERP Competitors** request for your domain (about $0.012 extra, cached 7 days). Both are cached locally and reused until they expire or you refresh.
 - The list table gains a **Position** column: `#1`–`#3` (lime), `#4`–`#10` (dark), `#11`–`#20` (amber), `#21+` (muted) or `—` when the domain is not in the top 100 organic results. Hovering a badge shows the exact domain and scope, and a status strip above the table summarises how many keywords the domain ranks for.
 - The Overview **Top-ranking pages** preview and the **SERP overview** table highlight matching results with a lime **Your domain** badge and row accent. SERP overview also shows a “Tracked domain” strip with the current position (e.g. `example.com · Position #2`).
 - On a keyword page, tracked domains come from any list containing that keyword (plus an optional `?target=domain` parameter set when navigating from a list), so highlighting also works when the keyword is reopened from recent searches or search.

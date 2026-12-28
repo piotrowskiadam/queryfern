@@ -27,7 +27,7 @@ const FEATURES = [
   {
     icon: FolderKanban,
     title: 'Keyword lists',
-    text: 'Save promising keywords, load metrics only when you need them, and export any table to CSV.',
+    text: 'Save promising keywords, see their search volume and metrics in one table, and export or copy them as CSV.',
   },
 ];
 

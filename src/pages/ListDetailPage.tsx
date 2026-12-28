@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowUpRight,
-  BarChart3,
   Copy,
   Download,
   FolderPlus,
@@ -35,7 +34,7 @@ import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
 import { LocationSelect } from '../components/LocationSelect';
 import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toast';
-import { parseBulkInput } from '../lib/keywords';
+import { AddKeywordsDrawer } from '../components/AddKeywordsDrawer';
 import { downloadCsv } from '../lib/format';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
 import { copyKeywordsTable } from '../lib/clipboard';
@@ -52,78 +51,6 @@ const FALLBACK_US: LocationOption = {
 };
 
 /* ------------------------------ modals ------------------------------ */
-
-function AddKeywordsModal({
-  open,
-  onClose,
-  list,
-  onAdded,
-}: {
-  open: boolean;
-  onClose: () => void;
-  list: KeywordList;
-  onAdded: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const [text, setText] = useState('');
-  const parsed = useMemo(() => parseBulkInput(text, 100), [text]);
-
-  useEffect(() => {
-    if (open) setText('');
-  }, [open]);
-
-  const mutation = useMutation({
-    mutationFn: () => api.addToList(list.id, parsed.keywords),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['list', list.id], { list: data.list });
-      queryClient.invalidateQueries({ queryKey: ['lists'] });
-      queryClient.invalidateQueries({ queryKey: ['status'] });
-      queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
-      toast(`Added keyword${parsed.keywords.length === 1 ? '' : 's'} to “${list.name}”.`, 'success');
-      onAdded();
-      onClose();
-    },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not add keywords.', 'error'),
-  });
-
-  const remaining = 100 - list.keywords.length;
-
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Add keywords to this list"
-      description={`Paste keywords one per line or comma-separated. ${remaining} slot${remaining === 1 ? '' : 's'} left in “${list.name}”.`}
-      size="lg"
-      breadcrumb="Keyword list"
-      footer={
-        <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="btn btn-primary" disabled={!parsed.keywords.length || mutation.isPending} onClick={() => mutation.mutate()}>
-            <ListPlus size={16} />
-            {mutation.isPending ? 'Adding…' : `Add ${parsed.keywords.length || ''} keyword${parsed.keywords.length === 1 ? '' : 's'}`}
-          </button>
-        </>
-      }
-    >
-      <textarea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        rows={8}
-        spellCheck={false}
-        aria-label="Keywords to add, one per line"
-        placeholder={'keyword research\nseo keyword research tool\nhow to do keyword research'}
-        className="scroll-thin w-full resize-y rounded-2xl border border-line bg-input-bg px-4 py-3.5 text-[14px] leading-relaxed text-ink outline-none transition placeholder:text-muted-2 focus:border-ink focus:ring-[3px] focus:ring-ink/8"
-      />
-      <p className="mt-2.5 text-[12px] leading-relaxed text-muted">
-        Duplicates are skipped automatically. Adding keywords does not fetch metrics — you choose when to load them.
-      </p>
-    </Modal>
-  );
-}
 
 function EditListModal({
   open,
@@ -241,7 +168,6 @@ export function ListDetailPage() {
     : activeLocation.languages.find((entry) => entry.code === 'en')?.code || activeLocation.languages[0]?.code || 'en';
   const locationName = activeLocation.name;
 
-  const [metricsLoaded, setMetricsLoaded] = useState(false);
   const refreshCtl = useRefreshControl();
   const positionsRefresh = useRefreshControl();
   const [domainInput, setDomainInput] = useState('');
@@ -256,7 +182,6 @@ export function ListDetailPage() {
   const keywordsKey = keywords.join('\n');
 
   useEffect(() => {
-    setMetricsLoaded(false);
     setFilters(DEFAULT_KEYWORD_FILTERS);
     setSort({ key: 'volume', dir: 'desc' });
     setSelected(new Set());
@@ -268,10 +193,10 @@ export function ListDetailPage() {
       const force = refreshCtl.consumeForce();
       return api.bulkOverview({ keywords, location: locCode, language: activeLanguage, refresh: force });
     },
-    enabled: metricsLoaded && keywords.length > 0,
+    enabled: keywords.length > 0,
     placeholderData: (previousData, previousQuery) => {
       const key = previousQuery?.queryKey as unknown[] | undefined;
-      if (key && key[1] === id && key[3] === keywordsKey && key[4] === locCode && key[5] === activeLanguage) return previousData;
+      if (key && key[1] === id && key[3] === locCode && key[4] === activeLanguage) return previousData;
       return undefined;
     },
     staleTime: 5 * 60_000,
@@ -285,7 +210,7 @@ export function ListDetailPage() {
       const force = positionsRefresh.consumeForce();
       return api.listPositions(id, { location: locCode, language: activeLanguage, refresh: force });
     },
-    enabled: metricsLoaded && Boolean(targetDomain) && keywords.length > 0,
+    enabled: Boolean(targetDomain) && keywords.length > 0,
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -311,7 +236,6 @@ export function ListDetailPage() {
     saveMarketPrefs({ locationCode: nextLoc, languageCode: nextLang });
     setLocCode(nextLoc);
     setLangCode(nextLang);
-    setMetricsLoaded(false);
     setFilters(DEFAULT_KEYWORD_FILTERS);
     setSort({ key: 'volume', dir: 'desc' });
     setSelected(new Set());
@@ -341,15 +265,11 @@ export function ListDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
       queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
-      setMetricsLoaded(false);
-      setFilters(DEFAULT_KEYWORD_FILTERS);
-      setSort({ key: 'volume', dir: 'desc' });
-      setSelected(new Set());
       setDomainInput('');
       setDomainError(null);
       toast(
         result.list.targetDomain
-          ? `Now tracking ${result.list.targetDomain} on “${result.list.name}”. Load metrics to see positions.`
+          ? `Now tracking ${result.list.targetDomain} on “${result.list.name}”. Positions are checked automatically.`
           : 'Domain tracking stopped for this list.',
         'success',
       );
@@ -398,7 +318,7 @@ export function ListDetailPage() {
 
   const handleExport = () => {
     if (!list) return;
-    if (metricsLoaded && data && (selectedVisible.length || filtered.length)) {
+    if (data && (selectedVisible.length || filtered.length)) {
       const exportRows = selectedVisible.length ? selectedVisible : filtered;
       exportKeywordsCsv(exportRows, `${list.name}-metrics-${locCode}`);
       toast(`Exported ${exportRows.length} keyword${exportRows.length === 1 ? '' : 's'} with metrics to CSV.`, 'success');
@@ -480,16 +400,15 @@ export function ListDetailPage() {
     );
   }
 
-  const estimatedCost = keywords.length * 0.01212 + (targetDomain ? 0.01212 : 0);
-  const isInitialMetricsLoading = metricsLoaded && metricsQ.isLoading && !data;
-  const metricsErrorWithoutData = metricsLoaded && metricsQ.isError && !data;
+  const isInitialMetricsLoading = metricsQ.isLoading && !data;
+  const metricsErrorWithoutData = metricsQ.isError && !data;
   const emptyTableState =
     rows.length === 0 ? (
       <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
         <h3 className="font-display text-[18px] font-semibold text-ink">No metrics returned</h3>
         <p className="mt-1.5 text-[12.5px] text-muted">DataForSEO did not return overview metrics for these keywords in {locationName}.</p>
-        <button type="button" className="btn btn-ghost btn-sm mt-4" onClick={() => setMetricsLoaded(false)}>
-          Back to saved keywords
+        <button type="button" className="btn btn-ghost btn-sm mt-4" onClick={() => metricsQ.refetch()}>
+          <RefreshCw size={13} /> Try again
         </button>
       </div>
     ) : (
@@ -591,7 +510,7 @@ export function ListDetailPage() {
                 Domain tracking active: <span className="font-mono text-[11.5px] font-medium">{targetDomain}</span>
               </div>
               <div className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                Loading metrics adds a “Your position” column for the top 100 organic results (subdomains included), and matches are highlighted in SERP overview.
+                Queryfern adds a “Your position” column for the top 100 organic results (subdomains included), and matches are highlighted in SERP overview.
               </div>
             </div>
           </div>
@@ -614,7 +533,7 @@ export function ListDetailPage() {
               <div className="min-w-0">
                 <div className="text-[13px] font-semibold text-ink">Track your domain on this list</div>
                 <p className="mt-0.5 max-w-[580px] text-[11.5px] leading-relaxed text-muted">
-                  Add the domain you want to monitor. Loading metrics also checks its organic position for every keyword (about $0.012 extra), adds a “Your position” column, and highlights matches in SERP overview.
+                  Add the domain you want to monitor. Queryfern checks its organic position for every keyword automatically (about $0.012 extra), adds a “Your position” column, and highlights matches in SERP overview.
                 </p>
               </div>
             </div>
@@ -662,106 +581,16 @@ export function ListDetailPage() {
               </div>
             </div>
           </div>
-        ) : !metricsLoaded ? (
-          <>
-            <section className="card overflow-hidden">
-              <header className="flex flex-wrap items-center justify-between gap-2 px-5 pb-1 pt-5 sm:px-6 sm:pt-6">
-                <div>
-                  <h2 className="font-display text-[19px] font-semibold leading-tight text-ink">Saved keywords</h2>
-                  <p className="mt-1 text-[12.5px] text-muted">Click a keyword to open its full overview, or remove it with ×. No API calls are made on this screen.</p>
-                </div>
-              </header>
-              <div className="flex flex-wrap gap-2 px-5 pb-6 pt-4 sm:px-6">
-                {keywords.map((keyword) => (
-                  <span key={keyword} className="group inline-flex max-w-full items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-[12.5px] font-medium text-ink-2 transition hover:border-ink/25 hover:bg-elevated">
-                    <Link to={`/?${keywordParams(keyword).toString()}`} className="focus-ring max-w-full break-words rounded py-0.5 decoration-line-strong underline-offset-4 [overflow-wrap:anywhere] hover:underline" title={keyword}>
-                      {keyword}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => removeMutation.mutate(keyword)}
-                      disabled={removeMutation.isPending}
-                      className="focus-ring grid h-6 w-6 place-items-center rounded-full text-muted-2 transition hover:bg-danger-hover hover:text-bad disabled:opacity-40"
-                      aria-label={`Remove ${keyword} from list`}
-                      title="Remove from list"
-                    >
-                      <X size={12} strokeWidth={2.2} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </section>
-
-            <section className="card relative overflow-hidden bg-contrast p-5 text-contrast-text sm:p-6">
-              <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-lime/15 blur-3xl" aria-hidden="true" />
-              <div className="relative flex flex-wrap items-center justify-between gap-5">
-                <div className="flex min-w-0 items-start gap-4">
-                  <span className="hidden h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lime text-on-accent sm:grid">
-                    <BarChart3 size={20} strokeWidth={1.9} />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-display text-[22px] font-semibold tracking-[-0.025em] text-white">Turn these into a comparison table</h2>
-                    <p className="mt-1.5 max-w-[600px] text-[12.5px] leading-relaxed text-white/60">
-                      Fetch overview metrics for all {keywords.length} keyword{keywords.length === 1 ? '' : 's'} in {locationName} with one DataForSEO Labs request
-                      {targetDomain ? (
-                        <>
-                          , plus the current organic position of <span className="font-medium text-white/85">{targetDomain}</span> for each keyword
-                        </>
-                      ) : null}
-                      . Cached keywords are free; uncached keywords cost about $0.012 each{targetDomain ? ', and the domain-position check is about $0.012' : ''} — up to {formatCost(estimatedCost)} for this list.
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-white/45">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-lime" /> Metrics are cached locally after loading
-                      </span>
-                      {targetDomain ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-lime" /> Your domain: {targetDomain} · organic top 100
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-lime" /> Switch markets risk-free: nothing loads until you ask
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
-                  <div className="flex h-10 items-center justify-between gap-2 rounded-full border border-white/12 bg-white/[0.07] pl-2 pr-1 sm:justify-start">
-                    <span className="pl-2 font-mono text-[9.5px] uppercase tracking-[0.1em] text-white/40">Market</span>
-                    <div className="rounded-full bg-elevated text-ink">
-                      <LocationSelect locations={locations} locationCode={locCode} languageCode={activeLanguage} onSelect={changeMarket} size="sm" align="right" />
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => setMetricsLoaded(true)} className="btn btn-primary h-11 px-5">
-                    <BarChart3 size={16} />
-                    Load metrics{targetDomain ? ' & positions' : ''} · {keywords.length} keyword{keywords.length === 1 ? '' : 's'}
-                  </button>
-                  <span className="text-center text-[10.5px] text-white/40 sm:text-right">Up to {formatCost(estimatedCost)} if nothing is cached</span>
-                </div>
-              </div>
-            </section>
-          </>
         ) : isInitialMetricsLoading ? (
           <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[12.5px] text-muted">
-              <span className="inline-flex items-center gap-2.5">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
-                Fetching overview metrics for {keywords.length} keyword{keywords.length === 1 ? '' : 's'} in {locationName}…
-              </span>
-              <button type="button" onClick={() => setMetricsLoaded(false)} className="focus-ring rounded-lg text-[12px] font-semibold text-ink underline decoration-line-strong underline-offset-4">
-                Cancel view
-              </button>
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[12.5px] text-muted">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
+              Loading overview metrics for {keywords.length} keyword{keywords.length === 1 ? '' : 's'} in {locationName}…
             </div>
             <TableSkeleton rows={8} />
           </div>
         ) : metricsErrorWithoutData ? (
-          <div className="space-y-4">
-            <ErrorPanel error={metricsQ.error} onRetry={() => metricsQ.refetch()} title="Could not load metrics for this list" />
-            <button type="button" onClick={() => setMetricsLoaded(false)} className="btn btn-ghost btn-sm">
-              Back to saved keywords
-            </button>
-          </div>
+          <ErrorPanel error={metricsQ.error} onRetry={() => metricsQ.refetch()} title="Could not load metrics for this list" />
         ) : data ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -773,9 +602,6 @@ export function ListDetailPage() {
                 <CostChip cached={data.liveCount === 0} cost={data.cost} cachedAtLabel={data.liveCount === 0 ? 'from local cache' : undefined} loading={metricsQ.isFetching && Boolean(data)} />
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setMetricsLoaded(false)} className="btn btn-ghost btn-sm">
-                  Saved keyword view
-                </button>
                 <button type="button" onClick={refreshMetrics} disabled={metricsQ.isFetching} className="btn btn-ghost btn-sm">
                   <RefreshCw size={14} className={metricsQ.isFetching ? 'animate-spin' : ''} /> Refresh metrics
                 </button>
@@ -871,7 +697,7 @@ export function ListDetailPage() {
                     <button
                       type="button"
                       onClick={() => openKeyword(cheapest)}
-                      className="focus-ring mt-3 line-clamp-1 rounded text-left font-display text-[21px] font-semibold leading-tight tracking-[-0.03em] text-ink decoration-line-strong underline-offset-4 hover:underline"
+                      className="focus-ring mt-3 break-words rounded text-left font-display text-[21px] font-semibold leading-tight tracking-[-0.03em] text-ink decoration-line-strong underline-offset-4 [overflow-wrap:anywhere] hover:underline"
                       title={cheapest.keyword}
                     >
                       {cheapest.keyword}
@@ -970,37 +796,15 @@ export function ListDetailPage() {
               {data.liveCount > 0
                 ? `${data.liveCount} keyword${data.liveCount === 1 ? '' : 's'} fetched live${data.cachedCount ? `, ${data.cachedCount} served from cache` : ''}. `
                 : `All ${data.cachedCount} keyword${data.cachedCount === 1 ? '' : 's'} served from local cache. `}
-              Removing a keyword changes the list immediately; remaining cached metrics reload for free. Adding keywords returns you to the saved view so you can load metrics again on purpose.
+              Adding or removing keywords updates the table automatically: cached overviews are reused, and only new or missing keyword data is fetched from DataForSEO. Use Refresh metrics to bypass the cache on purpose.
               {targetDomain ? ` Positions show where ${targetDomain} ranks organically in the top 100 for each keyword (subdomains included) and are checked against DataForSEO's SERP Competitors index.` : ''}
             </p>
           </>
         ) : null}
       </div>
 
-      <AddKeywordsModal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        list={list}
-        onAdded={() => {
-          setMetricsLoaded(false);
-          setFilters(DEFAULT_KEYWORD_FILTERS);
-          setSort({ key: 'volume', dir: 'desc' });
-          setSelected(new Set());
-        }}
-      />
-      <EditListModal
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        list={list}
-        onSaved={(updated) => {
-          if (updated.targetDomain !== targetDomain) {
-            setMetricsLoaded(false);
-            setFilters(DEFAULT_KEYWORD_FILTERS);
-            setSort({ key: 'volume', dir: 'desc' });
-            setSelected(new Set());
-          }
-        }}
-      />
+      <AddKeywordsDrawer open={addOpen} onClose={() => setAddOpen(false)} list={list} />
+      <EditListModal open={editOpen} onClose={() => setEditOpen(false)} list={list} />
     </div>
   );
 }

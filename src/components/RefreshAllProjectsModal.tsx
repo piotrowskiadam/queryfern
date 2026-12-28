@@ -321,7 +321,7 @@ export function RefreshAllProjectsModal({ open, onClose, listIds }: RefreshAllPr
           </div>
 
           <p className="rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[11.5px] leading-relaxed text-muted">
-            Fresh results are cached locally. Open any project and choose <span className="font-semibold text-ink">Load metrics &amp; positions</span> to view them — the just-refreshed data loads from cache at no extra cost.
+            Fresh results are cached locally. Open any project to view them — the just-refreshed data loads straight from cache at no extra cost.
           </p>
         </div>
       ) : mutation.isError ? (
