@@ -41,6 +41,7 @@ export const es: Dictionary = {
   "All lists": "Todas las listas",
   "All parsed keywords are already in this list.": "Todas las palabras clave analizadas ya están en esta lista.",
   "All seed words, any order.": "Todas las palabras semilla, en cualquier orden.",
+  "Also shows {intents} intent": "También muestra intención: {intents}",
   "Analyze": "Analizar",
   "and": "y",
   "Answer box": "Recuadro de respuesta",

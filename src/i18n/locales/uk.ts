@@ -41,6 +41,7 @@ export const uk: Dictionary = {
   "All lists": "Усі списки",
   "All parsed keywords are already in this list.": "Усі розпізнані ключові слова вже є в цьому списку.",
   "All seed words, any order.": "Усі початкові слова в будь-якому порядку.",
+  "Also shows {intents} intent": "Також показує намір: {intents}",
   "Analyze": "Аналізувати",
   "and": "і",
   "Answer box": "Блок відповіді",

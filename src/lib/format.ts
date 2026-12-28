@@ -184,6 +184,30 @@ export function kdInfo(kd: number | null | undefined): { label: string; color: s
   };
 }
 
+const INTENT_LABEL_KEYS: Record<string, string> = {
+  informational: 'Informational',
+  commercial: 'Commercial',
+  transactional: 'Transactional',
+  navigational: 'Navigational',
+};
+
+/** Localized display label for a DataForSEO search-intent value (e.g. informational → Informacyjna). */
+export function intentLabel(intent: string | null | undefined): string {
+  const raw = (intent || '').trim();
+  if (!raw) return '';
+  const direct = INTENT_LABEL_KEYS[raw.toLowerCase()];
+  if (direct) return t(direct);
+  // Some payloads can combine labels with commas/slashes; translate each known part while preserving separators.
+  return raw
+    .split(/(\s*[,/]\s*)/)
+    .map((part) => {
+      if (/^\s*[,/]\s*$/.test(part)) return part;
+      const key = INTENT_LABEL_KEYS[part.trim().toLowerCase()];
+      return key ? t(key) : capitalize(part);
+    })
+    .join('');
+}
+
 export function intentColor(intent: string | null | undefined): { color: string; bg: string } {
   const tint = (variable: string, pct = 16) => `color-mix(in srgb, var(${variable}) ${pct}%, transparent)`;
   switch ((intent || '').toLowerCase()) {

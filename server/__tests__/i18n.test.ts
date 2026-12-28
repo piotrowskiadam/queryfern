@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { LOCALES, getLocaleDefinition, isLocaleCode, isMachineTranslation } from '../../src/i18n/config';
 import { DICTIONARIES, getActiveLocale, hasTranslation, setActiveLocale, t, translate } from '../../src/i18n/translations';
+import { intentLabel } from '../../src/lib/format';
 
 afterEach(() => {
   setActiveLocale('en');
@@ -26,6 +27,21 @@ describe('i18n configuration and helpers', () => {
     expect(translate('es', 'Untranslated test key')).toBe('Untranslated test key');
     expect(translate('pl', 'Count: {count}', { count: 3 })).toContain('3');
     expect(translate('uk', 'Count: {count}', { count: 3 })).toContain('3');
+  });
+
+  it('translates search-intent labels for known intents and keeps unknown values readable', () => {
+    expect(intentLabel('informational')).toBe('Informational');
+    setActiveLocale('pl');
+    expect(intentLabel('informational')).toBe('Informacyjna');
+    expect(intentLabel('commercial')).toBe('Komercyjna');
+    expect(intentLabel('transactional')).toBe('Transakcyjna');
+    expect(intentLabel('navigational')).toBe('Nawigacyjna');
+    expect(intentLabel('informational, commercial')).toBe('Informacyjna, Komercyjna');
+    expect(intentLabel('custom-intent')).toBe('Custom-intent');
+    setActiveLocale('es');
+    expect(intentLabel('transactional')).toBe('Transaccional');
+    setActiveLocale('uk');
+    expect(intentLabel('informational')).toBe('Інформаційний');
   });
 
   it('keeps placeholders consistent in every translation entry', () => {
