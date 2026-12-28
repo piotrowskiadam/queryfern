@@ -81,6 +81,7 @@ test('setup, agency logo, password-protected report with logo, and per-project s
 
   await page.goto(`${server.base}/reports`);
   await expect(page.getByRole('heading', { name: 'Client reports', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Q1 SEO Keyword Report', exact: true })).toBeVisible();
   const reportsText = await page.locator('body').innerText();
   for (const expected of ['Q1 SEO Keyword Report', 'Client Project', 'Password', 'Snapshot v1']) {
     expect(reportsText).toContain(expected);

@@ -64,6 +64,7 @@ test('creates a local report snapshot from a list and opens the printable report
 
   await page.goto(`${server.base}/reports`);
   await expect(page.getByRole('heading', { name: 'Client-ready reports' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'E2E SEO Report', exact: true })).toBeVisible();
   const reportsText = await page.locator('body').innerText();
   for (const expected of ['E2E SEO Report', 'E2E Client', '2 keywords', 'Cached snapshot']) {
     expect(reportsText).toContain(expected);
