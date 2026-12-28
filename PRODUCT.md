@@ -18,7 +18,7 @@ Properties: no accounts, no database, JSON `.data/`, local web app + Electron de
 For small SEO agencies and teams who need shared projects and accountability without turning clients into users.
 
 Properties:
-- self-hosted on a VPS with Docker Compose (install experience inspired by n8n: copy `.env`, `docker compose up -d`, open URL, create owner account);
+- self-hosted on a VPS with Docker Compose (copy `.env`, `docker compose up -d`, open URL, create owner account);
 - nearly identical research, lists, tracking, refresh, export, and appearance features as Freelancer;
 - accounts + roles: `admin` and `editor` only;
 - admin manages the workspace, encrypted DataForSEO credentials, budget/cache settings, and members;
