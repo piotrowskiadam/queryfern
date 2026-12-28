@@ -82,9 +82,9 @@ See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and d
 
 Queryfern speaks **English** (default/source), **Polish**, **Spanish**, and **Ukrainian**. Pick a language in **Settings → Appearance** (or on Agency auth/public report pages and the Freelancer report view); the whole interface, charts, CSV headers, error states, and report pages update immediately, with locale-aware numbers, dates, currencies, difficulty labels, and search-intent labels (**Informacyjna / Komercyjna / Transakcyjna / Nawigacyjna** in Polish). Polish, Spanish, and Ukrainian are clearly marked as machine translations until native review — see [`docs/I18N.md`](docs/I18N.md).
 
-![Queryfern multilingual support: landing, keyword overview, matching terms and settings in English, Polish, Spanish and Ukrainian](docs/screenshots/multilingual.png)
+![Queryfern keyword overview in English, Polish, Spanish and Ukrainian](docs/screenshots/multilingual.png)
 
-*4×4 grid — rows: Landing, Keyword overview, Matching terms, Settings; columns: English, Polski, Español, Українська.*
+*2×2 grid — the main keyword overview screen in English, Polski, Español, and Українська.*
 
 ---
 

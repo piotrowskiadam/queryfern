@@ -436,44 +436,32 @@ async function main(): Promise<void> {
     }
 
     const locales = ['en', 'pl', 'es', 'uk'];
-    const screens: Array<{ id: string; url: string; waitForSelector: string }> = [
-      { id: 'landing', url: `${server.base}/`, waitForSelector: 'main' },
-      { id: 'overview', url: overviewUrl, waitForSelector: 'article, main table' },
-      { id: 'matching', url: `${overviewUrl}&tab=matching`, waitForSelector: 'table' },
-      { id: 'settings', url: `${server.base}/settings`, waitForSelector: '#appearance-locale-select' },
-    ];
     for (const locale of locales) {
       const gridContext = await setupContext(browser, locale);
       const gridPage = await gridContext.newPage();
-      for (const screen of screens) {
-        const file = path.join(GRID_TMP, `${locale}-${screen.id}.png`);
-        await shot(gridPage, screen.url, file, { viewport: { width: 1280, height: 800 }, waitForSelector: screen.waitForSelector });
-        await gridPage.waitForTimeout(500);
-      }
+      const file = path.join(GRID_TMP, `${locale}-overview.png`);
+      await shot(gridPage, overviewUrl, file, { viewport: { width: 1280, height: 800 }, waitForSelector: 'main h1' });
+      await gridPage.waitForTimeout(500);
       await gridContext.close();
     }
 
-    // Compose the 4×4 multilingual grid: columns = languages, rows = screens.
-    const tileWidth = 560;
+    // Compose the 2×2 multilingual grid of the main keyword overview screen.
+    const tileWidth = 720;
     const tileHeight = Math.round((tileWidth * 800) / 1280);
     const gap = 14;
     const pad = 14;
-    const gridWidth = pad * 2 + tileWidth * 4 + gap * 3;
-    const gridHeight = pad * 2 + tileHeight * 4 + gap * 3;
-    const tiles = screens
-      .map((screen) =>
-        locales
-          .map((locale) => {
-            const base64 = fs.readFileSync(path.join(GRID_TMP, `${locale}-${screen.id}.png`)).toString('base64');
-            return `<div style="width:${tileWidth}px;height:${tileHeight}px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)"><img src="data:image/png;base64,${base64}" style="display:block;width:100%;height:100%;object-fit:cover" /></div>`;
-          })
-          .join(''),
-      )
+    const gridWidth = pad * 2 + tileWidth * 2 + gap;
+    const gridHeight = pad * 2 + tileHeight * 2 + gap;
+    const tiles = locales
+      .map((locale) => {
+        const base64 = fs.readFileSync(path.join(GRID_TMP, `${locale}-overview.png`)).toString('base64');
+        return `<div style="width:${tileWidth}px;height:${tileHeight}px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)"><img src="data:image/png;base64,${base64}" style="display:block;width:100%;height:100%;object-fit:cover" /></div>`;
+      })
       .join('');
     const gridContext = await browser.newContext({ viewport: { width: gridWidth, height: gridHeight }, deviceScaleFactor: 1 });
     const gridPage = await gridContext.newPage();
     await gridPage.setContent(
-      `<!doctype html><html><body style="margin:0;padding:${pad}px;width:${gridWidth}px;height:${gridHeight}px;box-sizing:border-box;background:#0c231d;display:grid;grid-template-columns:repeat(4, ${tileWidth}px);gap:${gap}px;font-family:sans-serif">${tiles}</body></html>`,
+      `<!doctype html><html><body style="margin:0;padding:${pad}px;width:${gridWidth}px;height:${gridHeight}px;box-sizing:border-box;background:#0c231d;display:grid;grid-template-columns:repeat(2, ${tileWidth}px);gap:${gap}px;font-family:sans-serif">${tiles}</body></html>`,
       { waitUntil: 'load' },
     );
     await gridPage.waitForTimeout(300);
