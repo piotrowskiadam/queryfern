@@ -77,6 +77,7 @@ Details:
 - The choice is stored locally in `localStorage` (`queryfern.theme.v2`) and applied by an inline script in `index.html` before first paint, so there is no flash on reload. The desktop app stores it in its Chromium profile.
 - Themes are implemented as CSS custom properties under `:root, [data-theme="original"]` and `[data-theme="…"]` blocks at the bottom of `src/index.css`. Components use semantic tokens (`ink`, `paper`, `surface`, `line`, `lime` primary accent, `coral`, `contrast`, `on-accent`, `elevated`, `row-hover`, danger/warning tokens, KD/intent palettes). Charts, gauge rings, sparklines, favicon placeholders, tooltips, modals, sidebar glows, skeleton loaders, scrollbars, native form controls (`color-scheme`), checkboxes, and selects all follow the active theme.
 - The Settings page previews all tokens; the rest of the app updates instantly without a reload.
+- **Reduce animation** — Settings → Appearance includes a **Reduce animation** toggle that pauses metric count-ups, chart draw-ins, and micro-interactions across the app. It follows your system `prefers-reduced-motion` setting by default, remembers an explicit choice locally (`localStorage` key `queryfern.reduceMotion.v1`), and is applied before first paint.
 
 ---
 

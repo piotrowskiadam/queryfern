@@ -448,22 +448,39 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-reduce-motion="false"]) *,
+  html:not([data-reduce-motion="false"]) *::before,
+  html:not([data-reduce-motion="false"]) *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
 
-  .btn:active:not(:disabled) {
+  html:not([data-reduce-motion="false"]) .btn:active:not(:disabled) {
     transform: none;
   }
 
-  .animate-toast-progress {
+  html:not([data-reduce-motion="false"]) .animate-toast-progress {
     display: none;
   }
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion="true"] .btn:active:not(:disabled) {
+  transform: none;
+}
+
+html[data-reduce-motion="true"] .animate-toast-progress {
+  display: none;
 }
 
 /* ==========================================================================

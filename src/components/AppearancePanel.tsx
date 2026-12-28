@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown, Moon, Palette, Search, Sun } from 'lucide-react';
 import { Panel } from './Panel';
+import { useMotionPreference } from '../lib/motion';
 import { useTheme } from '../lib/ThemeProvider';
 import type { ThemeDefinition } from '../lib/themes';
 
@@ -72,12 +73,13 @@ function ThemePreview({ theme }: { theme: ThemeDefinition }) {
 
 export function AppearancePanel() {
   const { mode, activeTheme, lightThemes, darkThemes, setMode, setTheme } = useTheme();
+  const { reduceMotion, setReduceMotion, systemReduceMotion, storedPreference } = useMotionPreference();
   const themes = mode === 'light' ? lightThemes : darkThemes;
 
   return (
     <Panel
       title="Appearance"
-      subtitle="Choose a color mode, then pick a theme for that mode. Light and dark remember their own selection, and changes apply instantly."
+      subtitle="Choose a color mode, pick a theme for that mode, and control how much motion Queryfern uses. Changes apply instantly and are remembered for this browser/app."
       action={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted">
           <Palette size={13} className="text-ink-3" /> {activeTheme.name}
@@ -141,6 +143,36 @@ export function AppearancePanel() {
               <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
             </div>
             <p className="mt-2 text-[12px] leading-relaxed text-muted">{activeTheme.description}</p>
+          </div>
+
+          <div className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface-2/55 px-3.5 py-3">
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold text-ink">Reduce animation</div>
+              <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+                Pause count-ups, chart draw-ins, and micro-interactions across Queryfern. Saved locally for this browser/app.
+              </p>
+              {systemReduceMotion && storedPreference === null ? (
+                <p className="mt-1 text-[10.5px] text-muted-2">Currently on because your system is set to reduce motion.</p>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              id="reduce-motion-toggle"
+              role="switch"
+              aria-checked={reduceMotion}
+              aria-label="Reduce animation"
+              onClick={() => setReduceMotion(!reduceMotion)}
+              className={`focus-ring relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition ${
+                reduceMotion ? 'border-contrast bg-contrast' : 'border-line-strong bg-surface'
+              }`}
+            >
+              <span
+                className={`absolute left-0 top-0.5 h-[18px] w-[18px] rounded-full shadow-sm transition-transform ${
+                  reduceMotion ? 'translate-x-[22px] bg-lime' : 'translate-x-0.5 bg-line-strong'
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
 
           <div className="rounded-xl border border-line bg-surface-2/60 px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">

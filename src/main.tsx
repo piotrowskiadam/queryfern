@@ -8,6 +8,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import './index.css';
 import App from './App';
 import { ToastProvider } from './components/Toast';
+import { MotionProvider } from './lib/motion';
 import { ThemeProvider } from './lib/ThemeProvider';
 
 const queryClient = new QueryClient({
@@ -28,11 +29,13 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <ThemeProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </ThemeProvider>
+        <MotionProvider>
+          <ThemeProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </ThemeProvider>
+        </MotionProvider>
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>,

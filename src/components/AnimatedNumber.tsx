@@ -1,22 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '../lib/motion';
 
-/** Tracks the user's reduced-motion preference and reacts to system changes. */
-export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setReduced(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  return reduced;
-}
+export { usePrefersReducedMotion } from '../lib/motion';
 
 interface AnimatedNumberProps {
   value: number | null | undefined;

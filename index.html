@@ -25,6 +25,12 @@
           root.dataset.mode = mode;
           root.style.colorScheme = mode;
         } catch (error) {}
+        try {
+          var storedMotion = localStorage.getItem('queryfern.reduceMotion.v1');
+          var systemReduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var reduceMotion = storedMotion === 'true' || (storedMotion !== 'false' && systemReduced);
+          document.documentElement.dataset.reduceMotion = reduceMotion ? 'true' : 'false';
+        } catch (error) {}
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
