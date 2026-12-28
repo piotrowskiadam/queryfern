@@ -92,18 +92,24 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/* --clobber
           else
+            NOTES_FILE="$(mktemp)"
+            cat > "$NOTES_FILE" <<EOF
+          Queryfern Agency ${VERSION} — first self-hosted team edition preview.
+
+          ## Docker image
+          ghcr.io/${OWNER}/queryfern-agency:${VERSION} (also tagged :latest), multi-arch linux/amd64 + linux/arm64.
+
+          ## Compose bundle
+          Download queryfern-agency-${VERSION}-compose.tar.gz below, extract it on your VPS, copy .env.example to .env, set QUERYFERN_PUBLIC_URL, QUERYFERN_DOMAIN, and a 32-byte base64 QUERYFERN_ENCRYPTION_KEY (openssl rand -base64 32), then run docker compose up -d and open your URL to create the owner account.
+
+          Included in the image/bundle: self-hosted keyword research (admin/editor roles), encrypted workspace DataForSEO credentials, temporary-password user lifecycle, client report links (/r/<token> immutable read-only snapshots with optional password/expiry/revoke/views and print/PDF styling), English/Polish/Spanish/Ukrainian UI (PL/ES/UK marked machine translation unverified), backup/restore scripts, and Freelancer data import CLI.
+
+          This is a pre-release preview of the Agency edition: native review of non-English translations and public report rate limiting remain follow-ups. Freelancer desktop downloads stay on the main v* releases.
+          EOF
+            sed -i 's/^          //' "$NOTES_FILE"
             gh release create "$TAG" artifacts/* \
               --title "Queryfern Agency ${VERSION}" \
               --prerelease \
-              --notes "Queryfern Agency ${VERSION} — first self-hosted team edition preview.
-
-## Docker image
-\`ghcr.io/${OWNER}/queryfern-agency:${VERSION}\` (also tagged \`:latest\`), multi-arch \`linux/amd64\` + \`linux/arm64\`.
-
-## Compose bundle
-Download \`queryfern-agency-${VERSION}-compose.tar.gz\` below, extract it on your VPS, copy \`.env.example\` to \`.env\`, set \`QUERYFERN_PUBLIC_URL\`, \`QUERYFERN_DOMAIN\`, and a 32-byte base64 \`QUERYFERN_ENCRYPTION_KEY\` (\`openssl rand -base64 32\`), then run \`docker compose up -d\` and open your URL to create the owner account.
-
-Included in the image/bundle: self-hosted keyword research (admin/editor roles), encrypted workspace DataForSEO credentials, temporary-password user lifecycle, client report links (\`/r/<token>\` immutable read-only snapshots with optional password/expiry/revoke/views and print/PDF styling), English/Polish/Spanish/Ukrainian UI (PL/ES/UK marked machine translation unverified), backup/restore scripts, and Freelancer data import CLI.
-
-This is a **pre-release preview** of the Agency edition: Docker/GHCR packaging, import, backups and hardening are newly added; native review of non-English translations and public report rate limiting remain follow-ups. Freelancer desktop downloads stay on the main \`v*\` releases."
+              --notes-file "$NOTES_FILE"
+            rm -f "$NOTES_FILE"
           fi
