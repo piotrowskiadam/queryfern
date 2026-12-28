@@ -116,7 +116,7 @@ export function ListsPage() {
               title={`Fetch fresh keyword metrics and domain positions for ${selectedListIds.length} selected list${selectedListIds.length === 1 ? '' : 's'}`}
             >
               <RefreshCw size={15} /> Refresh selected
-              <span className="rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] leading-none">{selectedListIds.length}</span>
+              <span key={selectedListIds.length} className="animate-pop-badge rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] leading-none">{selectedListIds.length}</span>
             </button>
           ) : null}
           <button

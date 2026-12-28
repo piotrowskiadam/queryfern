@@ -353,6 +353,51 @@
   }
 }
 
+@keyframes iconPop {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes toastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rowConfirm {
+  0% {
+    background-color: color-mix(in srgb, var(--color-lime) 26%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 .animate-fade-in {
   animation: fadeIn 180ms ease both;
 }
@@ -367,6 +412,27 @@
 
 .animate-gentle-pulse {
   animation: gentlePulse 1.8s ease-in-out infinite;
+}
+
+.animate-icon-pop {
+  animation: iconPop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pop-badge {
+  animation: badgePop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: toastProgress linear forwards;
+}
+
+.animate-row-confirm {
+  animation: rowConfirm 900ms ease-out both;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
 }
 
 .dot-grid {
@@ -389,6 +455,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .animate-toast-progress {
+    display: none;
   }
 }
 

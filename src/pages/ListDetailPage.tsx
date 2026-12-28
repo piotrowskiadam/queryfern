@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowUpRight,
-  Copy,
   Download,
   FolderPlus,
   Globe2,
@@ -28,6 +27,8 @@ import {
   useFilteredRows,
   type KeywordFiltersState,
 } from '../components/KeywordFilters';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { CopyTableButton } from '../components/CopyTableButton';
 import { KeywordTable, type KeywordSortState } from '../components/KeywordTable';
 import { CostChip } from '../components/Panel';
 import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
@@ -37,7 +38,6 @@ import { useToast } from '../components/Toast';
 import { AddKeywordsDrawer } from '../components/AddKeywordsDrawer';
 import { downloadCsv } from '../lib/format';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
-import { copyKeywordsTable } from '../lib/clipboard';
 import { positionBadgeStyle } from '../lib/domains';
 
 const FALLBACK_US: LocationOption = {
@@ -325,17 +325,6 @@ export function ListDetailPage() {
     } else {
       downloadCsv(`${list.name}-keywords`, ['Keyword'], keywords.map((keyword) => [keyword]));
       toast(`Exported ${keywords.length} saved keyword${keywords.length === 1 ? '' : 's'} to CSV.`, 'success');
-    }
-  };
-
-  const handleCopyTable = async () => {
-    const copyRows = selectedVisible.length ? selectedVisible : filtered;
-    if (!copyRows.length) return;
-    try {
-      const count = await copyKeywordsTable(copyRows);
-      toast(`Copied ${count} keyword${count === 1 ? '' : 's'} with search volume to clipboard.`, 'success');
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not copy keywords to clipboard.', 'error');
     }
   };
 
@@ -666,15 +655,22 @@ export function ListDetailPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div className="card flex min-h-[128px] flex-col p-5">
                 <div className="text-[12px] font-medium text-muted">Combined monthly volume</div>
-                <div className="mt-3 font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum" title={formatNumber(summary.totalVolume)}>
-                  {formatCompact(summary.totalVolume)}
-                </div>
+                <AnimatedNumber
+                  value={summary.totalVolume}
+                  format={formatCompact}
+                  className="mt-3 font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum"
+                  title={formatNumber(summary.totalVolume)}
+                />
                 <div className="mt-auto pt-3 text-[11.5px] text-muted">Sum across {rows.length} keyword{rows.length === 1 ? '' : 's'} in {data.location.name}</div>
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
                 <div className="text-[12px] font-medium text-muted">Median keyword difficulty</div>
                 <div className="mt-3 flex items-baseline gap-2.5">
-                  <span className="font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum">{summary.medianKd === null ? '—' : Math.round(summary.medianKd)}</span>
+                  <AnimatedNumber
+                    value={summary.medianKd}
+                    format={(current) => String(Math.round(current))}
+                    className="font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum"
+                  />
                   {summary.medianKd !== null ? (
                     <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ color: kdInfo(summary.medianKd).color, background: kdInfo(summary.medianKd).soft }}>
                       {kdInfo(summary.medianKd).label}
@@ -685,9 +681,11 @@ export function ListDetailPage() {
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
                 <div className="text-[12px] font-medium text-muted">Average CPC</div>
-                <div className="mt-3 font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum">
-                  {summary.avgCpc === null ? '—' : formatCurrency(summary.avgCpc, { cents: true })}
-                </div>
+                <AnimatedNumber
+                  value={summary.avgCpc}
+                  format={(current) => formatCurrency(current, { cents: true })}
+                  className="mt-3 block font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum"
+                />
                 <div className="mt-auto pt-3 text-[11.5px] text-muted">Mean paid cost per click across keywords with CPC data</div>
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
@@ -706,7 +704,9 @@ export function ListDetailPage() {
                       <span className="rounded-md px-1.5 py-0.5 font-semibold tnum" style={{ color: kdInfo(cheapest.kd).color, background: kdInfo(cheapest.kd).soft }}>
                         KD {cheapest.kd}
                       </span>
-                      <span>{formatCompact(cheapest.volume)} searches / mo</span>
+                      <span>
+                        <AnimatedNumber value={cheapest.volume} format={formatCompact} /> searches / mo
+                      </span>
                     </div>
                   </>
                 ) : (
@@ -728,7 +728,7 @@ export function ListDetailPage() {
             {selectedVisible.length > 0 ? (
               <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-contrast px-4 py-2.5 text-contrast-text">
                 <div className="flex items-center gap-2 text-[12.5px] font-medium">
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-on-accent">{selectedVisible.length}</span>
+                  <span key={selectedVisible.length} className="grid h-5 min-w-5 animate-pop-badge place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-on-accent">{selectedVisible.length}</span>
                   selected
                   <button type="button" onClick={() => setSelected(new Set())} className="focus-ring ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] text-white/55 transition hover:bg-white/10 hover:text-white">
                     <X size={12} /> Clear
@@ -738,14 +738,7 @@ export function ListDetailPage() {
                   <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
                     <Download size={13} /> Export CSV
                   </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyTable}
-                    className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
-                    title="Copy Keyword and Search volume as a table (no header row) for Sheets, Excel, or Docs"
-                  >
-                    <Copy size={13} /> Copy as table
-                  </button>
+                  <CopyTableButton rows={selectedVisible.length ? selectedVisible : filtered} />
                   <button
                     type="button"
                     onClick={() => {

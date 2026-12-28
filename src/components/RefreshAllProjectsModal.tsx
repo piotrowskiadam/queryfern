@@ -15,6 +15,7 @@ import { api, ApiClientError } from '../lib/api';
 import { useLocations } from '../lib/hooks';
 import { getMarketPrefs, saveMarketPrefs } from '../lib/recent';
 import { formatCost, formatNumber, formatRelative } from '../lib/format';
+import { AnimatedNumber } from './AnimatedNumber';
 import { Modal } from './Modal';
 import { LocationSelect } from './LocationSelect';
 import { Favicon } from './Favicon';
@@ -228,7 +229,7 @@ export function RefreshAllProjectsModal({ open, onClose, listIds }: RefreshAllPr
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-good/25 bg-good/10 px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-good/15 text-good">
+              <span className="grid h-10 w-10 shrink-0 animate-icon-pop place-items-center rounded-2xl bg-good/15 text-good">
                 <CheckCircle2 size={20} />
               </span>
               <div>
@@ -243,19 +244,34 @@ export function RefreshAllProjectsModal({ open, onClose, listIds }: RefreshAllPr
             </div>
             <div className="text-right">
               <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">Actual API cost</div>
-              <div className="mt-0.5 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(result.cost.total)}</div>
+              <AnimatedNumber
+                value={result.cost.total}
+                format={formatCost}
+                duration={620}
+                className="mt-0.5 block font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum"
+              />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
               <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted"><ListChecks size={13} /> Keyword overviews</div>
-              <div className="mt-2 font-display text-[24px] font-semibold leading-none text-ink tnum">{formatNumber(result.totals.overviewFetched)}</div>
+              <AnimatedNumber
+                value={result.totals.overviewFetched}
+                format={formatNumber}
+                duration={620}
+                className="mt-2 block font-display text-[24px] font-semibold leading-none text-ink tnum"
+              />
               <div className="mt-1.5 text-[11px] text-muted">Cost {formatCost(result.cost.overview)}</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
               <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted"><Target size={13} /> Domain positions</div>
-              <div className="mt-2 font-display text-[24px] font-semibold leading-none text-ink tnum">{result.totals.positionsFound}</div>
+              <AnimatedNumber
+                value={result.totals.positionsFound}
+                format={formatNumber}
+                duration={620}
+                className="mt-2 block font-display text-[24px] font-semibold leading-none text-ink tnum"
+              />
               <div className="mt-1.5 text-[11px] text-muted">Top-100 matches · cost {formatCost(result.cost.positions)}</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">

@@ -3,6 +3,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import type { MonthlyPoint } from '../../shared/types';
 import { formatCompact, formatNumber, monthLabel, monthLabelLong } from '../lib/format';
 import { cssColor, useTheme } from '../lib/ThemeProvider';
+import { usePrefersReducedMotion } from './AnimatedNumber';
 
 interface VolumeChartProps {
   monthly: MonthlyPoint[];
@@ -19,6 +20,7 @@ interface ChartPoint {
 
 export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
   const { activeTheme } = useTheme();
+  const reducedMotion = usePrefersReducedMotion();
   const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [range, setRange] = useState<12 | 24>(monthly.length > 12 ? 12 : 12);
   const colors = useMemo(
@@ -144,7 +146,10 @@ export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
               fill={`url(#${gradientId})`}
               dot={false}
               activeDot={{ r: 5, fill: colors.accent, stroke: colors.surface, strokeWidth: 2.2 }}
-              animationDuration={650}
+              isAnimationActive={!reducedMotion}
+              animationBegin={40}
+              animationDuration={560}
+              animationEasing="ease-out"
             />
           </AreaChart>
         </ResponsiveContainer>

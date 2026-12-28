@@ -20,8 +20,10 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
   const [editingKeyword, setEditingKeyword] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [flashKeyword, setFlashKeyword] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const flashTimer = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -34,7 +36,14 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
     setEditingKeyword(null);
     setEditText('');
     setEditError(null);
+    setFlashKeyword(null);
   }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -96,6 +105,9 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
     onSuccess: (result, payload) => {
       syncList(result.list);
       cancelEdit();
+      setFlashKeyword(payload.to);
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFlashKeyword(null), 1100);
       toast(`Renamed keyword to “${payload.to}”.`, 'success');
     },
     onError: (error) => {
@@ -263,7 +275,12 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                 {list.keywords.map((keyword) => {
                   const editing = editingKeyword === keyword;
                   return (
-                    <div key={keyword} className="flex items-start gap-2 rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
+                    <div
+                      key={keyword}
+                      className={`flex items-start gap-2 rounded-xl border border-line bg-surface-2/50 px-2.5 py-2 ${
+                        flashKeyword === keyword ? 'animate-row-confirm' : ''
+                      }`}
+                    >
                       {editing ? (
                         <>
                           <input

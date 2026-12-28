@@ -45,16 +45,29 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div className="pointer-events-none fixed bottom-5 right-5 z-[120] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
         {items.map((item) => {
           const Icon = item.kind === 'success' ? CheckCircle2 : item.kind === 'error' ? AlertCircle : Info;
+          const duration = item.kind === 'error' ? 6500 : 4200;
           return (
             <div
               key={item.id}
-              className="animate-slide-up pointer-events-auto flex items-start gap-3 rounded-2xl border border-white/10 bg-contrast px-4 py-3.5 text-[13px] leading-snug text-contrast-text shadow-[var(--shadow-pop)]"
+              className="animate-slide-up pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-2xl border border-white/10 bg-contrast px-4 pb-3.5 pt-3.5 text-[13px] leading-snug text-contrast-text shadow-[var(--shadow-pop)]"
             >
-              <Icon size={17} className={item.kind === 'success' ? 'mt-0.5 shrink-0 text-lime' : item.kind === 'error' ? 'mt-0.5 shrink-0 text-coral' : 'mt-0.5 shrink-0 text-sky'} />
+              <Icon
+                size={17}
+                className={`mt-0.5 shrink-0 animate-icon-pop ${
+                  item.kind === 'success' ? 'text-lime' : item.kind === 'error' ? 'text-coral' : 'text-sky'
+                }`}
+              />
               <span className="flex-1">{item.message}</span>
               <button onClick={() => dismiss(item.id)} className="focus-ring mt-0.5 rounded-md p-0.5 text-white/55 transition hover:text-white" aria-label="Dismiss notification">
                 <X size={15} />
               </button>
+              <span
+                aria-hidden="true"
+                className={`animate-toast-progress pointer-events-none absolute inset-x-0 bottom-0 h-[2px] opacity-55 ${
+                  item.kind === 'success' ? 'bg-lime' : item.kind === 'error' ? 'bg-coral' : 'bg-sky'
+                }`}
+                style={{ animationDuration: `${duration}ms` }}
+              />
             </div>
           );
         })}

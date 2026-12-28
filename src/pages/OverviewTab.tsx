@@ -34,6 +34,7 @@ import {
 } from '../lib/format';
 import { estimateKeywordTraffic } from '../../shared/metrics';
 import { findTrackedDomain } from '../lib/domains';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { KdGauge } from '../components/KdGauge';
 import { Sparkline } from '../components/Sparkline';
 import { VolumeChart } from '../components/VolumeChart';
@@ -228,9 +229,12 @@ export function OverviewTab({
             ) : null}
           </div>
           <div className="mt-4 flex items-end gap-2">
-            <span className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum" title={row.volume !== null ? `${formatNumber(row.volume)} searches per month` : undefined}>
-              {formatCompact(row.volume)}
-            </span>
+            <AnimatedNumber
+              value={row.volume}
+              format={formatCompact}
+              className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
+              title={row.volume !== null ? `${formatNumber(row.volume)} searches per month` : undefined}
+            />
             <span className="mb-1.5 text-[12px] text-muted">/ month</span>
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-muted">
@@ -284,9 +288,12 @@ export function OverviewTab({
           ) : (
             <>
               <div className="mt-4 flex items-end gap-2">
-                <span className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum" title={trafficPotential?.etv != null ? `${formatNumber(trafficPotential.etv)} estimated visits per month` : undefined}>
-                  {formatCompact(trafficPotential?.etv ?? null)}
-                </span>
+                <AnimatedNumber
+                  value={trafficPotential?.etv ?? null}
+                  format={formatCompact}
+                  className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
+                  title={trafficPotential?.etv != null ? `${formatNumber(trafficPotential.etv)} estimated visits per month` : undefined}
+                />
                 <span className="mb-1.5 text-[12px] text-muted">visits / mo</span>
               </div>
               <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted">
@@ -342,9 +349,12 @@ export function OverviewTab({
           ) : globalData ? (
             <>
               <div className="mt-4 flex items-end gap-2">
-                <span className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum" title={globalData.searchVolume != null ? `${formatNumber(globalData.searchVolume)} worldwide searches per month` : undefined}>
-                  {formatCompact(globalData.searchVolume)}
-                </span>
+                <AnimatedNumber
+                  value={globalData.searchVolume}
+                  format={formatCompact}
+                  className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
+                  title={globalData.searchVolume != null ? `${formatNumber(globalData.searchVolume)} worldwide searches per month` : undefined}
+                />
                 <span className="mb-1.5 text-[12px] text-muted">/ month</span>
               </div>
               <div className="mt-2 text-[11.5px] leading-relaxed text-muted">Worldwide · clickstream estimate</div>
