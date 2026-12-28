@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import crypto from 'node:crypto';
 import type { AuthStatus, SettingsInfo } from '../shared/types';
 import { readJsonFile, writeJsonFile } from './store';
+import { getRequestContext } from './context';
 import { AppError } from './errors';
 
 // The desktop wrapper points QUERYFERN_ENV_FILE at its credentials file; CLI/dev uses .env in cwd.
@@ -36,6 +37,8 @@ export function clearStoredApiKey(): void {
 }
 
 export function getSettingsInfo(): SettingsInfo {
+  const ctx = getRequestContext();
+  if (ctx) return ctx.settings;
   const settings = getStoredSettings();
   const envTtl = Number(process.env.QUERYFERN_CACHE_TTL_HOURS);
   const envCap = Number(process.env.QUERYFERN_MONTHLY_BUDGET_CAP);
@@ -115,6 +118,12 @@ export function loginFromHeader(header: string): string {
 }
 
 export function getCredentials(): Credentials | null {
+  const ctx = getRequestContext();
+  if (ctx) {
+    return ctx.credentials
+      ? { header: ctx.credentials.header, login: ctx.credentials.login, source: ctx.credentials.source }
+      : null;
+  }
   const settings = getStoredSettings();
   if (settings.apiKey) {
     try {

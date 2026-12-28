@@ -5,6 +5,7 @@ import type { KeywordList, KeywordListSummary, TrackedDomain, UsageEntry, UsageS
 import { DATA_DIR, ensureDataDirs } from './paths';
 import { AppError } from './errors';
 import { normalizeTargetDomain } from './domains';
+import { getRequestContext } from './context';
 
 export function readJsonFile<T>(fileName: string, fallback: T): T {
   ensureDataDirs();
@@ -77,7 +78,7 @@ function readLists(): KeywordList[] {
   }));
 }
 
-function parseTargetDomain(raw: unknown): string | null {
+export function parseTargetDomain(raw: unknown): string | null {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === 'string' && raw.trim() === '') return null;
   const normalized = normalizeTargetDomain(raw);
@@ -91,19 +92,19 @@ function writeLists(lists: KeywordList[]): void {
   writeJsonFile<ListsFile>('lists.json', { lists });
 }
 
-export function listSummaries(): KeywordListSummary[] {
+function jsonListSummaries(): KeywordListSummary[] {
   return readLists()
     .map(toSummary)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** Full lists (with keywords and target domains), newest activity first. */
-export function allKeywordLists(): KeywordList[] {
+function jsonAllKeywordLists(): KeywordList[] {
   return readLists().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** Marks lists as refreshed so "Updated … ago" reflects a completed project refresh. */
-export function touchKeywordLists(ids: string[], timestamp = new Date().toISOString()): void {
+function jsonTouchKeywordLists(ids: string[], timestamp = new Date().toISOString()): void {
   if (!ids.length) return;
   const wanted = new Set(ids);
   const lists = readLists();
@@ -116,14 +117,14 @@ export function touchKeywordLists(ids: string[], timestamp = new Date().toISOStr
   if (changed) writeLists(lists);
 }
 
-export function getKeywordList(id: string): KeywordList {
+function jsonGetKeywordList(id: string): KeywordList {
   const list = readLists().find((entry) => entry.id === id);
   if (!list) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
   return list;
 }
 
 /** Target domains from lists that contain the given keyword (used to highlight SERP matches). */
-export function listTrackedDomainsForKeyword(rawKeyword: unknown): TrackedDomain[] {
+function jsonListTrackedDomainsForKeyword(rawKeyword: unknown): TrackedDomain[] {
   const needle = typeof rawKeyword === 'string' ? sanitizeKeyword(rawKeyword).toLowerCase() : '';
   if (!needle) return [];
   const seen = new Set<string>();
@@ -138,7 +139,7 @@ export function listTrackedDomainsForKeyword(rawKeyword: unknown): TrackedDomain
   return result;
 }
 
-export function createKeywordList(input: {
+function jsonCreateKeywordList(input: {
   name: unknown;
   description?: unknown;
   keywords?: unknown;
@@ -169,7 +170,7 @@ export function createKeywordList(input: {
   return list;
 }
 
-export function updateKeywordList(
+function jsonUpdateKeywordList(
   id: string,
   patch: { name?: unknown; description?: unknown; targetDomain?: unknown },
 ): KeywordList {
@@ -197,14 +198,14 @@ export function updateKeywordList(
   return list;
 }
 
-export function deleteKeywordList(id: string): void {
+function jsonDeleteKeywordList(id: string): void {
   const lists = readLists();
   const next = lists.filter((entry) => entry.id !== id);
   if (next.length === lists.length) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
   writeLists(next);
 }
 
-export function addKeywordsToList(id: string, rawKeywords: unknown): KeywordList {
+function jsonAddKeywordsToList(id: string, rawKeywords: unknown): KeywordList {
   const lists = readLists();
   const list = lists.find((entry) => entry.id === id);
   if (!list) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
@@ -232,7 +233,7 @@ export function addKeywordsToList(id: string, rawKeywords: unknown): KeywordList
   return list;
 }
 
-export function removeKeywordsFromList(id: string, rawKeywords: unknown): KeywordList {
+function jsonRemoveKeywordsFromList(id: string, rawKeywords: unknown): KeywordList {
   const lists = readLists();
   const list = lists.find((entry) => entry.id === id);
   if (!list) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
@@ -246,7 +247,7 @@ export function removeKeywordsFromList(id: string, rawKeywords: unknown): Keywor
   return list;
 }
 
-export function renameKeywordInList(id: string, rawFrom: unknown, rawTo: unknown): KeywordList {
+function jsonRenameKeywordInList(id: string, rawFrom: unknown, rawTo: unknown): KeywordList {
   const lists = readLists();
   const list = lists.find((entry) => entry.id === id);
   if (!list) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
@@ -288,7 +289,7 @@ function readUsage(): UsageFile {
   };
 }
 
-export function recordUsage(entry: { endpoint: string; label: string; cost: number }): void {
+function jsonRecordUsage(entry: { endpoint: string; label: string; cost: number }): void {
   if (!entry.cost || entry.cost <= 0) return;
   const usage = readUsage();
   const now = new Date();
@@ -301,11 +302,11 @@ export function recordUsage(entry: { endpoint: string; label: string; cost: numb
   writeJsonFile('usage.json', usage);
 }
 
-export function getMonthSpent(month = new Date().toISOString().slice(0, 7)): number {
+function jsonGetMonthSpent(month = new Date().toISOString().slice(0, 7)): number {
   return readUsage().monthly[month] || 0;
 }
 
-export function getUsageSummary(): UsageSummary {
+function jsonGetUsageSummary(): UsageSummary {
   const usage = readUsage();
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
@@ -320,4 +321,110 @@ export function getUsageSummary(): UsageSummary {
     monthCalls: monthEntries.length,
     recent: usage.entries.slice(0, 30),
   };
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Context-aware facades (Freelancer uses JSON; Agency uses SQLite)   */
+/* ------------------------------------------------------------------ */
+
+export function listSummaries() {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects ? ctx.stores.projects.listSummaries() : jsonListSummaries();
+}
+
+export function allKeywordLists() {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects ? ctx.stores.projects.allKeywordLists() : jsonAllKeywordLists();
+}
+
+export function touchKeywordLists(ids: string[], timestamp?: string) {
+  const ctx = getRequestContext();
+  if (ctx?.stores.projects) {
+    ctx.stores.projects.touchKeywordLists(ids, timestamp);
+    return;
+  }
+  jsonTouchKeywordLists(ids, timestamp);
+}
+
+export function getKeywordList(id: string) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects ? ctx.stores.projects.getKeywordList(id) : jsonGetKeywordList(id);
+}
+
+export function listTrackedDomainsForKeyword(rawKeyword: unknown) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects
+    ? ctx.stores.projects.listTrackedDomainsForKeyword(rawKeyword)
+    : jsonListTrackedDomainsForKeyword(rawKeyword);
+}
+
+export function createKeywordList(input: {
+  name: unknown;
+  description?: unknown;
+  keywords?: unknown;
+  targetDomain?: unknown;
+}) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects ? ctx.stores.projects.createKeywordList(input) : jsonCreateKeywordList(input);
+}
+
+export function updateKeywordList(
+  id: string,
+  patch: { name?: unknown; description?: unknown; targetDomain?: unknown },
+) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects ? ctx.stores.projects.updateKeywordList(id, patch) : jsonUpdateKeywordList(id, patch);
+}
+
+export function deleteKeywordList(id: string) {
+  const ctx = getRequestContext();
+  if (ctx?.stores.projects) {
+    ctx.stores.projects.deleteKeywordList(id);
+    return;
+  }
+  jsonDeleteKeywordList(id);
+}
+
+export function addKeywordsToList(id: string, rawKeywords: unknown) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects
+    ? ctx.stores.projects.addKeywordsToList(id, rawKeywords)
+    : jsonAddKeywordsToList(id, rawKeywords);
+}
+
+export function removeKeywordsFromList(id: string, rawKeywords: unknown) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects
+    ? ctx.stores.projects.removeKeywordsFromList(id, rawKeywords)
+    : jsonRemoveKeywordsFromList(id, rawKeywords);
+}
+
+export function renameKeywordInList(id: string, rawFrom: unknown, rawTo: unknown) {
+  const ctx = getRequestContext();
+  return ctx?.stores.projects
+    ? ctx.stores.projects.renameKeywordInList(id, rawFrom, rawTo)
+    : jsonRenameKeywordInList(id, rawFrom, rawTo);
+}
+
+export function recordUsage(entry: { endpoint: string; label: string; cost: number }) {
+  const ctx = getRequestContext();
+  if (ctx?.stores.usage) {
+    ctx.stores.usage.recordUsage(entry, ctx.userId);
+    return;
+  }
+  jsonRecordUsage(entry);
+}
+
+export function getMonthSpent(month?: string) {
+  const ctx = getRequestContext();
+  if (ctx?.stores.usage) {
+    return ctx.stores.usage.getMonthSpent(month);
+  }
+  return jsonGetMonthSpent(month);
+}
+
+export function getUsageSummary() {
+  const ctx = getRequestContext();
+  return ctx?.stores.usage ? ctx.stores.usage.getUsageSummary() : jsonGetUsageSummary();
 }

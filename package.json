@@ -30,6 +30,8 @@
     "dev:web": "vite",
     "build": "tsc --noEmit && vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
+    "agency:start": "NODE_ENV=production tsx server/agency/index.ts",
+    "agency:reset-password": "tsx server/agency/cli.ts reset-password",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "desktop:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop/server.cjs",

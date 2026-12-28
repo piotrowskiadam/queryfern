@@ -508,3 +508,17 @@ MVP cut line: after PR 6 (reports usable); PR 7 prepares public self-hosted dist
 - **Branding assets:** agency name only in MVP vs logo upload (small validated PNG/SVG stored on data volume).
 - **Editor report sharing:** allow editors to publish/revoke their own reports (recommended) or admin-only publishing.
 - **Email/SMTP:** not needed for MVP if admin creates editor accounts and shares report links manually; required only for invites/password resets later.
+
+## 12. Implementation progress (`agency` branch)
+
+Completed in the first backend foundation pass:
+
+- **Shared runtime seams:** `server/context.ts` (AsyncLocalStorage request context) + `server/storage/types.ts` repository contracts; `server/store.ts` and `server/config.ts` are now context-aware facades with the existing JSON implementation preserved as the Freelancer fallback.
+- **Express split:** shared route registration extracted into `server/app-core.ts`; Freelancer entry (`server/index.ts`) stays behaviourally unchanged; Agency entry is `server/agency/index.ts` / `createAgencyApp()`.
+- **SQLite foundation:** `server/agency/db.ts` uses Node's built-in `node:sqlite` (Node 22.5+, no native dependency) with WAL mode, foreign keys, and a migration runner; schema includes workspaces, users, memberships, sessions, workspace settings/credentials, projects, project_keywords, usage_entries, reports, report_views, audit_log.
+- **Crypto/auth:** AES-256-GCM credential encryption (`QUERYFERN_ENCRYPTION_KEY`), scrypt password hashing via `node:crypto` (OWASP-approved; Argon2id can be swapped later), opaque session cookies, CSRF protection, login lockout/rate limiting fields, forced temporary-password change, admin create/reset password, last-admin protection, session revocation, audit log entries.
+- **Workspace API:** setup/status/login/logout/me/change-password/logout-all; admin workspace, credentials, usage, members; shared research/list/positions/refresh routes scoped via request context; `/api/projects/refresh` and tracked-domain APIs read workspace-scoped projects and record usage per workspace.
+- **Troubleshooting CLI:** `npm run agency:reset-password -- <email>` generates a temporary password, sets `must_change_password = 1`, revokes sessions and prints the password once.
+- **Tests:** 8 Agency integration tests (setup/token, temporary password flow, CSRF, admin reset/last-admin, lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted credentials/usage) alongside the existing 53 Freelancer tests.
+
+Still to build next: Agency frontend shell (login/setup/team/settings), reports backend + public report page, Dockerfile/compose bundle + GHCR release workflow, import CLI/UI, backups, and full E2E.
