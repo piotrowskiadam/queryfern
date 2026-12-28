@@ -1,6 +1,6 @@
 # Queryfern Agency — architecture and delivery plan
 
-Status: in progress — backend foundation, frontend shell, client reports, and i18n are implemented on the `agency` branch; Docker delivery, import, backups, and full E2E remain planned. See §12 for current progress.  
+Status: in progress — backend foundation, frontend shell, client reports, i18n, and Docker/Compose delivery + import + backups are implemented on the `agency` branch; public-report rate limiting/CSP hardening, full automated E2E, and native translation review remain planned. See §12 for current progress.  
 Related editions: **Queryfern Freelancer** (current local-first app) and **Queryfern Agency** (self-hosted team edition)
 
 ## 1. Product split
@@ -536,4 +536,12 @@ Completed in the reports + i18n pass:
 - **i18n (`docs/I18N.md`):** English source + Polish/Spanish/Ukrainian dictionaries (marked `machine_translation_unverified`), `I18nProvider`, `LocaleSelect` in Settings → Appearance and on Agency auth/public report pages, locale-aware `Intl` number/currency/date/relative formatting, persisted `queryfern.locale.v1`, pre-paint `<html lang>` handling, placeholder-consistency tests. Core UI and Agency auth/settings/reports are translated; some deep technical explanations may still fall back to English.
 - **Docs:** `docs/I18N.md`, updated `AGENTS.md`, `ARCHITECTURE.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/API.md`, `docs/DEVELOPMENT.md`, `docs/FORKING.md` (docs:check runs in CI).
 
-Still to build next: Dockerfile/compose bundle + GHCR multi-arch release workflow (`agency-v*`), Freelancer `.data` import CLI/UI, backup/restore scripts, public report rate limiting + CSP/security hardening pass, full E2E suite, and native review of PL/ES/UK translations.
+Completed in the Docker delivery + import + backup pass:
+
+- **Docker image (`docker/Dockerfile`):** multi-stage build; `npm run build:agency` + `npm run agency:build-server` (esbuild bundles `dist-server/agency.mjs`, `dist-server/cli.mjs`, fallback locations JSON); runtime `node:22-bookworm-slim`, `npm ci --omit=dev`, non-root `node`, `/var/lib/queryfern` volume, port 3000, healthcheck `/api/health`, `QUERYFERN_APP_VERSION` build arg, graceful SIGTERM/SIGINT shutdown in `server/agency/index.ts`.
+- **Compose deployment:** `docker/docker-compose.yml` (app + bundled Caddy automatic HTTPS, persistent `queryfern-data` volume, healthcheck, `depends_on: service_healthy`), `docker/docker-compose.self-proxy.yml` (app only bound to `127.0.0.1:${QUERYFERN_APP_PORT:-3000}` for Nginx/Traefik), `docker/Caddyfile`, `docker/.env.example`, `docker/README.md` (VPS deploy, upgrades, backups, restore, password reset, troubleshooting), `.dockerignore`.
+- **Backups / restore:** `server/agency/operations.ts` (`VACUUM INTO` online SQLite backup + cache/favicons copy/manifest; validation + restore keeping previous DB as `.before-restore-*`), CLI commands `backup` / `restore`, host scripts `scripts/agency-backup.sh` / `scripts/agency-restore.sh` using Docker Compose, documented in `docker/README.md`.
+- **Freelancer import:** `server/agency/import.ts` (`npm run agency:import -- <data-dir> [--credentials] [--replace-credentials]`): imports lists → projects/keywords preserving names/descriptions/target domains/keywords/timestamps; idempotent by project name; optional credentials from `settings.json`/`.env` encrypted via workspace credentials; audit `workspace.imported`; source directory untouched; ignores cache. `server/__tests__/agency-import-operations.test.ts` covers import/idempotency/credentials/backup/restore.
+- **Agency release workflow (`.github/workflows/agency-release.yml`):** triggered by `agency-v*` tags; builds/pushes multi-arch (`linux/amd64`, `linux/arm64`) `ghcr.io/piotrowskiadam/queryfern-agency:<version>` + `:latest` via buildx; builds `queryfern-agency-<version>-compose.tar.gz` via `scripts/agency-compose-bundle.sh`; publishes a GitHub **pre-release** (keeps Freelancer `/releases/latest` on desktop `v*` releases). CI also validates compose configs and builds the image on pushes/PRs.
+
+Still to build next: public report rate limiting + CSP/security hardening pass, full automated E2E suite, and native review of PL/ES/UK translations.

@@ -16,7 +16,7 @@ Queryfern is available in two editions that share the same keyword research work
 | **Freelancer** (available now) | Solo SEO freelancers, small-business owners managing SEO for their own company, and anyone who wants to explore the full feature set locally with their own DataForSEO key before deploying Agency in their company. | Your desktop or a local web server — no accounts or database, data stays in local `.data/`. |
 | **Agency** (in development on the `agency` branch) | Small SEO agencies and teams. | Self-hosted on a VPS with Docker Compose (similar to installing n8n). Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, audit log, and shareable read-only client reports — no client accounts required. |
 
-See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan.
+See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan, and [`docker/README.md`](docker/README.md) for the Docker Compose deployment, backup/restore and upgrade guide.
 
 <p align="center">
   <a href="https://github.com/piotrowskiadam/queryfern/releases/latest"><strong>Download</strong></a>
@@ -238,6 +238,7 @@ The README covers installation and features; deeper references live in the repos
 | [`docs/FORKING.md`](docs/FORKING.md) | Fork/rebrand checklist, upstream sync, extension seams, and gotchas for fork authors. |
 | [`GLOSSARY.md`](GLOSSARY.md) | Domain and codebase vocabulary. |
 | [`docs/I18N.md`](docs/I18N.md) | Interface languages, translation workflow, locale-aware formatting, and machine-translation policy. |
+| [`docker/README.md`](docker/README.md) | Agency VPS deployment: Docker Compose + Caddy or self-proxy, environment variables, upgrades, backups/restores, CLI recovery. |
 | [`docs/README.md`](docs/README.md) | Documentation index and ownership map. |
 | [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) | Queryfern Agency design and delivery plan (on the `agency` branch). |
 
@@ -404,7 +405,7 @@ npm test
 npm run build
 ```
 
-68 Vitest tests (53 Freelancer unit tests + 3 i18n tests + 12 Agency integration tests on the `agency` branch) cover:
+71 Vitest tests (53 Freelancer unit tests + 3 i18n tests + 15 Agency integration/CLI tests on the `agency` branch) cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -420,6 +421,7 @@ npm run build
 - Interface localization metadata (EN source, PL/ES/UK machine-translated-unverified), English fallback and placeholder interpolation, and placeholder consistency across translation dictionaries
 - Agency integration tests through `createAgencyApp` with in-memory SQLite: one-time setup/setup token, temporary-password lifecycle and forced password change, CSRF rejection, admin password reset and last-admin protection, login lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted workspace credentials and usage attribution
 - Agency report tests: immutable cached snapshots and public data whitelist, password unlock, view counting, update/clear password, revoke/expiry, permissions, keyword selection/section validation, and workspace isolation
+- Agency import and operations tests: Freelancer `.data` import (timestamps/target domains/credentials/audit/idempotency), SQLite online backup with cache/favicons, restore with previous-DB preservation, and invalid-backup validation
 
 Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 

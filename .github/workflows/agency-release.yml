@@ -1,0 +1,109 @@
+name: Release Agency
+
+on:
+  push:
+    tags:
+      - 'agency-v*'
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: agency-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build & push Agency image (GHCR)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Compute version and image name
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#agency-v}"
+          OWNER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${OWNER}/queryfern-agency" >> "$GITHUB_OUTPUT"
+          echo "Building Queryfern Agency ${VERSION} -> ghcr.io/${OWNER}/queryfern-agency"
+      - name: Log in to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+      - name: Build and push multi-arch image
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg "QUERYFERN_VERSION=${VERSION}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${VERSION}" \
+            --tag "${IMAGE}:${VERSION}" \
+            --tag "${IMAGE}:latest" \
+            --file docker/Dockerfile \
+            --push .
+
+  bundle:
+    name: Build Compose bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build compose bundle
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION#agency-v}"
+          bash scripts/agency-compose-bundle.sh "$VERSION" release-artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-agency-compose
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish Agency GitHub pre-release
+    needs: [image, bundle]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#agency-v}"
+          OWNER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          ls -lh artifacts
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "Queryfern Agency ${VERSION}" \
+              --prerelease \
+              --notes "Queryfern Agency ${VERSION} — first self-hosted team edition preview.
+
+## Docker image
+\`ghcr.io/${OWNER}/queryfern-agency:${VERSION}\` (also tagged \`:latest\`), multi-arch \`linux/amd64\` + \`linux/arm64\`.
+
+## Compose bundle
+Download \`queryfern-agency-${VERSION}-compose.tar.gz\` below, extract it on your VPS, copy \`.env.example\` to \`.env\`, set \`QUERYFERN_PUBLIC_URL\`, \`QUERYFERN_DOMAIN\`, and a 32-byte base64 \`QUERYFERN_ENCRYPTION_KEY\` (\`openssl rand -base64 32\`), then run \`docker compose up -d\` and open your URL to create the owner account.
+
+Included in the image/bundle: self-hosted keyword research (admin/editor roles), encrypted workspace DataForSEO credentials, temporary-password user lifecycle, client report links (\`/r/<token>\` immutable read-only snapshots with optional password/expiry/revoke/views and print/PDF styling), English/Polish/Spanish/Ukrainian UI (PL/ES/UK marked machine translation unverified), backup/restore scripts, and Freelancer data import CLI.
+
+This is a **pre-release preview** of the Agency edition: Docker/GHCR packaging, import, backups and hardening are newly added; native review of non-English translations and public report rate limiting remain follow-ups. Freelancer desktop downloads stay on the main \`v*\` releases."
+          fi

@@ -20,8 +20,31 @@ const app = createAgencyApp({
 
 const port = Number(process.env.PORT) || 8787;
 const host = process.env.QUERYFERN_HOST || '0.0.0.0';
-app.listen(port, host, () => {
+const server = app.listen(port, host, () => {
   console.log(`[queryfern-agency] API server listening on http://${host}:${port}`);
 });
 
-export { app };
+let shuttingDown = false;
+function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[queryfern-agency] ${signal} received; shutting down gracefully`);
+  const force = setTimeout(() => {
+    console.error('[queryfern-agency] Forced shutdown after timeout');
+    process.exit(1);
+  }, 10_000);
+  force.unref();
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // ignore close errors during shutdown
+    }
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+export { app, server };

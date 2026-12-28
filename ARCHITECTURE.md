@@ -26,7 +26,7 @@ Related docs:
 │ Node.js 22+ process (tsx in dev/prod source runs; esbuild bundle on      │
 │ release/desktop)                                                         │
 │                                                                          │
-│  Freelancer (`main`)                Agency (`agency` branch, planned VPS)│
+│  Freelancer (`main`)                Agency (`agency` branch, Docker/VPS)  │
 │  server/index.ts                    server/agency/index.ts               │
 │    └─ Express app                     └─ createAgencyApp()               │
 │       ├─ routes inline                  ├─ auth/session/CSRF/RBAC        │
@@ -70,7 +70,7 @@ There is no telemetry, analytics, remote logging, or cloud sync.
 | Accounts | None | `admin` / `editor`, session cookies, CSRF, lockout |
 | Credentials | `.env` or `.data/settings.json` (plaintext local file) | Encrypted per-workspace row (AES-256-GCM, `QUERYFERN_ENCRYPTION_KEY`) |
 | Client access | None | Planned immutable read-only report links `/r/<token>` (no client accounts) |
-| Packaging | Linux/Windows/macOS Electron, web/server archive, source zip | Planned Docker image + Compose bundle (`agency-v*` releases) |
+| Packaging | Linux/Windows/macOS Electron, web/server archive, source zip | Multi-arch GHCR Docker image + Compose/Caddy bundle (`agency-v*` pre-releases) |
 
 The editions deliberately **do not fork the repository**. Agency builds on the shared research UI, shared services, `shared/` helpers, cache, and DataForSEO client. Edition-specific behavior is selected at build time and via server entry points/context, not through scattered runtime checks.
 
@@ -222,7 +222,7 @@ Both return top-10 organic rows with position/title/url/domain/description, opti
 - **Temporary password lifecycle**: admin creates member with optional password (otherwise 16-char generated from unambiguous alphabet, mixed classes); response includes `temporaryPassword` once (`Cache-Control: no-store`) only when generated, and sets `must_change_password = 1`. On next login, `passwordChangeGuard` blocks everything except me/logout/logout-all/change-password. Changing own password requires current password, rejects reuse, clears `must_change_password`, revokes all other sessions. Admin reset generates/sets a new temp password, sets flag, clears lockout, revokes all target sessions, returns generated password once. The admin never sees existing passwords.
 - **Member management**: roles `admin`/`editor`; disabled users cannot authenticate; role change or disable revokes target sessions; cannot disable/demote/delete the last active admin (`LAST_ADMIN`); cannot delete self (`CANNOT_DELETE_SELF`); deleting a user cascades memberships/sessions and nulls references. Member listing never returns hashes.
 - **Workspace**: admin reads/updates name, agencyName, budgetCap, cacheTtlHours; status uses workspace settings/credentials/stores via request context. Admin can view usage/account, save (credential tested live first, encrypted AES-256-GCM with 12-byte IV, stored with key_version/login_masked) or clear credentials, clear shared cache. Editor only has shared research/list routes and own-password/logout endpoints; admin routes return `403 ADMIN_ONLY`.
-- **Audit log**: best-effort entries in `audit_log` for setup, login success/failure, logout/logout-all, password change/reset, member create/update/delete, workspace updated, credentials updated/cleared, CLI reset, and (planned) report events. No passwords/tokens in metadata.
+- **Audit log**: best-effort entries in `audit_log` for setup, login success/failure, logout/logout-all, password change/reset, member create/update/delete, workspace updated, credentials updated/cleared, CLI reset, project create/update/delete, report publish/update/revoke/delete, and `workspace.imported` (CLI import; counts only). No passwords/tokens in metadata.
 - **Data isolation**: Agency project/usage stores filter by `workspace_id`; list operations fetch by workspace+id and throw `404 LIST_NOT_FOUND`/similar for other workspaces. There is currently one workspace per installation (created at setup).
 
 ### Client reports (Agency)
@@ -256,7 +256,7 @@ Writes use temp-file + rename for JSON and cache files. `.env` (or `QUERYFERN_EN
 
 ### Agency (`agency` branch)
 
-Under `QUERYFERN_DATA_DIR` (Docker plan: `/var/lib/queryfern`):
+Under `QUERYFERN_DATA_DIR` (Docker Compose: `/var/lib/queryfern`):
 
 ```text
 <data dir>/
@@ -275,7 +275,7 @@ SQLite tables (migration version 1, `schema_migrations` tracks applied versions)
 - `workspace_credentials` — workspace_id PK, AES-GCM `ciphertext`/`iv`/`auth_tag`, `key_version`, `login_masked`, `updated_by`, updated_at.
 - `projects` and `project_keywords` — workspace-scoped lists; keyword uniqueness via `keyword_key`; `sort_order`, `added_by`/`created_by`.
 - `usage_entries` — workspace_id, user_id, endpoint, label, `cost_usd`, created_at; indexed by workspace+created_at.
-- `reports`, `report_views` — report snapshot/token/password/expiry/revocation and view tracking (tables ready; logic planned).
+- `reports`, `report_views` — immutable report snapshot/token hash/hint/password hash/expiry/revocation and hashed view tracking (implemented in `server/agency/reports.ts`).
 - `audit_log` — workspace_id, user_id, action, entity type/id, metadata_json, created_at.
 
 Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and applied in order inside transactions on startup. **Never edit an applied migration**; append a new version. `PRAGMA foreign_keys = ON`, `busy_timeout = 5000`, WAL for file DBs. SQLite + local cache is single-node by design; multi-replica deployments would require Postgres and shared cache/storage (out of scope).
@@ -323,14 +323,15 @@ Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and ap
 
 - **Freelancer threat model:** local single-user app bound to localhost by default; the local server has no auth. Bind exposure beyond localhost is the operator's responsibility. `.env`/`.data` are gitignored; credentials never leave the server except to DataForSEO; the browser only sees masked login/balance.
 - **Agency:** session cookie (HttpOnly, SameSite=Lax, Secure/`__Host-` on HTTPS/public URL), CSRF header on authenticated mutations, scrypt password hashes, AES-256-GCM encrypted credentials with a required 32-byte key, login lockout, last-admin protection, role guard, workspace-scoped SQL queries (404 on cross-workspace access), one-time no-store temporary passwords, security headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`). Planned in the Agency plan but not yet implemented: Helmet/CSP, rate limiting beyond login lockout, report link protections, Origin checks. See `SECURITY.md` for reporting.
-- **Input handling:** all keyword/list/workspace inputs are validated and length-bounded server-side; target domains reject bare IPs/malformed hosts; favicon hostnames are validated and image bytes sniffed by magic bytes; static SPA fallback only serves non-`/api` GET requests. No HTML from user input is rendered with `dangerouslySetInnerHTML`; report markdown/notes sanitization is planned, not built.
+- **Input handling:** all keyword/list/workspace inputs are validated and length-bounded server-side; target domains reject bare IPs/malformed hosts; favicon hostnames are validated and image bytes sniffed by magic bytes; static SPA fallback only serves non-`/api` GET requests. No HTML from user input is rendered with `dangerouslySetInnerHTML`; report notes are rendered as plain text, not HTML/markdown.
 
 ## Build, packaging, and release
 
 - **Freelancer:** `npm run build` → typecheck + Vite build to `dist/`. `npm start` runs `server/index.ts` with `tsx` (or `node` for the bundled `server.cjs` in the web archive). Desktop: `npm run desktop:prepare` builds `dist/` and esbuild-bundles `server/index.ts` into CommonJS `desktop/server.cjs`; `desktop/package.mjs` packages Electron with `@electron/packager` using a whitelist that excludes `.env`, `.data`, docs, sources, build caches. `desktop/main.cjs` picks a free loopback port starting at 8787, sets `QUERYFERN_*` env vars, requires the bundled server, waits for `/api/status`, then opens a sandboxed BrowserWindow with navigation locked to the local origin.
 - **Linux installer:** `desktop/install-local.sh` copies the packaged app to `~/.local/share/queryfern-app`, installs app-grid + desktop shortcuts, and points `QUERYFERN_DATA_DIR`/`QUERYFERN_ENV_FILE` at the project's `.data`/`.env` by default.
 - **Release scripts:** `scripts/build-release-artifacts.sh` builds the web/server tarball (`server.cjs` + `dist/`), Linux desktop tarball, deb/rpm/AppImage via `scripts/package-linux.sh`, and a source zip via `git archive`. `scripts/package-windows.ps1` and `scripts/package-macos.sh` build platform packages.
-- **CI/release workflows:** `.github/workflows/ci.yml` runs `npm ci`, typecheck, tests, build on every push/PR. `.github/workflows/release.yml` triggers on `v*` tags: Linux, Windows, and macOS (`macos-15-intel`) jobs build artifacts; `publish` uploads them to the GitHub release (creating it with generated notes or clobbering assets on an existing release). Agency Docker/GHCR workflow (`agency-v*` tag convention) is planned, not yet implemented.
+- **CI/release workflows:** `.github/workflows/ci.yml` runs `npm ci`, typecheck, docs check, tests, Freelancer + Agency builds, compose config validation, and an amd64 Agency Docker image build on every push/PR. `.github/workflows/release.yml` triggers on `v*` tags: Linux, Windows, and macOS (`macos-15-intel`) jobs build Freelancer artifacts; `publish` uploads them to the GitHub release (creating it with generated notes or clobbering assets on an existing release). `.github/workflows/agency-release.yml` triggers on `agency-v*` tags: buildx pushes multi-arch (`linux/amd64`, `linux/arm64`) `ghcr.io/piotrowskiadam/queryfern-agency:<version>` + `:latest`, builds `queryfern-agency-<version>-compose.tar.gz` via `scripts/agency-compose-bundle.sh` (`docker/` compose, Caddyfile, `.env.example`, deployment README, backup/restore scripts), and publishes a GitHub **pre-release** so `/releases/latest` stays on Freelancer desktop downloads.
+- **Agency runtime bundle:** `npm run agency:build-server` (esbuild, ESM, external packages) outputs `dist-server/agency.mjs`, `dist-server/cli.mjs`, and `dist-server/data/locations-fallback.json`; `docker/Dockerfile` builds frontend + bundle in a Node 22 build stage and runs `node dist-server/agency.mjs` as non-root `node` with a `/var/lib/queryfern` volume and `/api/health` healthcheck. `docker/docker-compose.yml` runs app + Caddy; `docker/docker-compose.self-proxy.yml` runs app only on loopback for external Nginx/Traefik. Deployment/backup/restore/import CLI guide: `docker/README.md`.
 - **Versioning:** single package version (`package.json`, currently `1.4.0`); runtime version comes from `QUERYFERN_APP_VERSION` (desktop sets it from Electron app version) or `package.json`, exposed via `/api/status` and Agency auth/me responses.
 
 ## Extension points (summary)

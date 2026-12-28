@@ -32,6 +32,7 @@ This folder contains deep reference docs. The repository root also has top-level
 - [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) — setup, env vars, scripts, testing, how-to recipes for features/storage/auth/UI/themes/packaging, debugging, docs maintenance.
 - [`docs/I18N.md`](I18N.md) — supported interface languages (EN source, PL/ES/UK machine-translated-unverified), translation keys, formatting, and workflow.
 - [`docs/FORKING.md`](FORKING.md) — upstream sync, rebrand checklist, extension seams, recipes, gotchas for forks.
+- [`docker/README.md`](../docker/README.md) *(Agency)* — VPS deployment with Docker Compose + Caddy or self-proxy, upgrades, backup/restore, CLI troubleshooting.
 - [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) *(present on the `agency` branch)* — Agency architecture/data model/API/report flow/Docker deployment plan, delivery order, progress notes.
 - `docs/hero.png`, `docs/screenshots/`, `docs/themes/` — reference screenshots used in the README and design docs.
 - [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) (remote link on the `agency` branch) — also available locally when you check out `agency`.

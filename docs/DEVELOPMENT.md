@@ -86,7 +86,13 @@ npm run dev:agency       # tsx watch server/agency/index.ts + vite --mode agency
 npm run build:agency     # tsc --noEmit && vite build --mode agency → dist-agency/
 npm run agency:start     # NODE_ENV=production tsx server/agency/index.ts (serves dist-agency)
 npm run agency:reset-password -- <email>   # generate temporary password, revoke sessions, print once
+npm run agency:build-server                # bundle server + CLI into dist-server/ for Docker/runtime
+npm run agency:import -- <data-dir> [--credentials]   # import Freelancer lists/credentials
+npm run agency:backup -- <output-dir>      # online SQLite backup (+ cache/favicons)
+npm run agency:restore -- <backup.sqlite> --yes       # restore DB (stop server first)
 ```
+
+Docker Compose deployment files live in `docker/` (`Dockerfile`, `docker-compose.yml`, `docker-compose.self-proxy.yml`, `Caddyfile`, `.env.example`, deployment README). Test the image locally with `docker build -f docker/Dockerfile -t queryfern-agency:local .`; build the release bundle with `bash scripts/agency-compose-bundle.sh <version>`.
 
 Running Agency locally:
 
@@ -149,8 +155,8 @@ npm run build:agency   # on agency branch
 
 `npm run docs:check` validates relative Markdown links/images in tracked docs (fenced code blocks and external URLs are skipped). It is also part of CI.
 
-- **Current counts:** `main` has **56 tests in 14 files** (53 Freelancer + 3 i18n). `agency` also adds `server/__tests__/agency.test.ts` (8 integration tests) and `server/__tests__/agency-reports.test.ts` (4 report tests) for **68 tests in 16 files** after merging i18n and reports. All tests are offline (DataForSEO mocked or bypassed; no real credentials).
-- Test files cover: normalization, monthly ordering, idea extraction, PAA/related searches, URL/domain helpers, CTR/ETV math (`shared/metrics.ts`), keyword filtering, bulk parsing, CSV summaries, credential normalization/masking, query flags, favicon validation/sniffing, tracked-domain matching, position extraction, refresh planning/orchestration, clipboard table builder, keyword table layout, motion preference helpers, and i18n locale/fallback/placeholder consistency. Agency tests cover setup/token, temporary-password flow, CSRF, admin reset/last-admin, lockout, workspace list CRUD, cross-workspace isolation, encrypted credentials/usage, report snapshots/whitelisting, public report password/unlock/views/revocation/expiry, report permissions, and workspace isolation.
+- **Current counts:** `main` has **56 tests in 14 files** (53 Freelancer + 3 i18n). `agency` also adds `server/__tests__/agency.test.ts` (8 integration tests), `server/__tests__/agency-reports.test.ts` (4 report tests), and `server/__tests__/agency-import-operations.test.ts` (3 import/backup/restore tests) for **71 tests in 17 files** after merging i18n and reports. All tests are offline (DataForSEO mocked or bypassed; no real credentials).
+- Test files cover: normalization, monthly ordering, idea extraction, PAA/related searches, URL/domain helpers, CTR/ETV math (`shared/metrics.ts`), keyword filtering, bulk parsing, CSV summaries, credential normalization/masking, query flags, favicon validation/sniffing, tracked-domain matching, position extraction, refresh planning/orchestration, clipboard table builder, keyword table layout, motion preference helpers, and i18n locale/fallback/placeholder consistency. Agency tests cover setup/token, temporary-password flow, CSRF, admin reset/last-admin, lockout, workspace list CRUD, cross-workspace isolation, encrypted credentials/usage, report snapshots/whitelisting, public report password/unlock/views/revocation/expiry, report permissions, workspace isolation, Freelancer import (timestamps/domains/credentials/audit/idempotency), online SQLite backup, restore, and invalid-backup validation.
 - **Mocking rule:** tests must never call the live DataForSEO API. `server/__tests__/projects-refresh.test.ts` shows module mocking patterns for services/config/store.
 - **Temp data:** tests that touch storage use temp directories or in-memory SQLite (`openAgencyDatabase(':memory:')`). Agency tests set `QUERYFERN_ENCRYPTION_KEY` to a test-only 32-byte base64 value. Never point tests at the developer's `.data/`.
 - **Agency integration test pattern:** `createAgencyApp({ db })` with an in-memory DB, listen on an ephemeral port or use `fetch` against `app.listen(0)`, manage cookies/CSRF headers manually or via helper. Tests live in `server/__tests__/agency.test.ts`.
@@ -226,7 +232,7 @@ npm run build:agency   # on agency branch
 - **Release artifacts:** `scripts/build-release-artifacts.sh` creates `release-artifacts/`: web/server tarball, Linux desktop tarball, deb/rpm/AppImage, source zip. Platform scripts: `scripts/package-linux.sh`, `scripts/package-windows.ps1`, `scripts/package-macos.sh`.
 - **CI:** `.github/workflows/ci.yml` runs `npm ci`, typecheck, tests, build on pushes/PRs.
 - **Release workflow:** `.github/workflows/release.yml` runs on pushes of tags matching `v*`: Linux/Windows/macOS build jobs upload artifacts; `publish` creates the GitHub release (or uploads with `--clobber` if it already exists). macOS builds use `macos-15-intel`; runner queue stalls occasionally require cancel/re-run. Custom release notes survive if the release is created beforehand; otherwise notes are generated.
-- **Agency delivery (planned):** multi-stage Dockerfile, Compose + Caddy bundle, GHCR multi-arch image, backup/restore, import CLI, and an `agency-v*` release workflow are specified in `docs/AGENCY_PLAN.md` §7–§10 and not yet implemented.
+- **Agency delivery:** `docker/Dockerfile` builds a multi-stage image (bundle server + CLI with esbuild, Node 22 runtime, non-root `node`, `/var/lib/queryfern` volume, healthcheck, graceful SIGTERM); `docker/docker-compose.yml` runs app + Caddy HTTPS with `docker/docker-compose.self-proxy.yml` for own proxies. `.github/workflows/agency-release.yml` triggers on `agency-v*` tags, pushes multi-arch GHCR image (`ghcr.io/piotrowskiadam/queryfern-agency:<version>` + `:latest`) and publishes `queryfern-agency-<version>-compose.tar.gz` as a GitHub **pre-release** (so Freelancer `/releases/latest` stays on desktop `v*` builds). Backup/restore scripts and CLI import live in `scripts/`/`server/agency/`; see `docker/README.md` and `docs/AGENCY_PLAN.md` §7–§8.
 - **Versioning:** single `package.json` version across editions for now. Bump version in `package.json`/`package-lock.json` when releasing; update `README.md` if it references the version.
 
 ## Debugging

@@ -491,7 +491,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 
 ### Audit log actions
 
-Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`, `report.published`, `report.updated`, `report.revoked`, `report.deleted`. Passwords/tokens are never written to metadata.
+Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`, `report.published`, `report.updated`, `report.revoked`, `report.deleted`, `workspace.imported` (CLI Freelancer import; metadata contains counts only, no credentials). Passwords/tokens are never written to metadata.
 
 ## DataForSEO endpoint map
 

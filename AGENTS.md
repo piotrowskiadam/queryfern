@@ -38,7 +38,11 @@ npm start               # serve Freelancer production build on PORT (default 878
 npm run build:agency    # Agency frontend → dist-agency/
 npm run dev:agency      # Agency API :8787 + Vite --mode agency :5173
 npm run agency:start    # run Agency server + dist-agency
+npm run agency:build-server                # bundle Agency server + CLI into dist-server/ (Docker runtime)
 npm run agency:reset-password -- <email>   # emergency temporary password + session revocation
+npm run agency:import -- <freelancer-data-dir> [--credentials]   # import Freelancer lists into first workspace
+npm run agency:backup -- <output-dir>      # online SQLite backup + cache/favicons
+npm run agency:restore -- <backup.sqlite> --yes                  # destructive restore (server stopped)
 ```
 
 Required for Agency commands:
@@ -53,7 +57,7 @@ Desktop/packaging commands are documented in `README.md` and `docs/DEVELOPMENT.m
 
 ## Non-negotiable invariants
 
-- **Never commit secrets or user data.** `.env`, `.env.*` (other than `.env.example`), `.data/`, `dist/`, `dist-agency/`, `release/`, `release-artifacts/`, and `desktop/server.cjs` are ignored. Never copy real DataForSEO keys, real client keyword lists, or cache files into tests, docs, screenshots, or commit history.
+- **Never commit secrets or user data.** `.env`, `.env.*` (other than `.env.example`), `.data/`, `dist/`, `dist-agency/`, `dist-server/`, `release/`, `release-artifacts/`, and `desktop/server.cjs` are ignored. Never copy real DataForSEO keys, real client keyword lists, or cache files into tests, docs, screenshots, or commit history.
 - **Do not touch the user's live `.data/` or `.env` during development/tests.** Use a temporary copy and override `QUERYFERN_DATA_DIR` / `QUERYFERN_ENV_FILE` (and for Agency set a test database path or `:memory:`).
 - **All external API spend is explicit and attributed.** Every live DataForSEO request goes through `server/dataforseo.ts` so costs are recorded in the usage ledger (`server/store.ts` facade → JSON or Agency SQL) and monthly budget caps apply. Cached responses must return `cost: 0`.
 - **Credentials stay server-side.** DataForSEO credentials are never returned to the browser (only masked login + balance). In Agency they are encrypted at rest with AES-256-GCM (`QUERYFERN_ENCRYPTION_KEY`) and only admins can manage them.
@@ -84,7 +88,9 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 | Change charts/metrics | `src/components/VolumeChart.tsx`, `KdGauge.tsx`, `Sparkline.tsx`, `src/components/AnimatedNumber.tsx` |
 | Change Agency auth/settings UI | *(agency)* `src/agency/` (`AuthProvider.tsx`, `AuthPages.tsx`, `AgencyAppShell.tsx`, `AgencySettingsPage.tsx`, `AgencyApp.tsx`) |
 | Desktop packaging | `desktop/main.cjs`, `desktop/package.mjs`, `desktop/install-local.sh`, `scripts/package-*.sh`, `scripts/build-release-artifacts.sh` |
-| Release automation | `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `package.json` |
+| Release automation | Freelancer `.github/workflows/release.yml` (`v*`), Agency `.github/workflows/agency-release.yml` (`agency-v*`: GHCR multi-arch + compose bundle pre-release), `.github/workflows/ci.yml`, `package.json` |
+| Agency Docker/Compose deployment | `docker/Dockerfile`, `docker/docker-compose.yml`, `docker/docker-compose.self-proxy.yml`, `docker/Caddyfile`, `docker/.env.example`, `docker/README.md`, `scripts/agency-compose-bundle.sh`, `scripts/agency-backup.sh`, `scripts/agency-restore.sh`, `scripts/build-agency-server.mjs` |
+| Agency CLI/import/backup | `server/agency/cli.ts`, `server/agency/import.ts`, `server/agency/operations.ts` |
 | Change/add UI copy or language support | `src/i18n/` (`config.ts`, `translations.ts`, `I18nProvider.tsx`, `LocaleSelect.tsx`, `locales/*.ts`), `src/lib/format.ts`, `docs/I18N.md` |
 | Forking/rebranding | `docs/FORKING.md` |
 
@@ -92,7 +98,7 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 
 - Run `npm run typecheck`, `npm test`, `npm run build` after changes; after Agency changes also `npm run build:agency` (and `npm run typecheck` covers server).
 - Server tests live in `server/__tests__/`. Agency integration tests use an in-memory SQLite DB and real HTTP requests through `createAgencyApp` (password/session/CSRF/workspace isolation/credentials/usage paths). Keep provider calls mocked/offline.
-- Test counts at time of writing: `main` has 56 tests across 14 files (53 Freelancer + 3 i18n); `agency` also adds Agency auth/report integration tests (68 tests across 16 files after merging i18n and reports). The Freelancer suite must stay green on both branches.
+- Test counts at time of writing: `main` has 56 tests across 14 files (53 Freelancer + 3 i18n); `agency` also adds Agency auth/report/import/operations tests (71 tests across 17 files after merging i18n and reports). The Freelancer suite must stay green on both branches.
 - For UI changes, verify light and dark themes at desktop + narrow viewports, keyboard focus, `prefers-reduced-motion`, and the Reduce animation toggle. E2E is done with Playwright/Chrome against a temp data dir; do not leave test sessions/files in the user's `.data/`.
 - For Agency UI smoke tests: build with `npm run build:agency`, run `server/agency/index.ts` with a temp `QUERYFERN_DATA_DIR` + test `QUERYFERN_ENCRYPTION_KEY`, first-run `/setup`, admin creates editor → temp password → forced change → editor restrictions.
 
