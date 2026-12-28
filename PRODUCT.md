@@ -65,8 +65,9 @@ Properties:
 
 ## Current status snapshot
 
-- Freelancer v1.4.0 shipped with Linux/Windows/macOS/web/source release assets.
+- Freelancer v1.5.0 shipped with Linux/Windows/macOS/web/source release assets (adds the English/Polish/Spanish/Ukrainian interface and documentation suite since v1.4.0).
 - Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset), frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target), client reports (immutable snapshots, read-only `/r/<token>` public page, password/expiry/revoke/views, report management UI), and Docker/Compose deployment, Freelancer import, and backup/restore operations.
+
 - Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (and on Agency auth/public report pages).
 - Agency delivery: Dockerfile + Compose/Caddy bundle + self-proxy compose file, GHCR multi-arch `agency-v*` pre-release workflow, Freelancer `.data` import CLI, SQLite online backup/restore scripts, and deployment guide (`docker/README.md`).
 - Next milestones: public-report rate limiting/CSP hardening, full automated E2E suite, and native review of PL/ES/UK translations.

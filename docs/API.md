@@ -71,7 +71,7 @@ Returns `StatusResponse`:
   },
   "cache": { "entries": 42, "bytes": 1234567 },
   "listsCount": 3,
-  "version": "1.4.0"
+  "version": "1.5.0"
 }
 ```
 
@@ -329,7 +329,7 @@ All routes below are implemented in `server/agency/app.ts`. Except for health, s
   "role": "admin",
   "csrfToken": "…",
   "mustChangePassword": false,
-  "version": "1.4.0"
+  "version": "1.5.0"
 }
 ```
 
