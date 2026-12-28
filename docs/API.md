@@ -464,7 +464,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 - `projectId` must be a list/project in the caller's workspace; empty projects fail with `400 NO_KEYWORDS`.
 - `title` required, 1–140 chars (`INVALID_REPORT_TITLE`). `notes` optional plain text up to 4000 chars (`INVALID_REPORT_NOTES`); rendered as plain text (no HTML/markdown injection).
 - `location`/`language` use the same resolution as research endpoints (default US / `en`).
-- `sections` defaults to `["summary","keywords","positions","notes"]` when a tracked domain exists, otherwise `["summary","keywords","notes"]`. `positions` is removed automatically if the project has no tracked domain; at least one valid section is required (`INVALID_REPORT_SECTIONS`).
+- `sections` defaults to `["summary","positions","keywords","notes"]` when a tracked domain exists (organic positions above the keyword table), otherwise `["summary","keywords","notes"]`. The array order is preserved and controls the render/PDF order of report sections; `positions` is removed automatically if the project has no tracked domain; at least one valid section is required (`INVALID_REPORT_SECTIONS`).
 - `keywordSelection` optional subset of project keywords (case-insensitive, project order preserved); omitted = all keywords. Empty/invalid selection → `INVALID_KEYWORD_SELECTION`.
 - `password` optional: non-empty must be 4–200 chars (`INVALID_REPORT_PASSWORD`); hashed with scrypt. Empty/null = unprotected.
 - `expiresAt` optional ISO/date string in the future (`INVALID_REPORT_EXPIRY`); null/empty = no expiry.

@@ -1272,4 +1272,7 @@ export const es: Dictionary = {
   "Upload a PNG, JPEG or WebP image.": "Sube una imagen PNG, JPEG o WebP.",
   "Upload logo": "Subir logo",
   "Uploading…": "Subiendo…",
+  "Drag the handle to change the order of sections in the report.": "Arrastra el asa para cambiar el orden de las secciones del informe.",
+  "Drag to reorder": "Arrastra para reordenar",
+  "Drag to reorder section": "Arrastra para reordenar la sección",
 };

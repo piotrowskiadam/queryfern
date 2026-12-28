@@ -46,7 +46,7 @@ Properties:
 4. **Bulk overview** — up to 100 keywords in one sortable/filterable table.
 5. **Projects/lists** — save keywords, unified comparison table, quick add/edit/remove drawer, optional tracked domain with organic top-100 position column, refresh all/selected with cost estimate.
 6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap. On Agency, admins can schedule automatic 1×/2× daily refreshes **per project** (keywords, tracked positions, optional fast SERP snapshots; UTC, opt-in, budget-capped).
-7. **Reports** — turn any keyword list into an immutable summarized snapshot (KPI cards, keyword table, optional positions, notes, branding, print/PDF). Freelancer stores snapshots locally (`Reports` navigation + `/reports/:id` printable page); Agency publishes them as tokenized read-only links (public `/r/<token>` page with password/expiry/revoke/views). Both use cache-only snapshots by default with optional live refresh.
+7. **Reports** — turn any keyword list into an immutable summarized snapshot (KPI cards, reorderable sections with organic positions above the keyword table by default, notes, branding, print/PDF). Freelancer stores snapshots locally (`Reports` navigation + `/reports/:id` printable page); Agency publishes them as tokenized read-only links (public `/r/<token>` page with password/expiry/revoke/views). Both use cache-only snapshots by default with optional live refresh.
 
 ## Product principles and constraints
 

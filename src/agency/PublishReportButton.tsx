@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -19,18 +19,8 @@ import { formatCost } from '../lib/format';
 import { Modal } from '../components/Modal';
 import { LocationSelect } from '../components/LocationSelect';
 import { useToast } from '../components/Toast';
+import { DEFAULT_REPORT_SECTION_ORDER, ReportSectionsEditor, defaultReportSections } from '../components/ReportSectionsEditor';
 import { useI18n } from '../i18n/I18nProvider';
-
-const SECTION_OPTIONS: Array<{ id: ReportSectionId; label: string; description: string }> = [
-  { id: 'summary', label: 'Summary', description: 'KPI cards and tracked-domain snapshot' },
-  { id: 'keywords', label: 'Keyword table', description: 'Volume, difficulty, CPC, intent, trend, and SERP features' },
-  { id: 'positions', label: 'Organic positions', description: 'Tracked domain positions for the selected keywords' },
-  { id: 'notes', label: 'Notes & recommendations', description: 'Your plain-text notes for the client' },
-];
-
-function defaultSections(hasTargetDomain: boolean): ReportSectionId[] {
-  return hasTargetDomain ? ['summary', 'keywords', 'positions', 'notes'] : ['summary', 'keywords', 'notes'];
-}
 
 export function PublishReportButton({ list }: { list: KeywordList }) {
   const { t } = useI18n();
@@ -43,7 +33,8 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
   const [title, setTitle] = useState(`${list.name} — ${t('keyword report')}`);
   const [locCode, setLocCode] = useState(prefs.locationCode);
   const [langCode, setLangCode] = useState(prefs.languageCode);
-  const [sections, setSections] = useState<ReportSectionId[]>(() => defaultSections(Boolean(list.targetDomain)));
+  const [sections, setSections] = useState<ReportSectionId[]>(() => defaultReportSections(Boolean(list.targetDomain)));
+  const [sectionOrder, setSectionOrder] = useState<ReportSectionId[]>(() => [...DEFAULT_REPORT_SECTION_ORDER]);
   const [notes, setNotes] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [password, setPassword] = useState('');
@@ -61,7 +52,8 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
     setTitle(`${list.name} — ${t('keyword report')}`);
     setLocCode(prefs.locationCode);
     setLangCode(prefs.languageCode);
-    setSections(defaultSections(Boolean(list.targetDomain)));
+    setSections(defaultReportSections(Boolean(list.targetDomain)));
+    setSectionOrder([...DEFAULT_REPORT_SECTION_ORDER]);
     setNotes('');
     setExpiresAt('');
     setPassword('');
@@ -82,7 +74,6 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
   });
 
   const hasPositions = Boolean(list.targetDomain);
-  const selectedCount = useMemo(() => sections.length, [sections]);
 
   const toggleSection = (id: ReportSectionId) => {
     setSections((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
@@ -91,11 +82,12 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    const orderedSections = sectionOrder.filter((id) => sections.includes(id));
     if (!title.trim()) {
       setError(t('Enter a report title.'));
       return;
     }
-    if (!sections.length) {
+    if (!orderedSections.length) {
       setError(t('Choose at least one section to include.'));
       return;
     }
@@ -121,7 +113,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
       title: title.trim(),
       location: locCode,
       language: activeLanguage,
-      sections,
+      sections: orderedSections,
       notes: notes.trim() || undefined,
       expiresAt: expiryIso,
       password: password || null,
@@ -265,38 +257,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
               </div>
             </div>
 
-            <fieldset>
-              <legend className="label">{t('Sections')}</legend>
-              <div className="mt-1 grid gap-2 sm:grid-cols-2">
-                {SECTION_OPTIONS.map((option) => {
-                  const disabled = option.id === 'positions' && !hasPositions;
-                  const checked = sections.includes(option.id);
-                  return (
-                    <label
-                      key={option.id}
-                      className={`flex items-start gap-3 rounded-2xl border px-3.5 py-3 transition ${
-                        disabled ? 'cursor-not-allowed border-line/60 bg-surface-2/30 opacity-55' : 'cursor-pointer border-line bg-surface-2/45 hover:border-line-strong'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 h-4 w-4 accent-[var(--color-lime)]"
-                        checked={checked}
-                        disabled={disabled}
-                        onChange={() => toggleSection(option.id)}
-                      />
-                      <span className="min-w-0">
-                        <span className="block text-[12.5px] font-semibold text-ink">{t(option.label)}</span>
-                        <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
-                          {disabled ? t('Set a tracked domain on this list to include positions.') : t(option.description)}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {!selectedCount ? <p className="mt-1.5 text-[11.5px] text-bad">{t('Choose at least one section.')}</p> : null}
-            </fieldset>
+            <ReportSectionsEditor sections={sections} order={sectionOrder} hasPositions={hasPositions} onToggle={toggleSection} onReorder={setSectionOrder} />
 
             <div>
               <label className="label" htmlFor="report-notes">

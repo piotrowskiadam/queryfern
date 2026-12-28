@@ -137,7 +137,7 @@ describe('Freelancer local reports API', () => {
           title: 'SEO keyword report',
           notes: 'Focus on the quick wins first.',
           branding: { agencyName: 'Freelance Studio' },
-          sections: ['summary', 'keywords', 'positions', 'notes'],
+          sections: ['positions', 'notes', 'summary', 'keywords'],
         }),
       });
       expect(createRes.status).toBe(201);
@@ -155,7 +155,7 @@ describe('Freelancer local reports API', () => {
         title: 'SEO keyword report',
         notes: 'Focus on the quick wins first.',
         refreshed: false,
-        sections: ['summary', 'keywords', 'positions', 'notes'],
+        sections: ['positions', 'notes', 'summary', 'keywords'],
         project: { name: 'Freelance Client', description: 'Q1 content', targetDomain: 'example.com' },
         branding: { agencyName: 'Freelance Studio', workspaceName: 'Freelancer' },
       });

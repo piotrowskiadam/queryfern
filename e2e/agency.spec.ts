@@ -112,6 +112,7 @@ test('setup, agency logo, password-protected report with logo, and per-project s
   ]) {
     expect(publicText).toContain(expected);
   }
+  expect(publicText.indexOf('Organic positions')).toBeLessThan(publicText.indexOf('Keyword opportunities'));
   const reportLogo = publicPage.locator('.report-document').getByRole('img', { name: 'Example SEO Studio' });
   await expect(reportLogo).toBeVisible();
   await expect(reportLogo).toHaveAttribute('src', /^data:image\/png;base64,/);

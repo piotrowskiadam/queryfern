@@ -8,7 +8,6 @@ import { useI18n } from '../i18n/I18nProvider';
 
 export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
   const { t } = useI18n();
-  const sections = new Set(snapshot.sections);
   const kpi = useMemo(() => {
     const keywords = snapshot.keywords;
     const volumes = keywords.map((row) => row.volume).filter((value): value is number => value !== null);
@@ -77,7 +76,9 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
       </header>
 
       <div className="mt-7 space-y-8">
-        {sections.has('summary') ? (
+        {snapshot.sections.map((section) => (
+          <React.Fragment key={section}>
+        {section === 'summary' ? (
           <section aria-labelledby="report-summary-heading">
             <div className="flex items-center gap-2">
               <TrendingUp size={16} className="text-ink-3" />
@@ -121,7 +122,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
           </section>
         ) : null}
 
-        {sections.has('keywords') ? (
+        {section === 'keywords' ? (
           <section aria-labelledby="report-keywords-heading">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -164,7 +165,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
           </section>
         ) : null}
 
-        {sections.has('positions') ? (
+        {section === 'positions' ? (
           <section aria-labelledby="report-positions-heading">
             <div className="flex items-center gap-2">
               <Target size={16} className="text-ink-3" />
@@ -223,7 +224,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
           </section>
         ) : null}
 
-        {sections.has('notes') && snapshot.notes ? (
+        {section === 'notes' && snapshot.notes ? (
           <section aria-labelledby="report-notes-heading">
             <h2 id="report-notes-heading" className="font-display text-[21px] font-semibold tracking-[-0.02em] text-ink">
               {t('Notes & recommendations')}
@@ -233,6 +234,8 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
             </div>
           </section>
         ) : null}
+          </React.Fragment>
+        ))}
       </div>
 
       <footer className="mt-8 border-t border-line pt-4 text-[10.5px] leading-relaxed text-muted-2">

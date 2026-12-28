@@ -1272,4 +1272,7 @@ export const uk: Dictionary = {
   "Upload a PNG, JPEG or WebP image.": "Завантажте зображення PNG, JPEG або WebP.",
   "Upload logo": "Завантажити лого",
   "Uploading…": "Завантаження…",
+  "Drag the handle to change the order of sections in the report.": "Перетягніть маркер, щоб змінити порядок розділів звіту.",
+  "Drag to reorder": "Перетягніть, щоб змінити порядок",
+  "Drag to reorder section": "Перетягніть, щоб змінити порядок розділу",
 };

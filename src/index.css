@@ -73,6 +73,12 @@
     color: inherit;
   }
 
+  select option,
+  select optgroup {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
+
   button {
     cursor: pointer;
   }

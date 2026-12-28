@@ -10,7 +10,7 @@ import type {
 import { AppError } from '../errors';
 
 export const REPORT_SNAPSHOT_VERSION = 1 as const;
-export const REPORT_SECTIONS: ReportSectionId[] = ['summary', 'keywords', 'positions', 'notes'];
+export const REPORT_SECTIONS: ReportSectionId[] = ['summary', 'positions', 'keywords', 'notes'];
 
 const MAX_TITLE_LENGTH = 140;
 const MAX_NOTES_LENGTH = 4000;
@@ -102,14 +102,13 @@ export function normalizeSections(raw: unknown, hasTargetDomain: boolean): Repor
     return hasTargetDomain ? [...REPORT_SECTIONS] : REPORT_SECTIONS.filter((section) => section !== 'positions');
   }
   if (!Array.isArray(raw)) throw new AppError(400, 'Report sections must be a list.', 'INVALID_REPORT_SECTIONS');
-  const seen = new Set<ReportSectionId>();
+  const ordered: ReportSectionId[] = [];
   for (const value of raw) {
-    if (typeof value === 'string' && (REPORT_SECTIONS as string[]).includes(value)) {
-      seen.add(value as ReportSectionId);
-    }
+    if (typeof value !== 'string' || !(REPORT_SECTIONS as string[]).includes(value)) continue;
+    const section = value as ReportSectionId;
+    if (section === 'positions' && !hasTargetDomain) continue;
+    if (!ordered.includes(section)) ordered.push(section);
   }
-  if (!hasTargetDomain) seen.delete('positions');
-  const ordered = REPORT_SECTIONS.filter((section) => seen.has(section));
   if (!ordered.length) throw new AppError(400, 'Choose at least one report section.', 'INVALID_REPORT_SECTIONS');
   return ordered;
 }

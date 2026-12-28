@@ -56,6 +56,7 @@ test('creates a local report snapshot from a list and opens the printable report
   ]) {
     expect(reportText).toContain(expected);
   }
+  expect(reportText.indexOf('Organic positions')).toBeLessThan(reportText.indexOf('Keyword opportunities'));
   await expect(page.locator('.report-document')).toBeVisible();
 
   await page.emulateMedia({ media: 'print' });

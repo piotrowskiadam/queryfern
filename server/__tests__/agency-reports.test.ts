@@ -223,6 +223,8 @@ describe('Agency report snapshots (pure)', () => {
     expect(reportTestHelpers.reportStatus(null, '2025-01-01T00:00:00.000Z')).toBe('revoked');
     expect(reportTestHelpers.reportStatus(null, null)).toBe('active');
     expect(reportTestHelpers.normalizeSections(undefined, false)).toEqual(['summary', 'keywords', 'notes']);
+    expect(reportTestHelpers.normalizeSections(undefined, true)).toEqual(['summary', 'positions', 'keywords', 'notes']);
+    expect(reportTestHelpers.normalizeSections(['notes', 'keywords', 'summary'], true)).toEqual(['notes', 'keywords', 'summary']);
     expect(reportTestHelpers.normalizeSections(['notes', 'positions', 'bogus'], false)).toEqual(['notes']);
   });
 });
