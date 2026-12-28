@@ -108,6 +108,7 @@ async function startServer() {
   serverPort = await findFreePort(requestedPort);
 
   process.env.PORT = String(serverPort);
+  process.env.QUERYFERN_APP_VERSION = app.getVersion();
   process.env.QUERYFERN_HOST = '127.0.0.1';
   process.env.QUERYFERN_DATA_DIR = paths.dataDir;
   process.env.QUERYFERN_STATIC_DIR = paths.staticDir;

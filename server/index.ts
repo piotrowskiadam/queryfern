@@ -49,6 +49,17 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb' }));
 
+function resolveAppVersion(): string {
+  if (process.env.QUERYFERN_APP_VERSION) return process.env.QUERYFERN_APP_VERSION;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')) as { version?: string };
+    if (pkg.version) return pkg.version;
+  } catch {
+    // Fall through to a neutral version when package.json is unavailable.
+  }
+  return '0.0.0';
+}
+
 function buildStatus(): StatusResponse {
   return {
     auth: getAuthStatus(),
@@ -56,7 +67,7 @@ function buildStatus(): StatusResponse {
     usage: getUsageSummary(),
     cache: cacheStats(),
     listsCount: listSummaries().length,
-    version: '1.0.0',
+    version: resolveAppVersion(),
   };
 }
 
