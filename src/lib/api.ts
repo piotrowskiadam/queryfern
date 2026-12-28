@@ -2,6 +2,8 @@ import type {
   AccountInfo,
   AgencyMe,
   AgencyMember,
+  AgencyRefreshSchedule,
+  UpdateAgencyRefreshScheduleInput,
   AgencyMemberWithSecret,
   AgencySetupStatus,
   AgencyWorkspaceInfo,
@@ -181,6 +183,10 @@ export const api = {
   updateAgencyWorkspace: (body: { name?: string; agencyName?: string; budgetCap?: number; cacheTtlHours?: number }) =>
     request<{ workspace: AgencyWorkspaceInfo }>('PATCH', '/workspace', { body }),
   agencyUsage: () => request<{ usage: import('../../shared/types').UsageSummary }>('GET', '/workspace/usage'),
+  agencyRefreshSchedule: () => request<{ schedule: AgencyRefreshSchedule }>('GET', '/workspace/schedule'),
+  updateAgencyRefreshSchedule: (body: UpdateAgencyRefreshScheduleInput) =>
+    request<{ schedule: AgencyRefreshSchedule }>('PATCH', '/workspace/schedule', { body }),
+  runAgencyRefreshScheduleNow: () => request<{ started: boolean }>('POST', '/workspace/schedule/run', { body: {} }),
   saveAgencyCredentials: (body: { apiKey?: string; login?: string; password?: string }) =>
     request<{ ok: boolean; loginMasked: string }>('PUT', '/workspace/credentials', { body }),
   disconnectAgencyCredentials: () => request<{ ok: boolean }>('DELETE', '/workspace/credentials'),

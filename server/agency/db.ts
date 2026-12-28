@@ -149,6 +149,22 @@ CREATE TABLE audit_log (
 CREATE INDEX idx_audit_workspace ON audit_log (workspace_id, created_at);
 `,
   },
+  {
+    version: 2,
+    sql: `
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_runs_per_day INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_hour_utc INTEGER NOT NULL DEFAULT 3;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_include_serp INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_location_code INTEGER NOT NULL DEFAULT 2840;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_language_code TEXT NOT NULL DEFAULT 'en';
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_set_at TEXT;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_run_at TEXT;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_status TEXT;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_message TEXT;
+ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_summary_json TEXT;
+`,
+  },
 ];
 
 export function openAgencyDatabase(dbPath = path.join(DATA_DIR, 'agency.sqlite')): AgencyDatabase {

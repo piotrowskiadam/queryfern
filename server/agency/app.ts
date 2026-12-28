@@ -62,6 +62,12 @@ import {
   unlockPublicReport,
   updateReport,
 } from './reports';
+import {
+  getRefreshSchedule,
+  isScheduledRefreshRunning,
+  startScheduledRefreshInBackground,
+  updateRefreshSchedule,
+} from './scheduler';
 
 interface AgencyAppOptions {
   db: AgencyDatabase;
@@ -406,6 +412,31 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
 
   app.get('/api/workspace/usage', requireAdmin, (_req, res) => {
     res.json({ usage: buildStatus().usage });
+  });
+
+  /* ------------------------ Scheduled refresh (admin) ---------------------- */
+
+  app.get('/api/workspace/schedule', requireAdmin, (_req, res) => {
+    const ctx = requireAuthContext();
+    res.json({ schedule: getRefreshSchedule(db, ctx.workspaceId!) });
+  });
+
+  app.patch('/api/workspace/schedule', requireAdmin, async (req, res) => {
+    const ctx = requireAuthContext();
+    const schedule = await updateRefreshSchedule(db, ctx.workspaceId!, ctx.userId!, req.body || {});
+    res.json({ schedule });
+  });
+
+  app.post('/api/workspace/schedule/run', requireAdmin, (_req, res) => {
+    const ctx = requireAuthContext();
+    if (isScheduledRefreshRunning(ctx.workspaceId!)) {
+      throw new AppError(409, 'A scheduled refresh is already running for this workspace.', 'SCHEDULE_RUNNING');
+    }
+    const started = startScheduledRefreshInBackground(db, ctx.workspaceId!);
+    if (!started) {
+      throw new AppError(409, 'A scheduled refresh is already running for this workspace.', 'SCHEDULE_RUNNING');
+    }
+    res.status(202).json({ started: true });
   });
 
   app.get('/api/account', requireAdmin, async (req, res) => {

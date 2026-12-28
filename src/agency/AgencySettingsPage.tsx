@@ -28,6 +28,7 @@ import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
 import { formatCost, formatCurrency, formatRelative } from '../lib/format';
 import { useAgencyAuth } from './AuthProvider';
+import { RefreshSchedulePanel } from './RefreshSchedulePanel';
 import { useI18n } from '../i18n/I18nProvider';
 
 function errorText(error: unknown, fallback: string): string {
@@ -738,6 +739,8 @@ export function AgencySettingsPage() {
                 <p className="mt-4 rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[11.5px] text-muted">{t('No live requests recorded yet. Cached responses cost $0.')}</p>
               )}
             </Panel>
+
+            <RefreshSchedulePanel />
           </>
         ) : !isAdmin ? (
           <Panel title={t('Workspace')} subtitle={t('Your workspace is managed by an admin.')}>

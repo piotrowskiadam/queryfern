@@ -405,7 +405,7 @@ npm test
 npm run build
 ```
 
-71 Vitest tests (53 Freelancer unit tests + 3 i18n tests + 15 Agency integration/CLI tests on the `agency` branch) cover:
+75 Vitest tests (53 Freelancer unit tests + 4 i18n tests + 18 Agency integration/CLI tests on the `agency` branch) cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -422,6 +422,7 @@ npm run build
 - Agency integration tests through `createAgencyApp` with in-memory SQLite: one-time setup/setup token, temporary-password lifecycle and forced password change, CSRF rejection, admin password reset and last-admin protection, login lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted workspace credentials and usage attribution
 - Agency report tests: immutable cached snapshots and public data whitelist, password unlock, view counting, update/clear password, revoke/expiry, permissions, keyword selection/section validation, and workspace isolation
 - Agency import and operations tests: Freelancer `.data` import (timestamps/target domains/credentials/audit/idempotency), SQLite online backup with cache/favicons, restore with previous-DB preservation, and invalid-backup validation
+- Agency scheduled refresh tests: UTC slot/due calculation for 1×/2× daily schedules, admin API validation and skip-without-credentials behavior, and a mocked full run (overviews + positions + fast SERP snapshots, cost summary, audit, and no duplicate runs in the same slot)
 
 Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 

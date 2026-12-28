@@ -3,6 +3,7 @@ import { ROOT_DIR, ensureDataDirs } from '../paths';
 import { openAgencyDatabase } from './db';
 import { createAgencyApp } from './app';
 import { assertEncryptionKeyConfigured } from './crypto';
+import { startAgencyScheduler } from './scheduler';
 
 ensureDataDirs();
 try {
@@ -17,6 +18,9 @@ const app = createAgencyApp({
   db,
   staticDir: process.env.QUERYFERN_STATIC_DIR || path.join(ROOT_DIR, 'dist-agency'),
 });
+
+const scheduler =
+  process.env.QUERYFERN_DISABLE_SCHEDULER === '1' ? null : startAgencyScheduler(db);
 
 const port = Number(process.env.PORT) || 8787;
 const host = process.env.QUERYFERN_HOST || '0.0.0.0';
@@ -34,6 +38,7 @@ function shutdown(signal: string): void {
     process.exit(1);
   }, 10_000);
   force.unref();
+  scheduler?.stop();
   server.close(() => {
     try {
       db.close();

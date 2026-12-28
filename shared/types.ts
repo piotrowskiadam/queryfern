@@ -478,3 +478,67 @@ export interface UpdateReportInput {
   expiresAt?: string | null;
   password?: string | null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Queryfern Agency — scheduled refresh                                */
+/* ------------------------------------------------------------------ */
+
+export type AgencyRefreshScheduleStatus = 'idle' | 'running' | 'success' | 'partial' | 'skipped' | 'failed';
+
+export interface AgencyRefreshScheduleFailure {
+  scope: string;
+  message: string;
+}
+
+export interface AgencyRefreshScheduleSummary {
+  refreshedAt: string;
+  durationMs: number;
+  market: {
+    locationCode: number;
+    languageCode: string;
+    locationName: string;
+    languageName: string;
+  };
+  lists: number;
+  activeLists: number;
+  uniqueKeywords: number;
+  overviewFetched: number;
+  overviewMissing: number;
+  positionChecks: number;
+  positionsChecked: number;
+  positionsFound: number;
+  serpEnabled: boolean;
+  serpFetched: number;
+  serpFailed: number;
+  cost: {
+    overview: number;
+    positions: number;
+    serp: number;
+    total: number;
+  };
+  failures: AgencyRefreshScheduleFailure[];
+  warnings: string[];
+}
+
+export interface AgencyRefreshSchedule {
+  enabled: boolean;
+  runsPerDay: 1 | 2;
+  startHourUtc: number;
+  includeSerp: boolean;
+  locationCode: number;
+  languageCode: string;
+  lastRunAt: string | null;
+  lastStatus: AgencyRefreshScheduleStatus;
+  lastMessage: string | null;
+  lastSummary: AgencyRefreshScheduleSummary | null;
+  nextRunAt: string | null;
+}
+
+export interface UpdateAgencyRefreshScheduleInput {
+  enabled?: boolean;
+  runsPerDay?: 1 | 2;
+  startHourUtc?: number;
+  includeSerp?: boolean;
+  locationCode?: number;
+  languageCode?: string;
+}

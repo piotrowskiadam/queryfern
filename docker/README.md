@@ -87,6 +87,15 @@ location / {
 
 > The bundled Caddyfile is not used in this mode. Commands below that use `docker compose` work with `-f docker-compose.self-proxy.yml` too; backup/restore scripts accept `QUERYFERN_COMPOSE_FILE=docker-compose.self-proxy.yml`.
 
+## Scheduled refresh (optional)
+
+Admins can enable **Settings → Scheduled refresh** per workspace to automatically refresh all keyword overviews, tracked-domain positions, and optional fast top-10 SERP snapshots once or twice a day (UTC). This runs inside the `app` container process — no external cron container is needed. Use **Run now** to test it immediately (paid DataForSEO requests).
+
+- The workspace monthly budget cap is enforced; a run is skipped if the cap is already reached, and remaining requests stop if it is hit mid-run.
+- Exact costs appear in workspace usage and in the last-run summary card (and `docker compose logs -f app` shows scheduled refresh start/completion lines).
+- Schedule runs only while the container is running; if the server is offline at the scheduled time, the next tick after it starts handles the next due slot. The scheduler assumes **one app replica** (do not scale `app` horizontally with this SQLite volume).
+- Full SERP reports (resolved publisher links + backlinks) are not part of scheduled runs; those remain on-demand. Scheduled SERP data uses the fast Google top-10 preview cache.
+
 ## Persistent data and upgrades
 
 State lives in the named volume **`queryfern-data`** mounted at `/var/lib/queryfern`:

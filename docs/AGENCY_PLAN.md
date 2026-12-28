@@ -23,7 +23,7 @@ The two editions share the React UI, `shared/` domain helpers, DataForSEO servic
 - No client accounts, client login, comments, or approval workflows.
 - No public sign-up / billing / subscriptions.
 - No server-side PDF renderer in v1 (print-optimised report page + browser “Save as PDF” first; server PDF can be added later).
-- No scheduled refreshes or position history yet (Phase 2).
+- Historical position charts are not part of the MVP. Basic **scheduled refresh** of keyword overviews, tracked positions, and optional fast SERP previews (1×/2× daily UTC, opt-in, budget-capped) is implemented in the Agency scheduler.
 - No Postgres requirement for the first release; SQLite is the supported default, with the data layer kept portable.
 
 ### Positioning and README messaging
@@ -543,5 +543,12 @@ Completed in the Docker delivery + import + backup pass:
 - **Backups / restore:** `server/agency/operations.ts` (`VACUUM INTO` online SQLite backup + cache/favicons copy/manifest; validation + restore keeping previous DB as `.before-restore-*`), CLI commands `backup` / `restore`, host scripts `scripts/agency-backup.sh` / `scripts/agency-restore.sh` using Docker Compose, documented in `docker/README.md`.
 - **Freelancer import:** `server/agency/import.ts` (`npm run agency:import -- <data-dir> [--credentials] [--replace-credentials]`): imports lists → projects/keywords preserving names/descriptions/target domains/keywords/timestamps; idempotent by project name; optional credentials from `settings.json`/`.env` encrypted via workspace credentials; audit `workspace.imported`; source directory untouched; ignores cache. `server/__tests__/agency-import-operations.test.ts` covers import/idempotency/credentials/backup/restore.
 - **Agency release workflow (`.github/workflows/agency-release.yml`):** triggered by `agency-v*` tags; builds/pushes multi-arch (`linux/amd64`, `linux/arm64`) `ghcr.io/piotrowskiadam/queryfern-agency:<version>` + `:latest` via buildx; builds `queryfern-agency-<version>-compose.tar.gz` via `scripts/agency-compose-bundle.sh`; publishes a GitHub **pre-release** (keeps Freelancer `/releases/latest` on desktop `v*` releases). CI also validates compose configs and builds the image on pushes/PRs.
+
+Completed in the scheduled refresh pass:
+
+- **Migration 2:** `workspace_settings` schedule columns (`refresh_schedule_enabled/runs_per_day/hour_utc/include_serp/location_code/language_code/set_at/last_run_at/last_status/last_message/last_summary_json`).
+- **Scheduler (`server/agency/scheduler.ts`):** in-process ticker started by `server/agency/index.ts` (minute interval; disable with `QUERYFERN_DISABLE_SCHEDULER=1`); UTC slots once or twice daily; `runScheduledRefresh` builds a synthetic workspace request context (`AsyncLocalStorage`), guards credentials + budget cap, calls `refreshAllProjects` (overview batches + tracked-domain positions) and optional fast SERP previews (`getSerp` fast, refresh=true, full=false) per unique keyword; persists last status/message/summary and audit `schedule.refresh_completed`; interrupted `running` state marked failed on start. `POST /api/workspace/schedule/run` starts an immediate background run with overlap guard.
+- **Admin API + UI:** `GET/PATCH /api/workspace/schedule`, `POST /api/workspace/schedule/run`; Settings → **Scheduled refresh** panel (enable toggle, 1×/2× per day, UTC start hour, market picker, include-SERP toggle, cost warning, last/next run status, summary metrics + failures, Run now).
+- **Tests:** `server/__tests__/agency-scheduler.test.ts` (slot/due helpers, admin API/validation + skip without credentials, mocked successful run with 2 SERP snapshots + summary/cost/audit + due/no-rerun checks).
 
 Still to build next: public report rate limiting + CSP/security hardening pass, full automated E2E suite, and native review of PL/ES/UK translations.
