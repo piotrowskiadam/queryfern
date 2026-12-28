@@ -39,6 +39,7 @@ import { AddKeywordsDrawer } from '../components/AddKeywordsDrawer';
 import { downloadCsv } from '../lib/format';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
 import { positionBadgeStyle } from '../lib/domains';
+import { useI18n } from '../i18n/I18nProvider';
 
 const FALLBACK_US: LocationOption = {
   code: 2840,
@@ -63,6 +64,7 @@ function EditListModal({
   list: KeywordList;
   onSaved?: (list: KeywordList) => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [name, setName] = useState(list.name);
@@ -83,26 +85,26 @@ function EditListModal({
       queryClient.setQueryData(['list', list.id], { list: data.list });
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
-      toast('List details updated.', 'success');
+      toast(t('List details updated.'), 'success');
       onSaved?.(data.list);
       onClose();
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not update the list.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not update the list.'), 'error'),
   });
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Edit list details"
-      breadcrumb="Keyword list"
+      title={t('Edit list details')}
+      breadcrumb={t('Keyword list')}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="btn btn-primary" disabled={!name.trim() || mutation.isPending} onClick={() => mutation.mutate()}>
-            {mutation.isPending ? 'Saving…' : 'Save changes'}
+            {mutation.isPending ? t('Saving…') : t('Save changes')}
           </button>
         </>
       }
@@ -110,19 +112,19 @@ function EditListModal({
       <div className="space-y-4">
         <div>
           <label className="label" htmlFor="edit-list-name">
-            List name
+            {t('List name')}
           </label>
           <input id="edit-list-name" className="input" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} />
         </div>
         <div>
           <label className="label" htmlFor="edit-list-description">
-            Description <span className="font-normal text-muted-2">(optional)</span>
+            {t('Description')} <span className="font-normal text-muted-2">({t('optional')})</span>
           </label>
-          <input id="edit-list-description" className="input" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} placeholder="What is this list for?" />
+          <input id="edit-list-description" className="input" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} placeholder={t('What is this list for?')} />
         </div>
         <div>
           <label className="label" htmlFor="edit-list-domain">
-            Tracked domain <span className="font-normal text-muted-2">(optional)</span>
+            {t('Tracked domain')} <span className="font-normal text-muted-2">({t('optional')})</span>
           </label>
           <input
             id="edit-list-domain"
@@ -150,6 +152,7 @@ export function ListDetailPage({
   /** Optional edition-specific actions rendered in the list header (for example Agency report publishing). */
   headerActions?: (list: KeywordList) => React.ReactNode;
 } = {}) {
+  const { t } = useI18n();
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -258,9 +261,9 @@ export function ListDetailPage({
         next.delete(keyword);
         return next;
       });
-      toast(`Removed “${keyword}” from the list.`, 'success');
+      toast(t('Removed “{keyword}” from the list.', { keyword }), 'success');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not remove the keyword.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not remove the keyword.'), 'error'),
   });
 
   const updateDomainMutation = useMutation({
@@ -280,7 +283,7 @@ export function ListDetailPage({
       );
     },
     onError: (error) => {
-      const message = error instanceof ApiClientError ? error.message : 'Could not save the tracked domain.';
+      const message = error instanceof ApiClientError ? error.message : t('Could not save the tracked domain.');
       setDomainError(message);
       toast(message, 'error');
     },
@@ -298,10 +301,10 @@ export function ListDetailPage({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
-      toast('Keyword list deleted.', 'success');
+      toast(t('Keyword list deleted.'), 'success');
       navigate('/lists');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not delete the list.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not delete the list.'), 'error'),
   });
 
   const confirmDelete = () => {
@@ -385,10 +388,10 @@ export function ListDetailPage({
           <ArrowLeft size={14} /> All keyword lists
         </Link>
         <div className="mt-5">
-          <ErrorPanel error={listQuery.error || new Error('Keyword list not found.')} title="Could not open this keyword list" />
+          <ErrorPanel error={listQuery.error || new Error(t('Keyword list not found.'))} title={t('Could not open this keyword list')} />
         </div>
         <Link to="/lists" className="btn btn-dark btn-sm mt-5">
-          Back to lists
+          {t('Back to lists')}
         </Link>
       </div>
     );
@@ -399,25 +402,25 @@ export function ListDetailPage({
   const emptyTableState =
     rows.length === 0 ? (
       <div className="rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-        <h3 className="font-display text-[18px] font-semibold text-ink">No metrics returned</h3>
-        <p className="mt-1.5 text-[12.5px] text-muted">DataForSEO did not return overview metrics for these keywords in {locationName}.</p>
+        <h3 className="font-display text-[18px] font-semibold text-ink">{t('No metrics returned')}</h3>
+        <p className="mt-1.5 text-[12.5px] text-muted">{t('DataForSEO did not return overview metrics for these keywords in {location}.', { location: locationName })}</p>
         <button type="button" className="btn btn-ghost btn-sm mt-4" onClick={() => metricsQ.refetch()}>
-          <RefreshCw size={13} /> Try again
+          <RefreshCw size={13} /> {t('Try again')}
         </button>
       </div>
     ) : (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-        <h3 className="font-display text-[18px] font-semibold text-ink">No keywords match these filters</h3>
-        <p className="mt-1.5 text-[12.5px] text-muted">Reset the filters to see all {formatNumber(rows.length)} keywords in this list.</p>
+        <h3 className="font-display text-[18px] font-semibold text-ink">{t('No keywords match these filters')}</h3>
+        <p className="mt-1.5 text-[12.5px] text-muted">{t('Reset the filters to see all {count} keywords in this list.', { count: formatNumber(rows.length) })}</p>
         <button type="button" onClick={() => setFilters(DEFAULT_KEYWORD_FILTERS)} className="btn btn-dark btn-sm mt-4">
-          Clear all filters
+          {t('Clear all filters')}
         </button>
       </div>
     );
 
   const positionColumn = targetDomain
     ? {
-        header: 'Position',
+        header: t('Position'),
         headerTitle: `Your position: organic position of ${targetDomain} in the top 100 (subdomains included)`,
         render: (row: KeywordRow) => {
           if (positionsQ.isLoading && !positionsQ.data) {
@@ -464,32 +467,32 @@ export function ListDetailPage({
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="eyebrow">Keyword list</div>
+          <div className="eyebrow">{t('Keyword list')}</div>
           <h1 className="font-display mt-2 break-words text-[34px] font-semibold leading-[1.03] tracking-[-0.04em] text-ink sm:text-[42px]">{list.name}</h1>
           {list.description ? <p className="mt-2 max-w-[680px] text-[13.5px] leading-relaxed text-muted">{list.description}</p> : null}
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">
             <span>
-              <span className="font-semibold text-ink tnum">{list.keywords.length}</span> keyword{list.keywords.length === 1 ? '' : 's'}
+              <span className="font-semibold text-ink tnum">{list.keywords.length}</span> {list.keywords.length === 1 ? t('keyword') : t('keywords')}
             </span>
             <span className="text-muted-2">·</span>
-            <span>Updated {formatRelative(list.updatedAt)}</span>
+            <span>{t('Updated')} {formatRelative(list.updatedAt)}</span>
             <span className="text-muted-2">·</span>
-            <span>Stored locally in Queryfern</span>
+            <span>{t('Stored locally in Queryfern')}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {headerActions?.(list)}
           <button type="button" onClick={() => setEditOpen(true)} className="btn btn-ghost btn-sm">
-            <Pencil size={14} /> Edit
+            <Pencil size={14} /> {t('Edit')}
           </button>
           <button type="button" onClick={confirmDelete} disabled={deleteMutation.isPending} className="btn btn-ghost btn-sm text-bad hover:border-bad/30 hover:bg-danger-hover">
-            <Trash2 size={14} /> Delete
+            <Trash2 size={14} /> {t('Delete')}
           </button>
           <button type="button" onClick={handleExport} disabled={!keywords.length} className="btn btn-ghost btn-sm">
-            <Download size={14} /> Export CSV
+            <Download size={14} /> {t('Export CSV')}
           </button>
           <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary btn-sm" title="Add, edit, or remove keywords in this list">
-            <ListPlus size={15} strokeWidth={2.2} /> Manage keywords
+            <ListPlus size={15} strokeWidth={2.2} /> {t('Manage keywords')}
           </button>
         </div>
       </div>
@@ -502,19 +505,19 @@ export function ListDetailPage({
             </span>
             <div className="min-w-0">
               <div className="text-[12.5px] font-semibold text-ink">
-                Domain tracking active: <span className="font-mono text-[11.5px] font-medium">{targetDomain}</span>
+                {t('Domain tracking active:')} <span className="font-mono text-[11.5px] font-medium">{targetDomain}</span>
               </div>
               <div className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                Queryfern adds a “Your position” column for the top 100 organic results (subdomains included), and matches are highlighted in SERP overview.
+                {t('Queryfern adds a “Your position” column for the top 100 organic results (subdomains included), and matches are highlighted in SERP overview.')}
               </div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button type="button" onClick={() => setEditOpen(true)} className="btn btn-ghost btn-xs">
-              <Pencil size={12} /> Change
+              <Pencil size={12} /> {t('Change')}
             </button>
             <button type="button" onClick={() => updateDomainMutation.mutate(null)} disabled={updateDomainMutation.isPending} className="btn btn-ghost btn-xs text-muted hover:text-bad">
-              <X size={12} /> Stop tracking
+              <X size={12} /> {t('Stop tracking')}
             </button>
           </div>
         </div>
@@ -526,9 +529,9 @@ export function ListDetailPage({
                 <Globe2 size={17} strokeWidth={1.9} />
               </span>
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-ink">Track your domain on this list</div>
+                <div className="text-[13px] font-semibold text-ink">{t('Track your domain on this list')}</div>
                 <p className="mt-0.5 max-w-[580px] text-[11.5px] leading-relaxed text-muted">
-                  Add the domain you want to monitor. Queryfern checks its organic position for every keyword automatically (about $0.012 extra), adds a “Your position” column, and highlights matches in SERP overview.
+                  {t('Add the domain you want to monitor. Queryfern checks its organic position for every keyword automatically (about $0.012 extra), adds a “Your position” column, and highlights matches in SERP overview.')}
                 </p>
               </div>
             </div>
@@ -540,13 +543,13 @@ export function ListDetailPage({
                   if (domainError) setDomainError(null);
                 }}
                 placeholder="https://yourdomain.com/"
-                aria-label="Domain to track"
+                aria-label={t('Domain to track')}
                 spellCheck={false}
                 autoComplete="off"
                 className="input input-sm w-full sm:w-[230px]"
               />
               <button type="submit" disabled={!domainInput.trim() || updateDomainMutation.isPending} className="btn btn-dark btn-sm shrink-0">
-                <Target size={14} /> {updateDomainMutation.isPending ? 'Saving…' : 'Save domain'}
+                <Target size={14} /> {updateDomainMutation.isPending ? t('Saving…') : t('Save domain')}
               </button>
             </div>
           </div>
@@ -562,16 +565,16 @@ export function ListDetailPage({
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-[20px] bg-contrast text-lime">
                 <ListPlus size={24} strokeWidth={1.9} />
               </span>
-              <h2 className="font-display mt-5 text-[25px] font-semibold tracking-[-0.03em] text-ink">This list is empty</h2>
+              <h2 className="font-display mt-5 text-[25px] font-semibold tracking-[-0.03em] text-ink">{t('This list is empty')}</h2>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                Add keywords manually, or open any keyword and add it from the Matching terms, Related terms, Search suggestions, or SERP tables.
+                {t('Add keywords manually, or open any keyword and add it from the Matching terms, Related terms, Search suggestions, or SERP tables.')}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary btn-sm">
-                  <Plus size={15} /> Add keywords
+                  <Plus size={15} /> {t('Add keywords')}
                 </button>
                 <Link to="/" className="btn btn-ghost btn-sm">
-                  Explore a keyword
+                  {t('Explore a keyword')}
                 </Link>
               </div>
             </div>
@@ -580,25 +583,25 @@ export function ListDetailPage({
           <div className="space-y-5">
             <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[12.5px] text-muted">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
-              Loading overview metrics for {keywords.length} keyword{keywords.length === 1 ? '' : 's'} in {locationName}…
+              {t('Loading overview metrics for {count} keywords in {location}…', { count: keywords.length, location: locationName })}
             </div>
             <TableSkeleton rows={8} />
           </div>
         ) : metricsErrorWithoutData ? (
-          <ErrorPanel error={metricsQ.error} onRetry={() => metricsQ.refetch()} title="Could not load metrics for this list" />
+          <ErrorPanel error={metricsQ.error} onRetry={() => metricsQ.refetch()} title={t('Could not load metrics for this list')} />
         ) : data ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-[12.5px] font-medium text-muted">Metrics for</span>
+                <span className="text-[12.5px] font-medium text-muted">{t('Metrics for')}</span>
                 <span className="inline-flex h-9 items-center rounded-full border border-line bg-surface pl-2 pr-1">
                   <LocationSelect locations={locations} locationCode={locCode} languageCode={activeLanguage} onSelect={changeMarket} size="sm" align="left" />
                 </span>
-                <CostChip cached={data.liveCount === 0} cost={data.cost} cachedAtLabel={data.liveCount === 0 ? 'from local cache' : undefined} loading={metricsQ.isFetching && Boolean(data)} />
+                <CostChip cached={data.liveCount === 0} cost={data.cost} cachedAtLabel={data.liveCount === 0 ? t('from local cache') : undefined} loading={metricsQ.isFetching && Boolean(data)} />
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={refreshMetrics} disabled={metricsQ.isFetching} className="btn btn-ghost btn-sm">
-                  <RefreshCw size={14} className={metricsQ.isFetching ? 'animate-spin' : ''} /> Refresh metrics
+                  <RefreshCw size={14} className={metricsQ.isFetching ? 'animate-spin' : ''} /> {t('Refresh metrics')}
                 </button>
               </div>
             </div>
@@ -606,28 +609,27 @@ export function ListDetailPage({
             {targetDomain ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-lime/[0.08] px-4 py-2.5 text-[12px] text-muted">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                  <Target size={14} strokeWidth={2.1} className="text-ink-3" /> Your domain{' '}
+                  <Target size={14} strokeWidth={2.1} className="text-ink-3" /> {t('Your domain')}{' '}
                   <span className="font-mono text-[11.5px] font-medium">{targetDomain}</span>
                 </span>
                 {positionsQ.isLoading && !positionsQ.data ? (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-3 w-3 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden="true" />
-                    Checking organic positions for {keywords.length} keyword{keywords.length === 1 ? '' : 's'}…
+                    {t('Checking organic positions for {count} keywords…', { count: keywords.length })}
                   </span>
                 ) : positionsQ.isError && !positionsQ.data ? (
                   <>
                     <span className="text-bad">
-                      Could not check positions: {positionsQ.error instanceof Error ? positionsQ.error.message : 'unknown error'}
+                      {t('Could not check positions:')} {positionsQ.error instanceof Error ? positionsQ.error.message : t('unknown error')}
                     </span>
                     <button type="button" onClick={() => positionsQ.refetch()} className="btn btn-ghost btn-xs">
-                      <RefreshCw size={12} /> Try again
+                      <RefreshCw size={12} /> {t('Try again')}
                     </button>
                   </>
                 ) : positionsQ.data ? (
                   <>
                     <span>
-                      <span className="font-semibold text-ink">{positionsQ.data.foundCount}</span> of {positionsQ.data.totalCount} keyword
-                      {positionsQ.data.totalCount === 1 ? '' : 's'} in the top 100 · organic, subdomains included
+                      <span className="font-semibold text-ink">{positionsQ.data.foundCount}</span> {t('of')} {positionsQ.data.totalCount} {positionsQ.data.totalCount === 1 ? t('keyword') : t('keywords')} {t('in the top 100 · organic, subdomains included')}
                     </span>
                     <CostChip
                       cached={positionsQ.data.cached}
@@ -640,8 +642,8 @@ export function ListDetailPage({
                       onClick={() => positionsQ.refetch()}
                       disabled={positionsQ.isFetching}
                       className="focus-ring grid h-7 w-7 place-items-center rounded-full border border-line bg-surface text-muted transition hover:text-ink disabled:opacity-40"
-                      title="Re-check domain positions (uses cache unless empty)"
-                      aria-label="Re-check domain positions"
+                      title={t('Re-check domain positions (uses cache unless empty)')}
+                      aria-label={t('Re-check domain positions')}
                     >
                       <RefreshCw size={12} className={positionsQ.isFetching ? 'animate-spin' : ''} />
                     </button>
@@ -652,25 +654,25 @@ export function ListDetailPage({
 
             {data.missing.length > 0 ? (
               <div className="rounded-2xl border border-amber/35 bg-amber/10 px-4 py-3 text-[12.5px] leading-relaxed text-warn-text">
-                <span className="font-semibold">No data returned for {data.missing.length} keyword{data.missing.length === 1 ? '' : 's'}:</span>{' '}
+                <span className="font-semibold">{t('No data returned for {count} keywords:', { count: data.missing.length })}</span>{' '}
                 {data.missing.slice(0, 8).map((keyword) => `“${keyword}”`).join(', ')}
-                {data.missing.length > 8 ? ` and ${data.missing.length - 8} more` : ''}.
+                {data.missing.length > 8 ? ` ${t('and')} ${data.missing.length - 8} ${t('more')}` : ''}.
               </div>
             ) : null}
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div className="card flex min-h-[128px] flex-col p-5">
-                <div className="text-[12px] font-medium text-muted">Combined monthly volume</div>
+                <div className="text-[12px] font-medium text-muted">{t('Combined monthly volume')}</div>
                 <AnimatedNumber
                   value={summary.totalVolume}
                   format={formatCompact}
                   className="mt-3 font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum"
                   title={formatNumber(summary.totalVolume)}
                 />
-                <div className="mt-auto pt-3 text-[11.5px] text-muted">Sum across {rows.length} keyword{rows.length === 1 ? '' : 's'} in {data.location.name}</div>
+                <div className="mt-auto pt-3 text-[11.5px] text-muted">{t('Sum across {count} keywords in {location}', { count: rows.length, location: data.location.name })}</div>
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
-                <div className="text-[12px] font-medium text-muted">Median keyword difficulty</div>
+                <div className="text-[12px] font-medium text-muted">{t('Median keyword difficulty')}</div>
                 <div className="mt-3 flex items-baseline gap-2.5">
                   <AnimatedNumber
                     value={summary.medianKd}
@@ -683,19 +685,19 @@ export function ListDetailPage({
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-auto pt-3 text-[11.5px] text-muted">Half of these keywords are easier, half harder</div>
+                <div className="mt-auto pt-3 text-[11.5px] text-muted">{t('Half of these keywords are easier, half harder')}</div>
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
-                <div className="text-[12px] font-medium text-muted">Average CPC</div>
+                <div className="text-[12px] font-medium text-muted">{t('Average CPC')}</div>
                 <AnimatedNumber
                   value={summary.avgCpc}
                   format={(current) => formatCurrency(current, { cents: true })}
                   className="mt-3 block font-display text-[32px] font-semibold leading-none tracking-[-0.04em] text-ink tnum"
                 />
-                <div className="mt-auto pt-3 text-[11.5px] text-muted">Mean paid cost per click across keywords with CPC data</div>
+                <div className="mt-auto pt-3 text-[11.5px] text-muted">{t('Mean paid cost per click across keywords with CPC data')}</div>
               </div>
               <div className="card flex min-h-[128px] flex-col p-5">
-                <div className="text-[12px] font-medium text-muted">Easiest keyword in this list</div>
+                <div className="text-[12px] font-medium text-muted">{t('Easiest keyword in this list')}</div>
                 {cheapest ? (
                   <>
                     <button
@@ -711,12 +713,12 @@ export function ListDetailPage({
                         KD {cheapest.kd}
                       </span>
                       <span>
-                        <AnimatedNumber value={cheapest.volume} format={formatCompact} /> searches / mo
+                        <AnimatedNumber value={cheapest.volume} format={formatCompact} /> {t('searches / mo')}
                       </span>
                     </div>
                   </>
                 ) : (
-                  <div className="mt-3 text-[14px] text-muted-2">No KD data</div>
+                  <div className="mt-3 text-[14px] text-muted-2">{t('No KD data')}</div>
                 )}
               </div>
             </div>
@@ -728,27 +730,27 @@ export function ListDetailPage({
               featureOptions={featureOptions}
               resultCount={filtered.length}
               totalCount={rows.length}
-              labels={{ search: 'Search in this list', volume: 'Min volume', kd: 'Max KD' }}
+              labels={{ search: t('Search in this list'), volume: t('Min volume'), kd: t('Max KD') }}
             />
 
             {selectedVisible.length > 0 ? (
               <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-contrast px-4 py-2.5 text-contrast-text">
                 <div className="flex items-center gap-2 text-[12.5px] font-medium">
                   <span key={selectedVisible.length} className="grid h-5 min-w-5 animate-pop-badge place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-on-accent">{selectedVisible.length}</span>
-                  selected
+                  {t('selected')}
                   <button type="button" onClick={() => setSelected(new Set())} className="focus-ring ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] text-white/55 transition hover:bg-white/10 hover:text-white">
-                    <X size={12} /> Clear
+                    <X size={12} /> {t('Clear')}
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
-                    <Download size={13} /> Export CSV
+                    <Download size={13} /> {t('Export CSV')}
                   </button>
                   <CopyTableButton rows={selectedVisible.length ? selectedVisible : filtered} />
                   <button
                     type="button"
                     onClick={() => {
-                      const ok = window.confirm(`Remove ${selectedVisible.length} selected keyword${selectedVisible.length === 1 ? '' : 's'} from “${list.name}”?\n\nThey stay in your other lists and cached metrics remain in the local cache.`);
+                      const ok = window.confirm(t('Remove {count} selected keywords from “{name}”?\n\nThey stay in your other lists and cached metrics remain in the local cache.', { count: selectedVisible.length, name: list.name }));
                       if (!ok) return;
                       const removing = selectedVisible.map((row) => row.keyword);
                       api.removeFromList(id, removing)
@@ -758,13 +760,13 @@ export function ListDetailPage({
                           queryClient.invalidateQueries({ queryKey: ['status'] });
                           queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
                           setSelected(new Set());
-                          toast(`Removed ${removing.length} keyword${removing.length === 1 ? '' : 's'} from the list.`, 'success');
+                          toast(t('Removed {count} keywords from the list.', { count: removing.length }), 'success');
                         })
-                        .catch((error) => toast(error instanceof ApiClientError ? error.message : 'Could not remove selected keywords.', 'error'));
+                        .catch((error) => toast(error instanceof ApiClientError ? error.message : t('Could not remove selected keywords.'), 'error'));
                     }}
                     className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]"
                   >
-                    <Trash2 size={13} /> Remove from list
+                    <Trash2 size={13} /> {t('Remove from list')}
                   </button>
                 </div>
               </div>
@@ -772,7 +774,7 @@ export function ListDetailPage({
 
             {metricsQ.isFetching && data ? (
               <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[11.5px] text-muted">
-                <span className="h-1.5 w-1.5 animate-gentle-pulse rounded-full bg-sky" /> Refreshing list metrics…
+                <span className="h-1.5 w-1.5 animate-gentle-pulse rounded-full bg-sky" /> {t('Refreshing list metrics…')}
               </div>
             ) : null}
 

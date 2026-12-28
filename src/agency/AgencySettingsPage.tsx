@@ -28,6 +28,7 @@ import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
 import { formatCost, formatCurrency, formatRelative } from '../lib/format';
 import { useAgencyAuth } from './AuthProvider';
+import { useI18n } from '../i18n/I18nProvider';
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiClientError || error instanceof Error ? error.message : fallback;
@@ -43,6 +44,7 @@ function initials(name: string): string {
 }
 
 export function AgencySettingsPage() {
+  const { t } = useI18n();
   const { me, role, logout } = useAgencyAuth();
   const isAdmin = role === 'admin';
   const queryClient = useQueryClient();
@@ -86,8 +88,8 @@ export function AgencySettingsPage() {
     mutationFn: () => {
       const capNumber = cap.trim() === '' ? 0 : Number(cap);
       const ttlNumber = ttl.trim() === '' ? 168 : Number(ttl);
-      if (!Number.isFinite(capNumber) || capNumber < 0) throw new Error('Budget cap must be $0 or a positive amount.');
-      if (!Number.isFinite(ttlNumber) || ttlNumber < 1 || ttlNumber > 720) throw new Error('Cache lifetime must be between 1 and 720 hours.');
+      if (!Number.isFinite(capNumber) || capNumber < 0) throw new Error(t('Budget cap must be $0 or a positive amount.'));
+      if (!Number.isFinite(ttlNumber) || ttlNumber < 1 || ttlNumber > 720) throw new Error(t('Cache lifetime must be between 1 and 720 hours.'));
       return api.updateAgencyWorkspace({
         name,
         agencyName,
@@ -99,9 +101,9 @@ export function AgencySettingsPage() {
       setWorkspaceError(null);
       queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
-      toast('Workspace settings saved.', 'success');
+      toast(t('Workspace settings saved.'), 'success');
     },
-    onError: (error) => setWorkspaceError(errorText(error, 'Could not save workspace settings.')),
+    onError: (error) => setWorkspaceError(errorText(error, t('Could not save workspace settings.'))),
   });
 
   /* ----------------------------- credentials ----------------------------- */
@@ -123,9 +125,9 @@ export function AgencySettingsPage() {
       queryClient.invalidateQueries({ queryKey: ['status'] });
       queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
       queryClient.invalidateQueries({ queryKey: ['account'] });
-      toast('DataForSEO credentials saved for this workspace.', 'success');
+      toast(t('DataForSEO credentials saved for this workspace.'), 'success');
     },
-    onError: (error) => setCredError(errorText(error, 'Could not save credentials.')),
+    onError: (error) => setCredError(errorText(error, t('Could not save credentials.'))),
   });
 
   const disconnect = useMutation({
@@ -134,29 +136,29 @@ export function AgencySettingsPage() {
       queryClient.removeQueries({ queryKey: ['account'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
       queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
-      toast('DataForSEO credentials disconnected.', 'success');
+      toast(t('DataForSEO credentials disconnected.'), 'success');
     },
-    onError: (error) => toast(errorText(error, 'Could not disconnect credentials.'), 'error'),
+    onError: (error) => toast(errorText(error, t('Could not disconnect credentials.')), 'error'),
   });
 
   const refreshBalance = useMutation({
     mutationFn: () => api.account(true),
     onSuccess: (data) => {
       queryClient.setQueryData(['account'], { account: data.account });
-      toast('Balance refreshed from DataForSEO.', 'success');
+      toast(t('Balance refreshed from DataForSEO.'), 'success');
     },
-    onError: (error) => toast(errorText(error, 'Could not refresh the balance.'), 'error'),
+    onError: (error) => toast(errorText(error, t('Could not refresh the balance.')), 'error'),
   });
 
   const submitCredentials = (event: React.FormEvent) => {
     event.preventDefault();
     setCredError(null);
     if (method === 'key' && !apiKey.trim()) {
-      setCredError('Paste your Base64 DataForSEO API key.');
+      setCredError(t('Paste your Base64 DataForSEO API key.'));
       return;
     }
     if (method === 'login' && (!login.trim() || !password)) {
-      setCredError('Enter both your API login and password.');
+      setCredError(t('Enter both your API login and password.'));
       return;
     }
     saveCredentials.mutate();
@@ -184,7 +186,7 @@ export function AgencySettingsPage() {
       setCopiedSecret(true);
       window.setTimeout(() => setCopiedSecret(false), 1600);
     } catch {
-      toast('Could not copy the temporary password.', 'error');
+      toast(t('Could not copy the temporary password.'), 'error');
     }
   };
 
@@ -208,10 +210,10 @@ export function AgencySettingsPage() {
       if (data.temporaryPassword) {
         revealSecret({ email: data.user.email, password: data.temporaryPassword, action: 'created' });
       } else {
-        toast(`User ${data.user.email} created.`, 'success');
+        toast(t('User {email} created.', { email: data.user.email }), 'success');
       }
     },
-    onError: (error) => setTeamError(errorText(error, 'Could not create the user.')),
+    onError: (error) => setTeamError(errorText(error, t('Could not create the user.'))),
   });
 
   const resetPassword = useMutation({
@@ -221,9 +223,9 @@ export function AgencySettingsPage() {
       if (data.temporaryPassword) {
         revealSecret({ email: data.user.email, password: data.temporaryPassword, action: 'reset' });
       }
-      toast(`Password reset for ${data.user.email}.`, 'success');
+      toast(t('Password reset for {email}.', { email: data.user.email }), 'success');
     },
-    onError: (error) => toast(errorText(error, 'Could not reset the password.'), 'error'),
+    onError: (error) => toast(errorText(error, t('Could not reset the password.')), 'error'),
   });
 
   const updateMember = useMutation({
@@ -231,9 +233,9 @@ export function AgencySettingsPage() {
       api.updateAgencyMember(id, patch),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['agency-members'] });
-      toast(`Updated ${data.user.email}.`, 'success');
+      toast(t('Updated {email}.', { email: data.user.email }), 'success');
     },
-    onError: (error) => toast(errorText(error, 'Could not update the user.'), 'error'),
+    onError: (error) => toast(errorText(error, t('Could not update the user.')), 'error'),
   });
 
   const deleteMember = useMutation({
@@ -241,20 +243,20 @@ export function AgencySettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['agency-members'] });
       queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
-      toast('User deleted.', 'success');
+      toast(t('User deleted.'), 'success');
     },
-    onError: (error) => toast(errorText(error, 'Could not delete the user.'), 'error'),
+    onError: (error) => toast(errorText(error, t('Could not delete the user.')), 'error'),
   });
 
   const submitNewMember = (event: React.FormEvent) => {
     event.preventDefault();
     setTeamError(null);
     if (!newEmail.trim() || !newName.trim()) {
-      setTeamError('Enter an email and name.');
+      setTeamError(t('Enter an email and name.'));
       return;
     }
     if (newPassword.trim() && newPassword.trim().length < 12) {
-      setTeamError('Temporary password must be at least 12 characters, or leave it blank to generate one.');
+      setTeamError(t('Temporary password must be at least 12 characters, or leave it blank to generate one.'));
       return;
     }
     createMember.mutate();
@@ -273,24 +275,24 @@ export function AgencySettingsPage() {
       setNewOwnPassword('');
       setConfirmOwnPassword('');
       setAccountError(null);
-      toast('Password changed.', 'success');
+      toast(t('Password changed.'), 'success');
     },
-    onError: (error) => setAccountError(errorText(error, 'Could not change the password.')),
+    onError: (error) => setAccountError(errorText(error, t('Could not change the password.'))),
   });
 
   const submitOwnPassword = (event: React.FormEvent) => {
     event.preventDefault();
     setAccountError(null);
     if (!currentPassword) {
-      setAccountError('Enter your current password.');
+      setAccountError(t('Enter your current password.'));
       return;
     }
     if (newOwnPassword.length < 12) {
-      setAccountError('New password must be at least 12 characters.');
+      setAccountError(t('New password must be at least 12 characters.'));
       return;
     }
     if (newOwnPassword !== confirmOwnPassword) {
-      setAccountError('New passwords do not match.');
+      setAccountError(t('New passwords do not match.'));
       return;
     }
     changeOwnPassword.mutate();
@@ -317,7 +319,7 @@ export function AgencySettingsPage() {
   if (isAdmin && workspaceQuery.isError) {
     return (
       <div className="mx-auto max-w-[900px] px-4 py-8 sm:px-6 lg:px-8">
-        <ErrorPanel error={workspaceQuery.error} onRetry={() => workspaceQuery.refetch()} title="Could not load workspace settings" />
+        <ErrorPanel error={workspaceQuery.error} onRetry={() => workspaceQuery.refetch()} title={t('Could not load workspace settings')} />
       </div>
     );
   }
@@ -326,14 +328,14 @@ export function AgencySettingsPage() {
     <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="eyebrow">Agency settings</div>
+          <div className="eyebrow">{t('Agency settings')}</div>
           <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[44px]">
-            {isAdmin ? 'Workspace, team & usage' : 'Settings & account'}
+            {isAdmin ? t('Workspace, team & usage') : t('Settings & account')}
           </h1>
           <p className="mt-3 max-w-[680px] text-[14px] leading-relaxed text-muted">
             {isAdmin
-              ? 'Manage your workspace, DataForSEO credentials, teammates, spending guardrails, and appearance.'
-              : `Signed in to ${me?.workspace.name || 'your workspace'} as an editor. Manage your appearance and account password here; an admin manages credentials and team access.`}
+              ? t('Manage your workspace, DataForSEO credentials, teammates, spending guardrails, and appearance.')
+              : t('Signed in to {workspace} as an editor. Manage your appearance and account password here; an admin manages credentials and team access.', { workspace: me?.workspace.name || t('your workspace') })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -341,7 +343,7 @@ export function AgencySettingsPage() {
             <Building2 size={13} /> {me?.workspace.name} · {role}
           </span>
           <button type="button" onClick={() => void logout()} className="btn btn-ghost btn-sm">
-            <LogOut size={14} /> Sign out
+            <LogOut size={14} /> {t('Sign out')}
           </button>
         </div>
       </div>
@@ -352,11 +354,11 @@ export function AgencySettingsPage() {
         {isAdmin && workspace ? (
           <>
             <Panel
-              title="Workspace & branding"
-              subtitle="These details identify your workspace and client-facing reports, and set the default DataForSEO spending and cache guardrails."
+              title={t('Workspace & branding')}
+              subtitle={t('These details identify your workspace and client-facing reports, and set the default DataForSEO spending and cache guardrails.')}
               action={
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted">
-                  <Building2 size={13} /> {workspaceQuery.data?.memberCount ?? members.length} member{(workspaceQuery.data?.memberCount ?? members.length) === 1 ? '' : 's'}
+                  <Building2 size={13} /> {workspaceQuery.data?.memberCount ?? members.length} {(workspaceQuery.data?.memberCount ?? members.length) === 1 ? t('member') : t('members')}
                 </span>
               }
             >
@@ -368,22 +370,22 @@ export function AgencySettingsPage() {
                 className="grid gap-4 sm:grid-cols-2"
               >
                 <div>
-                  <label className="label" htmlFor="agency-workspace-name">Workspace name</label>
+                  <label className="label" htmlFor="agency-workspace-name">{t('Workspace name')}</label>
                   <input id="agency-workspace-name" className="input" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} />
                 </div>
                 <div>
-                  <label className="label" htmlFor="agency-brand-name">Agency / brand name <span className="font-normal text-muted-2">(optional, for reports)</span></label>
+                  <label className="label" htmlFor="agency-brand-name">{t('Agency / brand name')} <span className="font-normal text-muted-2">({t('optional, for reports')})</span></label>
                   <input id="agency-brand-name" className="input" value={agencyName} onChange={(event) => setAgencyName(event.target.value)} maxLength={120} placeholder="Example SEO Studio" />
                 </div>
                 <div>
-                  <label className="label" htmlFor="agency-budget-cap">Monthly budget cap (USD)</label>
-                  <input id="agency-budget-cap" className="input" value={cap} onChange={(event) => setCap(event.target.value)} placeholder="0 = no cap" inputMode="decimal" />
-                  <p className="mt-1.5 text-[11px] text-muted-2">Blocks new live requests once tracked workspace spend reaches this cap.</p>
+                  <label className="label" htmlFor="agency-budget-cap">{t('Monthly budget cap (USD)')}</label>
+                  <input id="agency-budget-cap" className="input" value={cap} onChange={(event) => setCap(event.target.value)} placeholder={t('0 = no cap')} inputMode="decimal" />
+                  <p className="mt-1.5 text-[11px] text-muted-2">{t('Blocks new live requests once tracked workspace spend reaches this cap.')}</p>
                 </div>
                 <div>
-                  <label className="label" htmlFor="agency-cache-ttl">Cache lifetime (hours)</label>
+                  <label className="label" htmlFor="agency-cache-ttl">{t('Cache lifetime (hours)')}</label>
                   <input id="agency-cache-ttl" className="input" value={ttl} onChange={(event) => setTtl(event.target.value)} inputMode="numeric" />
-                  <p className="mt-1.5 text-[11px] text-muted-2">Between 1 and 720 hours. Cached responses are always free.</p>
+                  <p className="mt-1.5 text-[11px] text-muted-2">{t('Between 1 and 720 hours. Cached responses are always free.')}</p>
                 </div>
                 {workspaceError ? (
                   <div className="flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-[12px] text-danger-text sm:col-span-2">
@@ -392,19 +394,19 @@ export function AgencySettingsPage() {
                 ) : null}
                 <div className="sm:col-span-2">
                   <button type="submit" disabled={saveWorkspace.isPending} className="btn btn-dark btn-sm">
-                    <Save size={14} /> {saveWorkspace.isPending ? 'Saving…' : 'Save workspace settings'}
+                    <Save size={14} /> {saveWorkspace.isPending ? t('Saving…') : t('Save workspace settings')}
                   </button>
                 </div>
               </form>
             </Panel>
 
             <Panel
-              title="DataForSEO connection"
-              subtitle="Credentials are encrypted on the server with AES-256-GCM and are never returned to any browser. Only admins can view or change them."
+              title={t('DataForSEO connection')}
+              subtitle={t('Credentials are encrypted on the server with AES-256-GCM and are never returned to any browser. Only admins can view or change them.')}
               action={
                 <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${connected ? 'border-good/25 bg-good/10 text-good' : 'border-amber/35 bg-amber/10 text-warn-text'}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-good' : 'bg-amber'}`} />
-                  {connected ? 'Connected' : 'Not connected'}
+                  {connected ? t('Connected') : t('Not connected')}
                 </span>
               }
             >
@@ -419,7 +421,7 @@ export function AgencySettingsPage() {
                           </span>
                           <div className="min-w-0">
                             <div className="truncate text-[13.5px] font-semibold text-ink">{loginMasked || 'Connected'}</div>
-                            <div className="mt-0.5 text-[11.5px] text-muted">Workspace credentials · encrypted at rest</div>
+                            <div className="mt-0.5 text-[11.5px] text-muted">{t('Workspace credentials · encrypted at rest')}</div>
                           </div>
                         </div>
                         <button
@@ -427,7 +429,7 @@ export function AgencySettingsPage() {
                           onClick={() => refreshBalance.mutate()}
                           disabled={refreshBalance.isPending}
                           className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition hover:text-ink disabled:opacity-40"
-                          title="Refresh balance from DataForSEO"
+                          title={t('Refresh balance from DataForSEO')}
                           aria-label="Refresh balance"
                         >
                           <RefreshCw size={13} className={refreshBalance.isPending ? 'animate-spin' : ''} />
@@ -435,13 +437,13 @@ export function AgencySettingsPage() {
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2.5">
                         <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-                          <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted"><Wallet size={12} /> Account balance</div>
+                          <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-muted"><Wallet size={12} /> {t('Account balance')}</div>
                           <div className="mt-1.5 font-display text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">
                             {accountQuery.isLoading ? '•••' : account ? formatCurrency(account.balance, { cents: true }) : '—'}
                           </div>
                         </div>
                         <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-                          <div className="text-[10.5px] font-medium text-muted">Account spend today</div>
+                          <div className="text-[10.5px] font-medium text-muted">{t('Account spend today')}</div>
                           <div className="mt-1.5 text-[20px] font-semibold leading-none tracking-[-0.02em] text-ink tnum">
                             {account?.dailyUsed != null ? formatCurrency(account.dailyUsed, { cents: true }) : '—'}
                           </div>
@@ -458,7 +460,7 @@ export function AgencySettingsPage() {
                         disabled={disconnect.isPending}
                         className="btn btn-ghost btn-sm mt-4 text-bad hover:border-bad/30 hover:bg-danger-hover"
                       >
-                        <Unplug size={14} /> {disconnect.isPending ? 'Disconnecting…' : 'Disconnect workspace key'}
+                        <Unplug size={14} /> {disconnect.isPending ? t('Disconnecting…') : t('Disconnect workspace key')}
                       </button>
                     </div>
                   ) : (
@@ -466,9 +468,9 @@ export function AgencySettingsPage() {
                       <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber/20 text-warn-text">
                         <KeyRound size={18} strokeWidth={1.9} />
                       </span>
-                      <h3 className="mt-3.5 font-display text-[19px] font-semibold text-ink">No DataForSEO key connected</h3>
+                      <h3 className="mt-3.5 font-display text-[19px] font-semibold text-ink">{t('No DataForSEO key connected')}</h3>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-warn-text">
-                        Add a workspace API key so editors can fetch keyword overviews, ideas, SERPs, and positions. Get credentials at app.dataforseo.com/api-access.
+                        {t('Add a workspace API key so editors can fetch keyword overviews, ideas, SERPs, and positions. Get credentials at app.dataforseo.com/api-access.')}
                       </p>
                     </div>
                   )}
@@ -476,8 +478,8 @@ export function AgencySettingsPage() {
 
                 <form onSubmit={submitCredentials} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[13.5px] font-semibold text-ink">{connected ? 'Replace workspace credentials' : 'Connect workspace account'}</h3>
-                    <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="tablist" aria-label="Credential method">
+                    <h3 className="text-[13.5px] font-semibold text-ink">{connected ? t('Replace workspace credentials') : t('Connect workspace account')}</h3>
+                    <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="tablist" aria-label={t('Credential method')}>
                       {(['key', 'login'] as const).map((option) => (
                         <button
                           key={option}
@@ -490,17 +492,17 @@ export function AgencySettingsPage() {
                           }}
                           className={`focus-ring rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition ${method === option ? 'bg-contrast text-contrast-text' : 'text-muted hover:text-ink'}`}
                         >
-                          {option === 'key' ? 'API key' : 'Login + password'}
+                          {option === 'key' ? t('API key') : t('Login + password')}
                         </button>
                       ))}
                     </div>
                   </div>
                   {method === 'key' ? (
                     <div className="mt-4">
-                      <label className="label" htmlFor="agency-dfs-key">DataForSEO API key (Base64)</label>
+                      <label className="label" htmlFor="agency-dfs-key">{t('DataForSEO API key (Base64)')}</label>
                       <div className="relative">
                         <input id="agency-dfs-key" type={showSecret ? 'text' : 'password'} value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Paste Base64 or login:password" autoComplete="off" spellCheck={false} className="input pr-10 font-mono text-[12px]" />
-                        <button type="button" onClick={() => setShowSecret((value) => !value)} className="focus-ring absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink" aria-label={showSecret ? 'Hide key' : 'Show key'}>
+                        <button type="button" onClick={() => setShowSecret((value) => !value)} className="focus-ring absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink" aria-label={showSecret ? t('Hide key') : t('Show key')}>
                           {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
                       </div>
@@ -508,11 +510,11 @@ export function AgencySettingsPage() {
                   ) : (
                     <div className="mt-4 space-y-3">
                       <div>
-                        <label className="label" htmlFor="agency-dfs-login">API login</label>
+                        <label className="label" htmlFor="agency-dfs-login">{t('API login')}</label>
                         <input id="agency-dfs-login" className="input" value={login} onChange={(event) => setLogin(event.target.value)} placeholder="you@example.com" autoComplete="off" spellCheck={false} />
                       </div>
                       <div>
-                        <label className="label" htmlFor="agency-dfs-password">API password</label>
+                        <label className="label" htmlFor="agency-dfs-password">{t('API password')}</label>
                         <input id="agency-dfs-password" type={showSecret ? 'text' : 'password'} className="input" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your DataForSEO API password" autoComplete="off" />
                       </div>
                     </div>
@@ -524,23 +526,23 @@ export function AgencySettingsPage() {
                   ) : null}
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <button type="submit" disabled={saveCredentials.isPending} className="btn btn-dark btn-sm">
-                      <ShieldCheck size={14} /> {saveCredentials.isPending ? 'Testing connection…' : 'Test & save key'}
+                      <ShieldCheck size={14} /> {saveCredentials.isPending ? t('Testing connection…') : t('Test & save key')}
                     </button>
                     <a href="https://app.dataforseo.com/api-access" target="_blank" rel="noopener noreferrer" className="focus-ring rounded text-[12px] font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink">
-                      Open API access ↗
+                      {t('Open API access ↗')}
                     </a>
                   </div>
-                  <p className="mt-3 text-[11px] leading-relaxed text-muted-2">Queryfern tests the credential before saving it. The key is encrypted on the server and never returned to the browser.</p>
+                  <p className="mt-3 text-[11px] leading-relaxed text-muted-2">{t('Queryfern tests the credential before saving it. The key is encrypted on the server and never returned to the browser.')}</p>
                 </form>
               </div>
             </Panel>
 
             <Panel
-              title="Team"
-              subtitle="Admins create editor and admin accounts with temporary passwords. Users must choose their own password on first sign-in."
+              title={t('Team')}
+              subtitle={t('Admins create editor and admin accounts with temporary passwords. Users must choose their own password on first sign-in.')}
               action={
                 <button type="button" onClick={() => setAddOpen((value) => !value)} className="btn btn-primary btn-sm">
-                  <UserPlus size={14} /> {addOpen ? 'Close form' : 'Add user'}
+                  <UserPlus size={14} /> {addOpen ? t('Close form') : t('Add user')}
                 </button>
               }
             >
@@ -549,45 +551,45 @@ export function AgencySettingsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-[12.5px] font-semibold text-ink">
-                        {revealed.action === 'created' ? 'Temporary password created' : 'Temporary password reset'} for {revealed.email}
+                        {revealed.action === 'created' ? t('Temporary password created') : t('Temporary password reset')} {t('for')} {revealed.email}
                       </div>
                       <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                        Share this password with the user through a secure channel. It is shown once and must be changed at first sign-in.
+                        {t('Share this password with the user through a secure channel. It is shown once and must be changed at first sign-in.')}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <code className="rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-[14px] font-semibold text-ink">{revealed.password}</code>
                         <button type="button" onClick={() => void copySecret()} className="btn btn-ghost btn-xs">
-                          {copiedSecret ? <Check size={13} /> : <Copy size={13} />} {copiedSecret ? 'Copied' : 'Copy password'}
+                          {copiedSecret ? <Check size={13} /> : <Copy size={13} />} {copiedSecret ? t('Copied') : t('Copy password')}
                         </button>
                       </div>
                     </div>
-                    <button type="button" onClick={() => setRevealed(null)} className="btn btn-ghost btn-xs">Dismiss</button>
+                    <button type="button" onClick={() => setRevealed(null)} className="btn btn-ghost btn-xs">{t('Dismiss')}</button>
                   </div>
                 </div>
               ) : null}
 
               {addOpen ? (
                 <form onSubmit={submitNewMember} className="mb-5 rounded-2xl border border-line bg-surface-2/55 p-4">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-ink"><UserPlus size={15} /> Add a user</div>
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-ink"><UserPlus size={15} /> {t('Add a user')}</div>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="label" htmlFor="new-member-email">Email</label>
+                      <label className="label" htmlFor="new-member-email">{t('Email')}</label>
                       <input id="new-member-email" type="email" className="input" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="editor@agency.com" autoComplete="off" />
                     </div>
                     <div>
-                      <label className="label" htmlFor="new-member-name">Name</label>
+                      <label className="label" htmlFor="new-member-name">{t('Name')}</label>
                       <input id="new-member-name" className="input" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Editor Name" maxLength={80} autoComplete="off" />
                     </div>
                     <div>
-                      <label className="label" htmlFor="new-member-role">Role</label>
+                      <label className="label" htmlFor="new-member-role">{t('Role')}</label>
                       <select id="new-member-role" className="input" value={newRole} onChange={(event) => setNewRole(event.target.value as AgencyRole)}>
-                        <option value="editor">Editor — research, lists, reports</option>
-                        <option value="admin">Admin — also manages workspace & team</option>
+                        <option value="editor">{t('Editor — research, lists, reports')}</option>
+                        <option value="admin">{t('Admin — also manages workspace & team')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="label" htmlFor="new-member-password">Temporary password <span className="font-normal text-muted-2">(leave blank to generate)</span></label>
-                      <input id="new-member-password" type="text" className="input font-mono text-[12px]" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Generated automatically" autoComplete="off" spellCheck={false} />
+                      <label className="label" htmlFor="new-member-password">{t('Temporary password')} <span className="font-normal text-muted-2">({t('leave blank to generate')})</span></label>
+                      <input id="new-member-password" type="text" className="input font-mono text-[12px]" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder={t('Generated automatically')} autoComplete="off" spellCheck={false} />
                     </div>
                   </div>
                   {teamError ? (
@@ -597,9 +599,9 @@ export function AgencySettingsPage() {
                   ) : null}
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <button type="submit" disabled={createMember.isPending} className="btn btn-primary btn-sm">
-                      <UserPlus size={14} /> {createMember.isPending ? 'Creating…' : 'Create user'}
+                      <UserPlus size={14} /> {createMember.isPending ? t('Creating…') : t('Create user')}
                     </button>
-                    <button type="button" onClick={() => { setAddOpen(false); setTeamError(null); }} className="btn btn-ghost btn-sm">Cancel</button>
+                    <button type="button" onClick={() => { setAddOpen(false); setTeamError(null); }} className="btn btn-ghost btn-sm">{t('Cancel')}</button>
                   </div>
                 </form>
               ) : null}
@@ -609,7 +611,7 @@ export function AgencySettingsPage() {
                   {[0, 1].map((index) => <div key={index} className="skeleton h-16 w-full rounded-2xl" />)}
                 </div>
               ) : membersQuery.isError ? (
-                <ErrorPanel error={membersQuery.error} onRetry={() => membersQuery.refetch()} title="Could not load team members" />
+                <ErrorPanel error={membersQuery.error} onRetry={() => membersQuery.refetch()} title={t('Could not load team members')} />
               ) : (
                 <div className="divide-y divide-line/80 overflow-hidden rounded-2xl border border-line">
                   {members.map((member) => {
@@ -623,13 +625,13 @@ export function AgencySettingsPage() {
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="truncate text-[13.5px] font-semibold text-ink">{member.name}</span>
-                              {isSelf ? <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted">You</span> : null}
+                              {isSelf ? <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted">{t('You')}</span> : null}
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${member.role === 'admin' ? 'bg-lime/25 text-ink-2' : 'bg-surface-2 text-muted'}`}>{member.role}</span>
-                              {member.disabled ? <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-semibold text-danger-text">Disabled</span> : null}
-                              {member.mustChangePassword ? <span className="rounded-full bg-amber/15 px-2 py-0.5 text-[10px] font-semibold text-warn-text">Temporary password pending</span> : null}
+                              {member.disabled ? <span className="rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-semibold text-danger-text">{t('Disabled')}</span> : null}
+                              {member.mustChangePassword ? <span className="rounded-full bg-amber/15 px-2 py-0.5 text-[10px] font-semibold text-warn-text">{t('Temporary password pending')}</span> : null}
                             </div>
                             <div className="mt-0.5 truncate text-[11.5px] text-muted">
-                              {member.email} · {member.lastLoginAt ? `Last sign-in ${formatRelative(member.lastLoginAt)}` : 'Never signed in'}
+                              {member.email} · {member.lastLoginAt ? t('Last sign-in {time}', { time: formatRelative(member.lastLoginAt) }) : t('Never signed in')}
                             </div>
                           </div>
                         </div>
@@ -641,42 +643,42 @@ export function AgencySettingsPage() {
                             onChange={(event) => updateMember.mutate({ id: member.id, patch: { role: event.target.value as AgencyRole } })}
                             className="h-8 rounded-full border border-line bg-surface px-2 text-[11.5px] font-medium text-ink outline-none focus:border-ink disabled:opacity-40"
                           >
-                            <option value="editor">Editor</option>
-                            <option value="admin">Admin</option>
+                            <option value="editor">{t('Editor')}</option>
+                            <option value="admin">{t('Admin')}</option>
                           </select>
                           <button
                             type="button"
                             onClick={() => {
-                              if (window.confirm(`Generate a new temporary password for ${member.email}?\n\nTheir active sessions will be signed out and they will choose a new password at next sign-in.`)) {
+                              if (window.confirm(t('Generate a new temporary password for {email}?\n\nTheir active sessions will be signed out and they will choose a new password at next sign-in.', { email: member.email }))) {
                                 resetPassword.mutate(member);
                               }
                             }}
                             disabled={resetPassword.isPending || member.disabled}
                             className="btn btn-ghost btn-xs"
-                            title="Reset password (generate temporary password)"
+                            title={t('Reset password (generate temporary password)')}
                           >
-                            <KeyRound size={12} /> Reset password
+                            <KeyRound size={12} /> {t('Reset password')}
                           </button>
                           <button
                             type="button"
                             onClick={() => updateMember.mutate({ id: member.id, patch: { disabled: !member.disabled } })}
                             disabled={updateMember.isPending || isSelf}
                             className="btn btn-ghost btn-xs"
-                            title={member.disabled ? 'Enable user' : 'Disable user'}
+                            title={member.disabled ? t('Enable user') : t('Disable user')}
                           >
-                            {member.disabled ? 'Enable' : 'Disable'}
+                            {member.disabled ? t('Enable') : t('Disable')}
                           </button>
                           <button
                             type="button"
                             onClick={() => {
-                              if (window.confirm(`Delete user ${member.email}?\n\nThis revokes their sessions and cannot be undone.`)) {
+                              if (window.confirm(t('Delete user {email}?\n\nThis revokes their sessions and cannot be undone.', { email: member.email }))) {
                                 deleteMember.mutate(member);
                               }
                             }}
                             disabled={deleteMember.isPending || isSelf}
                             className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad disabled:opacity-35"
-                            title={isSelf ? 'You cannot delete your own account' : `Delete ${member.email}`}
-                            aria-label={`Delete ${member.email}`}
+                            title={isSelf ? t('You cannot delete your own account') : t('Delete {email}', { email: member.email })}
+                            aria-label={t('Delete {email}', { email: member.email })}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -689,36 +691,36 @@ export function AgencySettingsPage() {
             </Panel>
 
             <Panel
-              title="Usage & spending controls"
-              subtitle="Every live DataForSEO request made by this workspace is logged with the actual cost DataForSEO reports."
+              title={t('Usage & spending controls')}
+              subtitle={t('Every live DataForSEO request made by this workspace is logged with the actual cost DataForSEO reports.')}
             >
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-                  <div className="text-[11.5px] font-medium text-muted">Tracked spend today</div>
+                  <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend today')}</div>
                   <div className="mt-2 font-display text-[27px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status?.usage.today ?? 0)}</div>
-                  <div className="mt-2 text-[11px] text-muted-2">Resets at 00:00 UTC</div>
+                  <div className="mt-2 text-[11px] text-muted-2">{t('Resets at 00:00 UTC')}</div>
                 </div>
                 <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-                  <div className="text-[11.5px] font-medium text-muted">Tracked spend this month</div>
+                  <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend this month')}</div>
                   <div className="mt-2 font-display text-[27px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status?.usage.month ?? 0)}</div>
                   <div className="mt-2 text-[11px] text-muted-2">{status?.usage.monthCalls ?? 0} live request{(status?.usage.monthCalls ?? 0) === 1 ? '' : 's'}</div>
                 </div>
                 <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-                  <div className="text-[11.5px] font-medium text-muted">Tracked spend all time</div>
+                  <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend all time')}</div>
                   <div className="mt-2 font-display text-[27px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status?.usage.total ?? 0)}</div>
                   <div className="mt-2 text-[11px] text-muted-2">{status?.usage.calls ?? 0} recorded request{(status?.usage.calls ?? 0) === 1 ? '' : 's'}</div>
                 </div>
                 <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-                  <div className="text-[11.5px] font-medium text-muted">Local cache</div>
+                  <div className="text-[11.5px] font-medium text-muted">{t('Local cache')}</div>
                   <div className="mt-2 font-display text-[27px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{status?.cache.entries ?? 0}</div>
-                  <div className="mt-2 text-[11px] text-muted-2">{status?.cache ? (status.cache.bytes / 1048576).toFixed(1) : '0.0'} MB · shared across the workspace</div>
+                  <div className="mt-2 text-[11px] text-muted-2">{status?.cache ? (status.cache.bytes / 1048576).toFixed(1) : '0.0'} MB · {t('shared across the workspace')}</div>
                 </div>
               </div>
               {status?.usage.recent.length ? (
                 <div className="mt-4 overflow-hidden rounded-2xl border border-line">
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-line bg-surface-2/70 px-4 py-2.5 text-[11px] font-semibold text-muted">
-                    <span>Recent live requests</span>
-                    <span>Cost</span>
+                    <span>{t('Recent live requests')}</span>
+                    <span>{t('Cost')}</span>
                   </div>
                   <div className="divide-y divide-line/80">
                     {status.usage.recent.slice(0, 8).map((entry, index) => (
@@ -733,35 +735,35 @@ export function AgencySettingsPage() {
                   </div>
                 </div>
               ) : (
-                <p className="mt-4 rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[11.5px] text-muted">No live requests recorded yet. Cached responses cost $0.</p>
+                <p className="mt-4 rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[11.5px] text-muted">{t('No live requests recorded yet. Cached responses cost $0.')}</p>
               )}
             </Panel>
           </>
         ) : !isAdmin ? (
-          <Panel title="Workspace" subtitle="Your workspace is managed by an admin.">
+          <Panel title={t('Workspace')} subtitle={t('Your workspace is managed by an admin.')}>
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface-2/60 px-4 py-3.5">
               <span className="grid h-10 w-10 place-items-center rounded-2xl bg-contrast text-lime"><Building2 size={18} /></span>
               <div>
                 <div className="text-[13.5px] font-semibold text-ink">{me?.workspace.name}</div>
-                <div className="mt-0.5 text-[11.5px] text-muted">{me?.workspace.agencyName || 'Agency workspace'} · signed in as {me?.user.email}</div>
+                <div className="mt-0.5 text-[11.5px] text-muted">{me?.workspace.agencyName || t('Agency workspace')} · {t('signed in as')} {me?.user.email}</div>
               </div>
             </div>
           </Panel>
         ) : null}
 
-        <Panel title="Your account" subtitle="Change the password for your own account. Other sessions stay signed in unless you sign out everywhere.">
+        <Panel title={t('Your account')} subtitle={t('Change the password for your own account. Other sessions stay signed in unless you sign out everywhere.')}>
           <form onSubmit={submitOwnPassword} className="grid max-w-[560px] gap-4">
             <div>
-              <label className="label" htmlFor="own-current-password">Current password</label>
+              <label className="label" htmlFor="own-current-password">{t('Current password')}</label>
               <input id="own-current-password" type="password" className="input" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label" htmlFor="own-new-password">New password</label>
+                <label className="label" htmlFor="own-new-password">{t('New password')}</label>
                 <input id="own-new-password" type="password" className="input" value={newOwnPassword} onChange={(event) => setNewOwnPassword(event.target.value)} autoComplete="new-password" />
               </div>
               <div>
-                <label className="label" htmlFor="own-confirm-password">Confirm new password</label>
+                <label className="label" htmlFor="own-confirm-password">{t('Confirm new password')}</label>
                 <input id="own-confirm-password" type="password" className="input" value={confirmOwnPassword} onChange={(event) => setConfirmOwnPassword(event.target.value)} autoComplete="new-password" />
               </div>
             </div>
@@ -772,11 +774,11 @@ export function AgencySettingsPage() {
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <button type="submit" disabled={changeOwnPassword.isPending} className="btn btn-dark btn-sm">
-                <Save size={14} /> {changeOwnPassword.isPending ? 'Saving…' : 'Change password'}
+                <Save size={14} /> {changeOwnPassword.isPending ? t('Saving…') : t('Change password')}
               </button>
-              <button type="button" onClick={() => void logout()} className="btn btn-ghost btn-sm"><LogOut size={14} /> Sign out</button>
+              <button type="button" onClick={() => void logout()} className="btn btn-ghost btn-sm"><LogOut size={14} /> {t('Sign out')}</button>
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-2">Password must be at least 12 characters. Changing it signs out your other sessions.</p>
+            <p className="text-[11px] leading-relaxed text-muted-2">{t('Password must be at least 12 characters. Changing it signs out your other sessions.')}</p>
           </form>
         </Panel>
       </div>

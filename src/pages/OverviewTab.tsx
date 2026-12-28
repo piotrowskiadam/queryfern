@@ -43,6 +43,7 @@ import { SerpFeatureChips } from '../components/SerpFeatureChips';
 import { CostChip, Hint, Panel } from '../components/Panel';
 import { KeywordTable } from '../components/KeywordTable';
 import { ErrorPanel } from '../components/StateBlocks';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface OverviewTabProps {
   overview: OverviewResponse;
@@ -98,6 +99,7 @@ export function OverviewTab({
   onRetryTrafficPotential,
   onOpenSerpTab,
 }: OverviewTabProps) {
+  const { t } = useI18n();
   const { row, keyword, location, language } = overview;
   const [globalRequested, setGlobalRequested] = useState(false);
   const [unlockElapsed, setUnlockElapsed] = useState(0);
@@ -174,7 +176,7 @@ export function OverviewTab({
   const handleUnlock = () => {
     if (fullSerpResolving) return;
     const ok = window.confirm(
-      'Unlock hidden publisher links?\n\nDataForSEO will resolve every Google redirect in this SERP and return the full top 10 with domain/page rank and backlink metrics. This can take up to about two minutes, costs roughly $0.057, and is cached for up to 12 hours.',
+      t('Unlock hidden publisher links?\n\nDataForSEO will resolve every Google redirect in this SERP and return the full top 10 with domain/page rank and backlink metrics. This can take up to about two minutes, costs roughly $0.057, and is cached for up to 12 hours.'),
     );
     if (ok) onUnlockLinks();
   };
@@ -187,7 +189,7 @@ export function OverviewTab({
           <KdGauge kd={row.kd} size={92} stroke={8} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1 whitespace-nowrap text-[11.5px] font-medium text-muted">
-              Keyword Difficulty
+              {t('Keyword Difficulty')}
               <Hint text="DataForSEO Keyword Difficulty estimates how hard it is to rank in Google's top 10 organic results on a 0–100 scale, based partly on the link profiles of the pages that currently rank." />
             </div>
             <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ color: kd.color, background: kd.soft }}>
@@ -196,20 +198,20 @@ export function OverviewTab({
             </span>
             <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
               {row.kd === null
-                ? 'No difficulty data for this keyword.'
+                ? t('No difficulty data for this keyword.')
                 : row.kd <= 10
-                  ? 'Quick win with a focused page.'
+                  ? t('Quick win with a focused page.')
                   : row.kd <= 30
-                    ? 'Reachable with solid content.'
+                    ? t('Reachable with solid content.')
                     : row.kd <= 50
-                      ? 'Needs content and quality links.'
+                      ? t('Needs content and quality links.')
                       : row.kd <= 70
-                        ? 'Competitive — strong links help.'
-                        : 'Needs authority and strong links.'}
+                        ? t('Competitive — strong links help.')
+                        : t('Needs authority and strong links.')}
             </p>
             {row.avgReferringDomains !== null ? (
               <p className="mt-2 text-[11px] leading-snug text-muted-2">
-                Top 10 ref. domains <span className="font-semibold text-ink-2 tnum">{formatCompact(row.avgReferringDomains)}</span>
+                {t('Top 10 ref. domains')} <span className="font-semibold text-ink-2 tnum">{formatCompact(row.avgReferringDomains)}</span>
               </p>
             ) : null}
           </div>
@@ -218,7 +220,7 @@ export function OverviewTab({
         <div className="card flex min-h-[196px] flex-col p-5">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1 text-[12px] font-medium text-muted">
-              Search volume
+              {t('Search volume')}
               <Hint text={`Average monthly searches over the latest 12 months in ${location.name}, based on Google Ads data.`} />
             </div>
             {monthlyTrend !== null ? (
@@ -235,7 +237,7 @@ export function OverviewTab({
               className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
               title={row.volume !== null ? `${formatNumber(row.volume)} searches per month` : undefined}
             />
-            <span className="mb-1.5 text-[12px] text-muted">/ month</span>
+            <span className="mb-1.5 text-[12px] text-muted">/ {t('month')}</span>
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-muted">
             <span>{location.name}</span>
@@ -250,14 +252,14 @@ export function OverviewTab({
                     <TrendArrow value={yearlyTrend} />
                     {formatPercent(yearlyTrend)}
                   </span>
-                  vs. last year
+                  {t('vs. last year')}
                 </span>
               ) : (
-                <span>Year-over-year change unavailable</span>
+                <span>{t('Year-over-year change unavailable')}</span>
               )}
               {latestPoint ? (
                 <span className="mt-0.5 block text-[11px] text-muted-2">
-                  Latest month: {formatNumber(latestPoint.volume)} · {monthLabelLong(latestPoint.year, latestPoint.month)}
+                  {t('Latest month:')} {formatNumber(latestPoint.volume)} · {monthLabelLong(latestPoint.year, latestPoint.month)}
                 </span>
               ) : null}
             </div>
@@ -267,15 +269,15 @@ export function OverviewTab({
 
         <div className="card flex min-h-[196px] flex-col p-5">
           <div className="flex items-center gap-1 text-[12px] font-medium text-muted">
-            Traffic potential
+            {t('Traffic potential')}
             <Hint text="Estimated monthly organic traffic (ETV) that the #1 ranking page receives from all the keywords it ranks for in the top 10. A DataForSEO-powered estimate of the traffic you could reach by taking the top spot." />
           </div>
           {trafficPotentialError ? (
             <>
               <div className="mt-4 font-display text-[42px] font-semibold leading-none text-muted-2">—</div>
-              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">Traffic potential is unavailable for the top page right now.</p>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{t('Traffic potential is unavailable for the top page right now.')}</p>
               <button type="button" onClick={onRetryTrafficPotential} className="focus-ring mt-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-                <RefreshCw size={12} /> Try again
+                <RefreshCw size={12} /> {t('Try again')}
               </button>
             </>
           ) : tpLoading ? (
@@ -283,7 +285,7 @@ export function OverviewTab({
               <div className="skeleton mt-4 h-10 w-28 rounded-xl" />
               <div className="skeleton mt-3 h-3 w-40" />
               <div className="skeleton mt-2 h-3 w-28" />
-              <p className="mt-auto pt-3 text-[11px] text-muted-2">Checking the #1 page&apos;s keyword footprint…</p>
+              <p className="mt-auto pt-3 text-[11px] text-muted-2">{t('Checking the #1 page’s keyword footprint…')}</p>
             </>
           ) : (
             <>
@@ -294,16 +296,16 @@ export function OverviewTab({
                   className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
                   title={trafficPotential?.etv != null ? `${formatNumber(trafficPotential.etv)} estimated visits per month` : undefined}
                 />
-                <span className="mb-1.5 text-[12px] text-muted">visits / mo</span>
+                <span className="mb-1.5 text-[12px] text-muted">{t('visits / mo')}</span>
               </div>
               <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted">
-                <span className="shrink-0">#1 page</span>
+                <span className="shrink-0">{t('#1 page')}</span>
                 <span className="text-muted-2">·</span>
                 <span className="truncate font-medium text-ink-2" title={topPageDomain || undefined}>
-                  {topPageDomain || 'not available'}
+                  {topPageDomain || t('not available')}
                 </span>
                 {trafficPotential?.targetUrl ? (
-                  <a href={trafficPotential.targetUrl} target="_blank" rel="noopener noreferrer" className="focus-ring shrink-0 rounded text-muted transition hover:text-ink" aria-label="Open top-ranking page">
+                  <a href={trafficPotential.targetUrl} target="_blank" rel="noopener noreferrer" className="focus-ring shrink-0 rounded text-muted transition hover:text-ink" aria-label={t('Open top-ranking page')}>
                     <ExternalLink size={12} />
                   </a>
                 ) : null}
@@ -312,10 +314,10 @@ export function OverviewTab({
                 <span>
                   {trafficPotential?.keywordCount != null ? (
                     <>
-                      from <span className="font-semibold text-ink-2 tnum">{formatNumber(trafficPotential.keywordCount)}</span> top-10 keywords
+                      {t('from')} <span className="font-semibold text-ink-2 tnum">{formatNumber(trafficPotential.keywordCount)}</span> {t('top-10 keywords')}
                     </>
                   ) : (
-                    'No top-10 keyword footprint found'
+                    t('No top-10 keyword footprint found')
                   )}
                 </span>
                 <button type="button" onClick={onOpenSerpTab} className="focus-ring inline-flex shrink-0 items-center gap-1 rounded text-[11.5px] font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
@@ -328,15 +330,15 @@ export function OverviewTab({
 
         <div className="card flex min-h-[196px] flex-col p-5">
           <div className="flex items-center gap-1 text-[12px] font-medium text-muted">
-            Global volume
+            {t('Global volume')}
             <Hint text="Worldwide average monthly searches from DataForSEO's clickstream dataset, with a country-by-country distribution. This is a separate on-demand request (about $0.18) that is cached for 30 days." />
           </div>
           {globalError ? (
             <>
               <div className="mt-4 font-display text-[42px] font-semibold leading-none text-muted-2">—</div>
-              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">Could not load worldwide demand.</p>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-muted">{t('Could not load worldwide demand.')}</p>
               <button type="button" onClick={() => globalLoadQ.refetch()} className="focus-ring mt-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
-                <RefreshCw size={12} /> Try again
+                <RefreshCw size={12} /> {t('Try again')}
               </button>
             </>
           ) : globalLoading ? (
@@ -344,7 +346,7 @@ export function OverviewTab({
               <div className="skeleton mt-4 h-10 w-28 rounded-xl" />
               <div className="skeleton mt-3 h-3 w-36" />
               <div className="skeleton mt-2 h-3 w-24" />
-              <p className="mt-auto pt-3 text-[11px] text-muted-2">Checking local cache…</p>
+              <p className="mt-auto pt-3 text-[11px] text-muted-2">{t('Checking local cache…')}</p>
             </>
           ) : globalData ? (
             <>
@@ -355,13 +357,13 @@ export function OverviewTab({
                   className="font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-ink tnum"
                   title={globalData.searchVolume != null ? `${formatNumber(globalData.searchVolume)} worldwide searches per month` : undefined}
                 />
-                <span className="mb-1.5 text-[12px] text-muted">/ month</span>
+                <span className="mb-1.5 text-[12px] text-muted">/ {t('month')}</span>
               </div>
-              <div className="mt-2 text-[11.5px] leading-relaxed text-muted">Worldwide · clickstream estimate</div>
+              <div className="mt-2 text-[11.5px] leading-relaxed text-muted">{t('Worldwide · clickstream estimate')}</div>
               {globalCountries[0] ? (
                 <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-[11.5px] text-muted">
                   <span className="truncate">
-                    Top market: <span className="font-semibold text-ink-2">{globalCountries[0].name}</span>
+                    {t('Top market:')} <span className="font-semibold text-ink-2">{globalCountries[0].name}</span>
                   </span>
                   <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10.5px] font-medium text-ink-2">
                     {globalCountries[0].percentage.toFixed(1)}%
@@ -373,10 +375,10 @@ export function OverviewTab({
             <>
               <div className="mt-4 font-display text-[42px] font-semibold leading-none tracking-[-0.045em] text-muted-2">—</div>
               <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                Load worldwide volume and the top countries on demand. One DataForSEO Clickstream request.
+                {t('Load worldwide volume and the top countries on demand. One DataForSEO Clickstream request.')}
               </p>
               <button type="button" onClick={loadGlobal} className="btn btn-soft btn-xs mt-auto w-fit">
-                <Globe2 size={13} /> Load worldwide data · ~$0.18
+                <Globe2 size={13} /> {t('Load worldwide data · ~$0.18')}
               </button>
             </>
           )}
@@ -384,20 +386,20 @@ export function OverviewTab({
       </div>
 
       {/* SERP features — shown prominently above the history/profile row */}
-      <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:px-6" aria-label="SERP features">
+      <section className="card flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 sm:px-6" aria-label={t('SERP features')}>
         <div className="flex shrink-0 items-center gap-3">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/45 text-ink">
             <Layers size={17} strokeWidth={1.9} />
           </span>
           <div>
             <div className="flex items-center gap-1 text-[13px] font-semibold leading-tight text-ink">
-              SERP features
+              {t('SERP features')}
               <Hint text="Non-organic elements detected on the results page for this keyword. They can change how much traffic organic results receive." />
             </div>
             <div className="mt-0.5 text-[11px] text-muted">
               {serpFeatures.length
-                ? `${serpFeatures.length} detected on Google · ${location.name}`
-                : `None detected on Google · ${location.name}`}
+                ? t('{count} detected on Google · {location}', { count: serpFeatures.length, location: location.name })
+                : t('None detected on Google · {location}', { location: location.name })}
             </div>
           </div>
         </div>
@@ -411,10 +413,10 @@ export function OverviewTab({
       <div className="grid gap-5 xl:grid-cols-12">
         <Panel
           className="xl:col-span-8"
-          title="Search volume history"
+          title={t('Search volume history')}
           subtitle={
             <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>Monthly Google searches · {location.name}</span>
+              <span>{t('Monthly Google searches ·')} {location.name}</span>
               {overview.cached ? (
                 <>
                   <span className="text-muted-2">·</span>
@@ -432,7 +434,7 @@ export function OverviewTab({
             yearlyTrend !== null ? (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${yearlyTrend >= 0 ? 'bg-good/10 text-good' : 'bg-bad/10 text-bad'}`}>
                 {yearlyTrend >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
-                {formatPercent(yearlyTrend)} YoY
+                {formatPercent(yearlyTrend)} {t('YoY')}
               </span>
             ) : null
           }
@@ -441,23 +443,23 @@ export function OverviewTab({
           <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
             {[
               {
-                label: '12-mo average',
+                label: t('12-mo average'),
                 value: formatCompact(averageVolume),
-                sub: averageVolume !== null ? `${formatNumber(averageVolume)} / mo` : 'No monthly data',
+                sub: averageVolume !== null ? `${formatNumber(averageVolume)} / ${t('mo')}` : t('No monthly data'),
               },
               {
-                label: 'Peak month',
+                label: t('Peak month'),
                 value: peakPoint ? formatCompact(peakPoint.volume) : '—',
                 sub: peakPoint ? monthLabelLong(peakPoint.year, peakPoint.month) : '—',
               },
               {
-                label: 'Latest month',
+                label: t('Latest month'),
                 value: latestPoint ? formatCompact(latestPoint.volume) : '—',
                 sub: latestPoint ? monthLabelLong(latestPoint.year, latestPoint.month) : '—',
               },
               {
-                label: 'Last 12 months',
-                value: last12.length ? `${last12.length} mo` : '—',
+                label: t('Last 12 months'),
+                value: last12.length ? `${last12.length} ${t('mo')}` : '—',
                 sub: last12.length ? `${monthLabelLong(last12[0].year, last12[0].month)} – ${monthLabelLong(last12[last12.length - 1].year, last12[last12.length - 1].month)}` : '—',
               },
             ].map((stat) => (
@@ -472,11 +474,11 @@ export function OverviewTab({
           </div>
         </Panel>
 
-        <Panel className="xl:col-span-4" title="Search profile" subtitle="Intent, paid metrics, and the link profile of the top 10.">
+        <Panel className="xl:col-span-4" title={t('Search profile')} subtitle={t('Intent, paid metrics, and the link profile of the top 10.')}>
           <dl className="divide-y divide-line/80">
             <div className="flex items-start justify-between gap-4 py-3 first:pt-0">
               <dt className="flex items-center gap-1 pt-0.5 text-[12px] font-medium text-muted">
-                Search intent
+                {t('Search intent')}
                 <Hint text="DataForSEO's in-house model classifies queries as informational, commercial, transactional, or navigational based on keyword and SERP signals." />
               </dt>
               <dd className="text-right">
@@ -485,21 +487,21 @@ export function OverviewTab({
             </div>
             <div className="flex items-start justify-between gap-4 py-3">
               <dt className="flex items-center gap-1 pt-1 text-[12px] font-medium text-muted">
-                Cost per click
+                {t('Cost per click')}
                 <Hint text="Average amount advertisers pay for a click on an ad for this keyword, in USD. Top-of-page bid shows the typical low and high range." />
               </dt>
               <dd className="text-right">
                 <div className="text-[17px] font-semibold leading-none tracking-[-0.02em] text-ink tnum">{row.cpc === null ? '—' : formatCurrency(row.cpc, { cents: true })}</div>
                 {row.lowTopBid !== null && row.highTopBid !== null ? (
                   <div className="mt-1.5 text-[11px] text-muted-2">
-                    Top-of-page bid {formatCurrency(row.lowTopBid, { cents: true })}–{formatCurrency(row.highTopBid, { cents: true })}
+                    {t('Top-of-page bid')} {formatCurrency(row.lowTopBid, { cents: true })}–{formatCurrency(row.highTopBid, { cents: true })}
                   </div>
                 ) : null}
               </dd>
             </div>
             <div className="flex items-start justify-between gap-4 py-3">
               <dt className="flex items-center gap-1 pt-0.5 text-[12px] font-medium text-muted">
-                Paid competition
+                {t('Paid competition')}
                 <Hint text="Relative advertiser competition from Google Ads on a 0–1 scale. This measures paid search competition, not organic ranking difficulty." />
               </dt>
               <dd className="text-right">
@@ -517,7 +519,7 @@ export function OverviewTab({
             </div>
             <div className="flex items-start justify-between gap-4 py-3">
               <dt className="flex items-center gap-1 pt-0.5 text-[12px] font-medium text-muted">
-                Core keyword
+                {t('Core keyword')}
                 <Hint text="DataForSEO's synonym-cluster core keyword for this query. It can help you see whether a broader page could target this topic." />
               </dt>
               <dd className="max-w-[58%] text-right">
@@ -560,7 +562,7 @@ export function OverviewTab({
       <div className="grid gap-5 xl:grid-cols-12">
         <Panel
           className="xl:col-span-8"
-          title="Top-ranking pages"
+          title={t('Top-ranking pages')}
           subtitle={
             <span>
               Google · {location.name} · desktop snapshot{fullSerp ? ' · publisher links resolved' : ''}
@@ -593,7 +595,7 @@ export function OverviewTab({
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-lime" aria-hidden="true" />
                     <div>
-                      <div className="text-[12.5px] font-semibold text-white">Resolving publisher links with DataForSEO…</div>
+                      <div className="text-[12.5px] font-semibold text-white">{t('Resolving publisher links with DataForSEO…')}</div>
                       <div className="mt-0.5 text-[11.5px] leading-relaxed text-white/55">
                         This can take up to two minutes. You can switch tabs — hidden links unlock here and in the SERP overview when it finishes.
                       </div>
@@ -608,11 +610,11 @@ export function OverviewTab({
                   <div className="flex min-w-0 items-start gap-2.5 text-[12px] leading-relaxed text-danger-text">
                     <LockKeyhole size={15} className="mt-0.5 shrink-0 text-bad" />
                     <span>
-                      <span className="font-semibold">Could not unlock publisher links.</span> The fast snapshot below still works. Try again, or run the full report from the SERP overview tab.
+                      <span className="font-semibold">{t('Could not unlock publisher links.')}</span> {t('The fast snapshot below still works. Try again, or run the full report from the SERP overview tab.')}
                     </span>
                   </div>
                   <button type="button" onClick={onRetryFullSerp} className="btn btn-ghost btn-xs">
-                    <RefreshCw size={12} /> Try again
+                    <RefreshCw size={12} /> {t('Try again')}
                   </button>
                 </div>
               ) : unresolvedCount > 0 ? (
@@ -735,18 +737,18 @@ export function OverviewTab({
               Google returned no organic results for this query, or the snapshot could not be parsed.
             </p>
           ) : (
-            <p className="text-[12.5px] text-muted">SERP preview unavailable right now.</p>
+            <p className="text-[12.5px] text-muted">{t('SERP preview unavailable right now.')}</p>
           )}
         </Panel>
 
         <Panel
           className="xl:col-span-4"
-          title="Volume by country"
-          subtitle="Share of worldwide clickstream searches"
+          title={t('Volume by country')}
+          subtitle={t('Share of worldwide clickstream searches')}
           action={<Hint text="Country shares come from DataForSEO's Clickstream Global Search Volume endpoint. They describe worldwide demand, not just the selected market." />}
         >
           {globalError ? (
-            <ErrorPanel error={globalError} onRetry={() => globalLoadQ.refetch()} title="Worldwide data unavailable" compact />
+            <ErrorPanel error={globalError} onRetry={() => globalLoadQ.refetch()} title={t('Worldwide data unavailable')} compact />
           ) : globalLoading ? (
             <div className="space-y-4 py-1">
               {[0, 1, 2, 3, 4, 5].map((index) => (
@@ -763,7 +765,7 @@ export function OverviewTab({
             <>
               <div className="mb-4 flex items-end justify-between gap-3 rounded-2xl bg-contrast px-4 py-3.5 text-contrast-text">
                 <div>
-                  <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/45">Worldwide / month</div>
+                  <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/45">{t('Worldwide / month')}</div>
                   <div className="mt-1 font-display text-[28px] font-semibold leading-none tracking-[-0.035em] text-lime tnum">{formatCompact(globalData.searchVolume)}</div>
                 </div>
                 <div className="pb-0.5 text-right text-[10.5px] leading-relaxed text-white/50">
@@ -800,14 +802,14 @@ export function OverviewTab({
               <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime/45 text-ink">
                 <Globe2 size={21} strokeWidth={1.9} />
               </span>
-              <h3 className="mt-3.5 font-display text-[17px] font-semibold text-ink">See where the demand is</h3>
+              <h3 className="mt-3.5 font-display text-[17px] font-semibold text-ink">{t('See where the demand is')}</h3>
               <p className="mt-1.5 max-w-[250px] text-[12px] leading-relaxed text-muted">
                 Load worldwide search volume and the countries that contribute most of it. This is one Clickstream request, cached for 30 days.
               </p>
               <button type="button" onClick={loadGlobal} className="btn btn-dark btn-sm mt-4">
                 <Globe2 size={14} /> Load worldwide data · ~$0.18
               </button>
-              <p className="mt-2 text-[10.5px] text-muted-2">Only charged if this keyword is not already cached.</p>
+              <p className="mt-2 text-[10.5px] text-muted-2">{t('Only charged if this keyword is not already cached.')}</p>
             </div>
           )}
         </Panel>
@@ -815,7 +817,7 @@ export function OverviewTab({
 
       {/* Keyword ideas preview */}
       <Panel
-        title={matching?.params.match === 'phrase' ? 'Top phrase-match ideas' : 'Top matching terms'}
+        title={matching?.params.match === 'phrase' ? t('Top phrase-match ideas') : t('Top matching terms')}
         subtitle={
           matching ? (
             <span>
@@ -832,7 +834,7 @@ export function OverviewTab({
         }
       >
         {matchingError && !matching ? (
-          <ErrorPanel error={matchingError} onRetry={onRetryMatching} title="Keyword ideas unavailable" compact />
+          <ErrorPanel error={matchingError} onRetry={onRetryMatching} title={t('Keyword ideas unavailable')} compact />
         ) : !matching ? (
           <div className="space-y-2.5">
             {[0, 1, 2, 3, 4].map((index) => (

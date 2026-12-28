@@ -1,6 +1,6 @@
 # Queryfern Agency — architecture and delivery plan
 
-Status: in progress — backend foundation and frontend shell are implemented on the `agency` branch; reports, Docker delivery, import, backups, and full E2E remain planned. See §12 for current progress.  
+Status: in progress — backend foundation, frontend shell, client reports, and i18n are implemented on the `agency` branch; Docker delivery, import, backups, and full E2E remain planned. See §12 for current progress.  
 Related editions: **Queryfern Freelancer** (current local-first app) and **Queryfern Agency** (self-hosted team edition)
 
 ## 1. Product split
@@ -529,4 +529,11 @@ Completed in the frontend shell pass:
 - **Frontend E2E smoke (manual Playwright):** first-run setup → owner creates editor → temporary password shown once → editor forced password change → editor restricted settings → admin reset password flow, run against `dist-agency` with a temp `QUERYFERN_DATA_DIR` and test encryption key.
 - **Agent/contributor documentation:** added `AGENTS.md`, `ARCHITECTURE.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/API.md`, `docs/DEVELOPMENT.md`, `docs/FORKING.md`, `docs/README.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, and `npm run docs:check` (also run in CI).
 
-Still to build next: reports backend (snapshot builder, report CRUD, public token API, password/expiry/revoke/views) + public report page + report builder UI, Dockerfile/compose bundle + GHCR release workflow, Freelancer `.data` import CLI/UI, backups, and full E2E. Future i18n (EN/PL/ES/UK) remains planned separately.
+Completed in the reports + i18n pass:
+
+- **Reports backend (`server/agency/reports.ts`):** immutable snapshot builder with explicit whitelist (`buildReportSnapshot`, `toSnapshotKeyword`), scrypt-hashed optional report password, hashed share token + hint (raw URL returned once), title/expiry/revoke/delete, view tracking with hashed viewer keys, audit events. Cache-only publish by default; `refresh: true` uses budget-checked, usage-recorded `getBulkOverview`/`getListPositions`. Public `GET /api/public/reports/:token` + `POST .../unlock` registered before auth with `Cache-Control: no-store` and generic `404 REPORT_UNAVAILABLE`. Routing matches the planned endpoint surface; tests added in `server/__tests__/agency-reports.test.ts`.
+- **Reports frontend:** Publish report button/dialog on keyword lists (sections, market, keyword count, notes, expiry, optional password, live-refresh checkbox with estimate, one-time share link with copy/open), `/reports` management page (status, visibility, preview, edit settings, revoke, admin delete), read-only public `/r/<token>` page with password gate, report document (KPI summary, keyword table, positions, notes, branding), print/Save-as-PDF button and `@media print` CSS. Public page renders outside the Agency auth shell and never exposes workspace nav/credentials/costs.
+- **i18n (`docs/I18N.md`):** English source + Polish/Spanish/Ukrainian dictionaries (marked `machine_translation_unverified`), `I18nProvider`, `LocaleSelect` in Settings → Appearance and on Agency auth/public report pages, locale-aware `Intl` number/currency/date/relative formatting, persisted `queryfern.locale.v1`, pre-paint `<html lang>` handling, placeholder-consistency tests. Core UI and Agency auth/settings/reports are translated; some deep technical explanations may still fall back to English.
+- **Docs:** `docs/I18N.md`, updated `AGENTS.md`, `ARCHITECTURE.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/API.md`, `docs/DEVELOPMENT.md`, `docs/FORKING.md` (docs:check runs in CI).
+
+Still to build next: Dockerfile/compose bundle + GHCR multi-arch release workflow (`agency-v*`), Freelancer `.data` import CLI/UI, backup/restore scripts, public report rate limiting + CSP/security hardening pass, full E2E suite, and native review of PL/ES/UK translations.

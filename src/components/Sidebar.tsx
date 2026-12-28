@@ -6,6 +6,7 @@ import { Favicon } from './Favicon';
 import { useAccount, useLists, useStatus } from '../lib/hooks';
 import { useRecentSearches } from '../lib/recent';
 import { formatCurrency } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function Sidebar({
   open,
@@ -20,6 +21,7 @@ export function Sidebar({
   /** Agency edition: show the client reports navigation entry. */
   showReports?: boolean;
 }) {
+  const { t } = useI18n();
   const location = useLocation();
   const statusQuery = useStatus();
   const status = statusQuery.data;
@@ -40,19 +42,19 @@ export function Sidebar({
         className={`sidebar-noise fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col text-contrast-text transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
-        aria-label="Primary navigation"
+        aria-label={t('Primary navigation')}
       >
         <div className="flex items-center justify-between px-5 pb-5 pt-5">
           <Link to="/" onClick={onClose} className="focus-ring rounded-xl">
             <Logo dark />
           </Link>
-          <button onClick={onClose} className="focus-ring grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close navigation">
+          <button onClick={onClose} className="focus-ring grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden" aria-label={t('Close navigation')}>
             <X size={18} />
           </button>
         </div>
 
         <div className="scroll-thin flex-1 overflow-y-auto px-3.5 pb-4">
-          <nav className="space-y-1" aria-label="Workspace">
+          <nav className="space-y-1" aria-label={t('Workspace')}>
             <Link
               to="/"
               onClick={onClose}
@@ -63,7 +65,7 @@ export function Sidebar({
               <span className={`grid h-7 w-7 place-items-center rounded-lg transition ${isExplore ? 'bg-lime text-on-accent' : 'bg-white/[0.07] text-white/75 group-hover:text-white'}`}>
                 <Search size={15} strokeWidth={2.2} />
               </span>
-              Keyword research
+              {t('Keyword research')}
             </Link>
             {showReports ? (
               <Link
@@ -84,20 +86,20 @@ export function Sidebar({
                 >
                   <FileText size={15} strokeWidth={2.1} />
                 </span>
-                Client reports
+                {t('Client reports')}
               </Link>
             ) : null}
           </nav>
 
           <div className="mt-6 flex items-center justify-between px-3">
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">Keyword lists</span>
+            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">{t('Keyword lists')}</span>
             <div className="flex items-center gap-0.5">
               <Link
                 to="/lists?refresh=all"
                 onClick={onClose}
                 className="focus-ring grid h-6 w-6 place-items-center rounded-md text-white/50 transition hover:bg-white/10 hover:text-lime"
-                aria-label="Refresh all projects"
-                title="Refresh all projects"
+                aria-label={t('Refresh all projects')}
+                title={t('Refresh all projects')}
               >
                 <RefreshCw size={13} strokeWidth={2.2} />
               </Link>
@@ -105,8 +107,8 @@ export function Sidebar({
                 to="/lists?new=1"
                 onClick={onClose}
                 className="focus-ring grid h-6 w-6 place-items-center rounded-md text-white/50 transition hover:bg-white/10 hover:text-lime"
-                aria-label="Create a new keyword list"
-                title="New keyword list"
+                aria-label={t('Create a new keyword list')}
+                title={t('New keyword list')}
               >
                 <Plus size={14} strokeWidth={2.2} />
               </Link>
@@ -122,7 +124,7 @@ export function Sidebar({
                   : 'text-white/70 hover:bg-white/[0.05] hover:text-white'
               }`}
             >
-              All lists <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[10px] leading-none text-white/55">{lists.length}</span>
+              {t('All lists')} <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[10px] leading-none text-white/55">{lists.length}</span>
               <ChevronRight size={13} className="ml-auto text-white/35" />
             </Link>
           ) : null}
@@ -154,7 +156,7 @@ export function Sidebar({
             })}
             {lists.length === 0 ? (
               <p className="px-3 pb-1 pt-1 text-[12px] leading-relaxed text-white/40">
-                Save keywords from any table to organize your research.
+                {t('Save keywords from any table to organize your research.')}
               </p>
             ) : null}
           </div>
@@ -162,7 +164,7 @@ export function Sidebar({
           {recent.length > 0 ? (
             <>
               <div className="mt-6 flex items-center justify-between px-3">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">Recent searches</span>
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-white/40">{t('Recent searches')}</span>
               </div>
               <div className="mt-2 space-y-0.5">
                 {recent.slice(0, 5).map((entry) => {
@@ -200,12 +202,12 @@ export function Sidebar({
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-50" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
                   </span>
-                  <span className="text-[12px] font-semibold text-white">DataForSEO connected</span>
+                  <span className="text-[12px] font-semibold text-white">{t('DataForSEO connected')}</span>
                 </div>
                 {accountEnabled ? (
                   <div className="mt-2.5 flex items-end justify-between gap-2">
                     <div>
-                      <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/40">Account balance</div>
+                      <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/40">{t('Account balance')}</div>
                       <div className="mt-0.5 font-display text-[24px] font-semibold leading-none tracking-[-0.03em] text-white tnum">
                         {accountQuery.data ? formatCurrency(accountQuery.data.account.balance, { cents: true }) : accountQuery.isLoading ? '•••' : '—'}
                       </div>
@@ -215,16 +217,16 @@ export function Sidebar({
                 ) : null}
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5 text-[10.5px] text-white/45">
                   <span className="truncate">{status?.auth.loginMasked}</span>
-                  <span className="shrink-0 font-mono">{status ? formatCurrency(status.usage.today, { cents: true }) : '$0.00'} today</span>
+                  <span className="shrink-0 font-mono">{status ? formatCurrency(status.usage.today, { cents: true }) : '$0.00'} {t('today')}</span>
                 </div>
               </>
             ) : (
               <>
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-amber" />
-                  <span className="text-[12px] font-semibold text-white">API key needed</span>
+                  <span className="text-[12px] font-semibold text-white">{t('API key needed')}</span>
                 </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-white/50">Connect DataForSEO to unlock live keyword, SERP, and volume data.</p>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-white/50">{t('Connect DataForSEO to unlock live keyword, SERP, and volume data.')}</p>
               </>
             )}
             <Link
@@ -233,14 +235,14 @@ export function Sidebar({
               className="focus-ring mt-3 flex h-8 items-center justify-between rounded-lg bg-white/[0.07] px-2.5 text-[11.5px] font-medium text-white/75 transition hover:bg-white/[0.12] hover:text-white"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Settings size={13} strokeWidth={2} /> Settings & usage
+                <Settings size={13} strokeWidth={2} /> {t('Settings & usage')}
               </span>
               <ChevronRight size={13} />
             </Link>
           </div>
           {isKeywordView ? (
             <div className="mt-2.5 flex items-center gap-1.5 px-2 text-[10px] text-white/30">
-              <Sparkles size={11} /> Powered by DataForSEO
+              <Sparkles size={11} /> {t('Powered by DataForSEO')}
             </div>
           ) : null}
         </div>

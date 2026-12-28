@@ -28,6 +28,7 @@ import {
   type KeywordColumnId,
   type KeywordTableLayout,
 } from '../lib/tableLayout';
+import { useI18n } from '../i18n/I18nProvider';
 
 export type KeywordSortKey = 'keyword' | 'volume' | 'kd' | 'cpc' | 'competition' | 'intent' | 'trend';
 
@@ -106,6 +107,7 @@ export function KeywordTable({
   rowNoun = 'keywords',
   compact = false,
 }: KeywordTableProps) {
+  const { t } = useI18n();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -191,7 +193,7 @@ export function KeywordTable({
 
   const widthFor = (id: KeywordColumnId): number => layout.widths[id] ?? DEFAULT_COLUMN_WIDTHS[id];
   const columnLabel = (id: KeywordColumnId): string =>
-    id === 'extra' ? extraColumn?.header || KEYWORD_COLUMN_LABELS.extra : KEYWORD_COLUMN_LABELS[id];
+    id === 'extra' ? extraColumn?.header || t(KEYWORD_COLUMN_LABELS.extra) : t(KEYWORD_COLUMN_LABELS[id]);
 
   const setColumnWidth = (id: KeywordColumnId, width: number) => {
     setLayout((previous) => ({
@@ -250,7 +252,7 @@ export function KeywordTable({
   const tableWidth = selectColWidth + orderedColumns.reduce((sum, id) => sum + widthFor(id), 0);
 
   if (!rows.length) {
-    return <>{emptyState || <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-[13px] text-muted">No keywords to show.</div>}</>;
+    return <>{emptyState || <div className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-[13px] text-muted">{t('No keywords to show.')}</div>}</>;
   }
 
   const toggleSort = (key: KeywordSortKey) => {
@@ -287,7 +289,7 @@ export function KeywordTable({
   const headerCell = (id: KeywordColumnId) => {
     switch (id) {
       case 'keyword':
-        return <SortHeader label="Keyword" sortKey="keyword" />;
+        return <SortHeader label={t('Keyword')} sortKey="keyword" />;
       case 'extra':
         return (
           <span className="inline-flex items-center text-[11.5px] font-semibold text-muted" title={extraColumn?.headerTitle}>
@@ -295,21 +297,21 @@ export function KeywordTable({
           </span>
         );
       case 'intent':
-        return <SortHeader label="Intent" sortKey="intent" />;
+        return <SortHeader label={t('Intent')} sortKey="intent" />;
       case 'volume':
-        return <SortHeader label="Volume" sortKey="volume" align="right" title="Average monthly searches (last 12 months)" />;
+        return <SortHeader label={t('Volume')} sortKey="volume" align="right" title={t('Average monthly searches (last 12 months)')} />;
       case 'kd':
-        return <SortHeader label="KD" sortKey="kd" align="right" title="Keyword Difficulty, 0–100" />;
+        return <SortHeader label={t('KD')} sortKey="kd" align="right" title={t('Keyword Difficulty, 0–100')} />;
       case 'cpc':
-        return <SortHeader label="CPC" sortKey="cpc" align="right" title="Average cost per click, USD" />;
+        return <SortHeader label={t('CPC')} sortKey="cpc" align="right" title={t('Average cost per click, USD')} />;
       case 'competition':
-        return <SortHeader label="Comp." sortKey="competition" align="right" title="Paid search competition (0–1)" />;
+        return <SortHeader label={t('Comp.')} sortKey="competition" align="right" title={t('Paid search competition (0–1)')} />;
       case 'trend':
-        return <SortHeader label="Trend" sortKey="trend" title="12-month volume trend and year-over-year change" />;
+        return <SortHeader label={t('Trend')} sortKey="trend" title={t('12-month volume trend and year-over-year change')} />;
       case 'serpFeatures':
-        return <span className="text-[11.5px] font-semibold text-muted">SERP features</span>;
+        return <span className="text-[11.5px] font-semibold text-muted">{t('SERP features')}</span>;
       case 'actions':
-        return <span className="block text-right text-[11.5px] font-semibold text-muted">Actions</span>;
+        return <span className="block text-right text-[11.5px] font-semibold text-muted">{t('Actions')}</span>;
       default:
         return null;
     }
@@ -346,7 +348,7 @@ export function KeywordTable({
     <div>
       {customizable ? (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-          <span className="text-[10.5px] text-muted-2">Keyword text wraps in full. Drag column edges to resize.</span>
+          <span className="text-[10.5px] text-muted-2">{t('Keyword text wraps in full. Drag column edges to resize.')}</span>
           <div ref={columnsMenuRef} className="relative">
             <button
               type="button"
@@ -360,16 +362,16 @@ export function KeywordTable({
             {columnsOpen ? (
               <div
                 role="dialog"
-                aria-label="Column settings"
+                aria-label={t('Column settings')}
                 className="absolute right-0 top-full z-40 mt-1.5 w-[252px] rounded-2xl border border-line bg-surface p-2.5 shadow-[var(--shadow-pop)]"
               >
                 <div className="flex items-center justify-between px-1.5 pb-2">
-                  <span className="text-[11.5px] font-semibold text-ink">Column order</span>
+                  <span className="text-[11.5px] font-semibold text-ink">{t('Column order')}</span>
                   <button
                     type="button"
                     onClick={resetLayout}
                     className="focus-ring inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-surface-2 hover:text-ink"
-                    title="Reset column order and widths"
+                    title={t('Reset column order and widths')}
                   >
                     <RotateCcw size={11} /> Reset
                   </button>
@@ -381,8 +383,8 @@ export function KeywordTable({
                       <span className="flex items-center gap-0.5">
                         <button
                           type="button"
-                          aria-label={`Move ${columnLabel(id)} column up`}
-                          title="Move up"
+                          aria-label={t('Move {column} column up', { column: columnLabel(id) })}
+                          title={t('Move up')}
                           disabled={index === 0}
                           onClick={() => moveColumn(id, -1)}
                           className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30"
@@ -391,8 +393,8 @@ export function KeywordTable({
                         </button>
                         <button
                           type="button"
-                          aria-label={`Move ${columnLabel(id)} column down`}
-                          title="Move down"
+                          aria-label={t('Move {column} column down', { column: columnLabel(id) })}
+                          title={t('Move down')}
                           disabled={index === orderedColumns.length - 1}
                           onClick={() => moveColumn(id, 1)}
                           className="focus-ring grid h-6 w-6 place-items-center rounded-md text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30"
@@ -427,7 +429,7 @@ export function KeywordTable({
                   <input
                     ref={selectAllRef}
                     type="checkbox"
-                    aria-label="Select all keywords on this page"
+                    aria-label={t('Select all keywords on this page')}
                     checked={allPageSelected}
                     onChange={(event) => onTogglePage?.(pageRows, event.target.checked)}
                     className="h-3.5 w-3.5 cursor-pointer rounded border-line-strong accent-[var(--color-lime)]"
@@ -446,8 +448,8 @@ export function KeywordTable({
                     <span
                       role="separator"
                       aria-orientation="vertical"
-                      aria-label={`Resize ${columnLabel(id)} column`}
-                      title="Drag to resize column"
+                      aria-label={t('Resize {column} column', { column: columnLabel(id) })}
+                      title={t('Drag to resize column')}
                       tabIndex={0}
                       onPointerDown={(event) => startResize(id, event)}
                       onKeyDown={(event) => onResizeKeyDown(id, event)}
@@ -504,12 +506,12 @@ export function KeywordTable({
                             </button>
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] text-muted-2">
                               {isQuestion(row.keyword) ? (
-                                <span className="inline-flex items-center gap-0.5" title="Question keyword">
+                                <span className="inline-flex items-center gap-0.5" title={t('Question keyword')}>
                                   <CircleHelp size={10.5} /> question
                                 </span>
                               ) : null}
                               {showCachedDot && cached ? (
-                                <span className="inline-flex items-center gap-1" title="Served from local cache — no API charge">
+                                <span className="inline-flex items-center gap-1" title={t('Served from local cache — no API charge')}>
                                   <span className="h-1.5 w-1.5 rounded-full bg-good" /> cached
                                 </span>
                               ) : null}
@@ -608,7 +610,7 @@ export function KeywordTable({
                                   type="button"
                                   onClick={() => onAdd(row)}
                                   className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
-                                  title="Add to keyword list"
+                                  title={t('Add to keyword list')}
                                   aria-label={`Add ${row.keyword} to a list`}
                                 >
                                   <Plus size={15} strokeWidth={2.2} />
@@ -619,7 +621,7 @@ export function KeywordTable({
                                   type="button"
                                   onClick={() => onRemove(row)}
                                   className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad"
-                                  title="Remove from list"
+                                  title={t('Remove from list')}
                                   aria-label={`Remove ${row.keyword} from list`}
                                 >
                                   <X size={15} strokeWidth={2.2} />
@@ -629,7 +631,7 @@ export function KeywordTable({
                                 type="button"
                                 onClick={() => onOpen(row)}
                                 className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-lime hover:text-on-accent"
-                                title="Open keyword overview"
+                                title={t('Open keyword overview')}
                                 aria-label={`Explore ${row.keyword}`}
                               >
                                 <ArrowUpRight size={15} strokeWidth={2.2} />
@@ -675,7 +677,7 @@ export function KeywordTable({
               onClick={() => setPage((value) => Math.max(1, value - 1))}
               disabled={safePage <= 1}
               className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-line-strong disabled:opacity-35"
-              aria-label="Previous page"
+              aria-label={t('Previous page')}
             >
               <ChevronLeft size={15} />
             </button>
@@ -687,7 +689,7 @@ export function KeywordTable({
               onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
               disabled={safePage >= pageCount}
               className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-ink transition hover:border-line-strong disabled:opacity-35"
-              aria-label="Next page"
+              aria-label={t('Next page')}
             >
               <ChevronRight size={15} />
             </button>

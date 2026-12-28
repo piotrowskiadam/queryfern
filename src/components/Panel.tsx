@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider';
 
 const TOOLTIP_WIDTH = 264;
 const VIEWPORT_MARGIN = 10;
@@ -129,11 +130,12 @@ export function Panel({ title, subtitle, action, children, className = '', bodyC
 }
 
 export function CostChip({ cached, cost, cachedAtLabel, loading }: { cached?: boolean; cost?: number; cachedAtLabel?: string; loading?: boolean }) {
+  const { t } = useI18n();
   if (loading) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[10px] text-muted">
         <span className="h-1.5 w-1.5 animate-gentle-pulse rounded-full bg-sky" />
-        live API
+        {t('live API')}
       </span>
     );
   }
@@ -141,10 +143,10 @@ export function CostChip({ cached, cost, cachedAtLabel, loading }: { cached?: bo
     return (
       <span
         className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[10px] text-muted"
-        title={cachedAtLabel ? `Served from local cache · ${cachedAtLabel}` : 'Served from local cache'}
+        title={cachedAtLabel ? t('Served from local cache · {time}', { time: cachedAtLabel }) : t('Served from local cache')}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-good" />
-        cached{cachedAtLabel ? ` · ${cachedAtLabel}` : ''}
+        {t('cached')}{cachedAtLabel ? ` · ${cachedAtLabel}` : ''}
       </span>
     );
   }
@@ -152,10 +154,10 @@ export function CostChip({ cached, cost, cachedAtLabel, loading }: { cached?: bo
     return (
       <span
         className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[10px] text-muted"
-        title="Actual DataForSEO cost of this request, in USD"
+        title={t('Actual DataForSEO cost of this request, in USD')}
       >
         <span className="h-1.5 w-1.5 rounded-full bg-lime-2" />
-        live · ${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}
+        {t('live')} · ${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}
       </span>
     );
   }

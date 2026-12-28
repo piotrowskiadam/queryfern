@@ -61,6 +61,7 @@ Typical places to update:
 | Environment/storage keys | `QUERYFERN_*` env vars, `queryfern.*` localStorage keys, default data dir `.data`, SQLite filename `agency.sqlite`. Renaming env vars/localStorage keys breaks existing users unless you add migration/compatibility reads. |
 | Branding assets | `desktop/icon.png`, `icon.ico`, `icon.icns`, `public/favicon.svg`, `docs/hero.png`, screenshots/themes. Check `desktop/installer.nsi` and desktop `BrowserWindow` `backgroundColor`/icon references. |
 | Themes | Keep the semantic token structure; rename display names in `src/lib/themes.ts` and README/DESIGN tables if desired, but preserve theme IDs stored in `localStorage` or add migration. |
+| Languages / i18n | `src/i18n/config.ts` (native/English names, status), `src/i18n/locales/{pl,es,uk}.ts`, `docs/I18N.md`. Source-string keys and `{placeholders}` must stay byte-identical; brand names in translations should be updated if you rebrand (or add a glossary/replacement pass). Keep the machine-translation-unverified disclosure until your locales are natively reviewed. |
 
 Safety checklist after rebranding:
 
@@ -78,6 +79,7 @@ Queryfern separates shared behavior from edition/runtime specifics:
 - **Storage:** `server/storage/types.ts` contracts (`ProjectStore`, `UsageStore`), JSON fallback in `server/store.ts`/`config.ts`, Agency SQLite in `server/agency/stores.ts`/`workspace.ts`/`db.ts`. Context facades (`server/context.ts`) let services stay storage-agnostic.
 - **Editions:** `src/main.tsx` + `src/freelancer-main.tsx`/`src/agency-main.tsx` + `vite.config.ts` edition constant; server entries `server/index.ts` vs `server/agency/index.ts`. Add a new edition by creating a new entry pair and context/store wiring rather than sprinkling `if (edition === …)` through shared components.
 - **UI design:** tokens in `src/index.css`, theme metadata in `src/lib/themes.ts`, pre-paint script in `index.html`, shared components/pages in `src/`. Use semantic Tailwind token classes so all themes keep working. Respect motion preferences.
+- **Internationalization:** `src/i18n/` (`config.ts` locales/status, `translations.ts`, `I18nProvider.tsx`, `LocaleSelect.tsx`, `locales/{pl,es,uk}.ts` dictionaries keyed by exact English source strings), `src/lib/format.ts` locale-aware `Intl` helpers, and `docs/I18N.md`. Add/update translations when changing UI copy; keep `{placeholders}` intact.
 - **Agency auth/workspace:** `server/agency/app.ts`, `users.ts`, `sessions.ts`, `crypto.ts`, `workspace.ts`, `audit.ts`, and UI in `src/agency/`. Keep workspace filters on every query and preserve temporary-password/last-admin/CSRF invariants.
 - **Delivery:** desktop wrapper `desktop/main.cjs`, packager `desktop/package.mjs`, installer scripts, release scripts in `scripts/`, workflows in `.github/workflows/`. For Agency Docker (planned), follow `docs/AGENCY_PLAN.md` §7: multi-stage Dockerfile, Compose + Caddy bundle, `agency-v*` tags, GHCR multi-arch image, healthcheck, persistent volume, backup/restore, CLI password reset.
 
@@ -130,4 +132,5 @@ Queryfern separates shared behavior from edition/runtime specifics:
 - **If you rename env vars or localStorage keys,** provide backward-compatible reads or a migration; otherwise existing local data/preferences/users break.
 - **If you rename the package or app**, update `package.json` scripts/docs/workflows and rebuild desktop packages (`npm run desktop:prepare` / `desktop:package`). If you touch shared/Freelancer UI, rebuild and reinstall the desktop app for local use.
 - **Don't add telemetry or external CDN/font requests.** Queryfern is self-hosted and bundles fonts/icons.
+- **Translations are keyed by English source strings.** Changing English UI copy means updating the matching keys in `src/i18n/locales/*.ts` (old translations fall back to English until updated). Keep placeholder names identical and run `npm test` (i18n placeholder consistency test). Non-English locale names/status live in `src/i18n/config.ts`.
 - **Keep the docs honest.** If you add, rename, or defer a feature, update the relevant doc and remove stale statements instead of leaving contradictory context for future contributors/agents.

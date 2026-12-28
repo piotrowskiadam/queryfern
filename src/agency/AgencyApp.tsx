@@ -11,8 +11,10 @@ import { AgencySettingsPage } from './AgencySettingsPage';
 import { AgencyListDetailPage } from './AgencyListDetailPage';
 import { AgencyReportsPage } from './AgencyReportsPage';
 import { PublicReportPage } from './PublicReportPage';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function AgencyApp() {
+  const { t } = useI18n();
   const location = useLocation();
   const { me, loading, needsSetup, bootError, refresh } = useAgencyAuth();
 
@@ -31,7 +33,7 @@ export function AgencyApp() {
       <div className="flex min-h-screen items-center justify-center bg-paper px-4">
         <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 text-[13px] font-medium text-muted shadow-[var(--shadow-card)]">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" aria-hidden="true" />
-          Loading Queryfern Agency…
+          {t('Loading Queryfern Agency…')}
         </div>
       </div>
     );
@@ -45,13 +47,13 @@ export function AgencyApp() {
             <div className="flex items-start gap-3 rounded-xl border border-danger-border bg-danger-bg px-4 py-3.5 text-[13px] text-danger-text">
               <AlertTriangle size={17} className="mt-0.5 shrink-0 text-bad" />
               <div>
-                <div className="font-semibold">Could not connect to Queryfern Agency</div>
+                <div className="font-semibold">{t('Could not connect to Queryfern Agency')}</div>
                 <p className="mt-1 text-[12px] leading-relaxed">{bootError}</p>
               </div>
             </div>
             <div className="mt-5 flex justify-center">
               <button type="button" onClick={() => void refresh()} className="btn btn-dark btn-sm">
-                <RefreshCw size={14} /> Try again
+                <RefreshCw size={14} /> {t('Try again')}
               </button>
             </div>
           </div>

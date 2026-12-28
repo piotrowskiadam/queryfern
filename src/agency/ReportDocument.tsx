@@ -4,8 +4,10 @@ import type { ReportSnapshot, ReportSnapshotKeyword } from '../../shared/types';
 import { capitalize, formatCompact, formatDate, formatNumber, formatPercent, kdInfo } from '../lib/format';
 import { countryFlag } from '../lib/flags';
 import { positionBadgeStyle } from '../lib/domains';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
+  const { t } = useI18n();
   const sections = new Set(snapshot.sections);
   const kpi = useMemo(() => {
     const keywords = snapshot.keywords;
@@ -38,7 +40,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
             </p>
           </div>
           <div className="rounded-2xl border border-line bg-surface-2/70 px-4 py-3 text-left sm:text-right print:bg-transparent">
-            <div className="eyebrow">Market</div>
+            <div className="eyebrow">{t('Market')}</div>
             <div className="mt-1.5 flex items-center gap-2 text-[13px] font-semibold text-ink sm:justify-end">
               <span aria-hidden="true">{countryFlag(snapshot.market.location.iso)}</span>
               {snapshot.market.location.name}
@@ -49,19 +51,19 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
 
         <div className="mt-6 grid gap-3 border-t border-line/80 pt-4 text-[11.5px] text-muted sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="eyebrow">Data as of</div>
-            <div className="mt-1 font-medium text-ink-2">{snapshot.dataAsOf ? formatDate(snapshot.dataAsOf, { time: true }) : 'No cached data'}</div>
+            <div className="eyebrow">{t('Data as of')}</div>
+            <div className="mt-1 font-medium text-ink-2">{snapshot.dataAsOf ? formatDate(snapshot.dataAsOf, { time: true }) : t('No cached data')}</div>
           </div>
           <div>
-            <div className="eyebrow">Generated</div>
+            <div className="eyebrow">{t('Generated')}</div>
             <div className="mt-1 font-medium text-ink-2">{formatDate(snapshot.generatedAt, { time: true })}</div>
           </div>
           <div>
-            <div className="eyebrow">Data source</div>
-            <div className="mt-1 font-medium text-ink-2">{snapshot.refreshed ? 'Refreshed live for this report' : 'Cached snapshot'}</div>
+            <div className="eyebrow">{t('Data source')}</div>
+            <div className="mt-1 font-medium text-ink-2">{snapshot.refreshed ? t('Refreshed live for this report') : t('Cached snapshot')}</div>
           </div>
           <div>
-            <div className="eyebrow">Tracked domain</div>
+            <div className="eyebrow">{t('Tracked domain')}</div>
             <div className="mt-1 font-mono text-[11px] font-medium text-ink-2">{snapshot.project.targetDomain || '—'}</div>
           </div>
         </div>
@@ -73,26 +75,26 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
             <div className="flex items-center gap-2">
               <TrendingUp size={16} className="text-ink-3" />
               <h2 id="report-summary-heading" className="font-display text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                Summary
+                {t('Summary')}
               </h2>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-line bg-surface-2/60 p-4 print:bg-transparent">
-                <div className="text-[11px] font-medium text-muted">Keywords in report</div>
+                <div className="text-[11px] font-medium text-muted">{t('Keywords in report')}</div>
                 <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatNumber(snapshot.keywords.length)}</div>
               </div>
               <div className="rounded-2xl border border-line bg-surface-2/60 p-4 print:bg-transparent">
-                <div className="text-[11px] font-medium text-muted">Total monthly volume</div>
+                <div className="text-[11px] font-medium text-muted">{t('Total monthly volume')}</div>
                 <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatNumber(kpi.totalVolume)}</div>
               </div>
               <div className="rounded-2xl border border-line bg-surface-2/60 p-4 print:bg-transparent">
-                <div className="text-[11px] font-medium text-muted">Median keyword difficulty</div>
+                <div className="text-[11px] font-medium text-muted">{t('Median keyword difficulty')}</div>
                 <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">
                   {kpi.medianKd === null ? '—' : Math.round(kpi.medianKd)}
                 </div>
               </div>
               <div className="rounded-2xl border border-line bg-surface-2/60 p-4 print:bg-transparent">
-                <div className="text-[11px] font-medium text-muted">Average CPC</div>
+                <div className="text-[11px] font-medium text-muted">{t('Average CPC')}</div>
                 <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">
                   {kpi.avgCpc === null ? '—' : `$${kpi.avgCpc.toFixed(2)}`}
                 </div>
@@ -102,11 +104,11 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
               <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface-2/40 px-4 py-3 text-[12px] text-muted">
                 <Target size={14} className="text-ink-3" />
                 <span className="font-semibold text-ink">{snapshot.positions.domain}</span>
-                <span>ranks in the top 100 for</span>
+                <span>{t('ranks in the top 100 for')}</span>
                 <span className="font-semibold text-ink tnum">
                   {snapshot.positions.foundCount} of {snapshot.positions.totalCount}
                 </span>
-                <span>tracked keywords.</span>
+                <span>{t('tracked keywords.')}</span>
               </div>
             ) : null}
           </section>
@@ -118,12 +120,12 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
               <div className="flex items-center gap-2">
                 <ArrowUpRight size={16} className="text-ink-3" />
                 <h2 id="report-keywords-heading" className="font-display text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                  Keyword opportunities
+                  {t('Keyword opportunities')}
                 </h2>
               </div>
               <span className="text-[11.5px] text-muted">
-                {snapshot.keywords.length} keyword{snapshot.keywords.length === 1 ? '' : 's'}
-                {kpi.easyWins ? ` · ${kpi.easyWins} with KD ≤ 30` : ''}
+                {snapshot.keywords.length} {snapshot.keywords.length === 1 ? t('keyword') : t('keywords')}
+                {kpi.easyWins ? ` · ${kpi.easyWins} ${t('with KD ≤ 30')}` : ''}
               </span>
             </div>
 
@@ -131,13 +133,13 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
               <table className="w-full min-w-[760px] border-collapse text-left text-[12px] print:min-w-0">
                 <thead>
                   <tr className="border-b border-line bg-surface-2/80 text-[10.5px] uppercase tracking-[0.08em] text-muted">
-                    <th className="px-3.5 py-2.5 font-semibold">Keyword</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Volume</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">KD</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">CPC</th>
-                    <th className="px-3 py-2.5 font-semibold">Intent</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Monthly trend</th>
-                    <th className="px-3.5 py-2.5 font-semibold">SERP features</th>
+                    <th className="px-3.5 py-2.5 font-semibold">{t('Keyword')}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{t('Volume')}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{t('KD')}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{t('CPC')}</th>
+                    <th className="px-3 py-2.5 font-semibold">{t('Intent')}</th>
+                    <th className="px-3 py-2.5 text-right font-semibold">{t('Monthly trend')}</th>
+                    <th className="px-3.5 py-2.5 font-semibold">{t('SERP features')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/70">
@@ -149,7 +151,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
             </div>
             {snapshot.dataAsOf === null ? (
               <p className="mt-2 text-[11.5px] text-muted-2">
-                Metrics were not cached for these keywords when the report was published. Publish with live refresh to include DataForSEO metrics.
+                {t('Metrics were not cached for these keywords when the report was published. Publish with live refresh to include DataForSEO metrics.')}
               </p>
             ) : null}
           </section>
@@ -160,7 +162,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
             <div className="flex items-center gap-2">
               <Target size={16} className="text-ink-3" />
               <h2 id="report-positions-heading" className="font-display text-[21px] font-semibold tracking-[-0.02em] text-ink">
-                Organic positions
+                {t('Organic positions')}
               </h2>
             </div>
             {snapshot.positions ? (
@@ -168,14 +170,14 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
                 <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
                   <Globe2 size={13} className="text-ink-3" />
                   <span className="font-semibold text-ink">{snapshot.positions.domain}</span>
-                  <span>· organic top 100, subdomains included · {snapshot.market.location.name}</span>
+                  <span>· {t('organic top 100, subdomains included')} · {snapshot.market.location.name}</span>
                 </p>
                 <div className="scroll-thin mt-4 overflow-x-auto rounded-2xl border border-line print:overflow-visible">
                   <table className="w-full min-w-[420px] border-collapse text-left text-[12px] print:min-w-0">
                     <thead>
                       <tr className="border-b border-line bg-surface-2/80 text-[10.5px] uppercase tracking-[0.08em] text-muted">
-                        <th className="px-3.5 py-2.5 font-semibold">Keyword</th>
-                        <th className="px-3.5 py-2.5 text-right font-semibold">Position</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('Keyword')}</th>
+                        <th className="px-3.5 py-2.5 text-right font-semibold">{t('Position')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line/70">
@@ -186,7 +188,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
                             <td className="break-words px-3.5 py-2.5 align-top font-medium text-ink [overflow-wrap:anywhere]">{item.keyword}</td>
                             <td className="px-3.5 py-2.5 text-right align-top">
                               {item.position === null ? (
-                                <span className="text-[12px] font-semibold text-muted-2" title="Not in the top 100 organic results">
+                                <span className="text-[12px] font-semibold text-muted-2" title={t('Not in the top 100 organic results')}>
                                   —
                                 </span>
                               ) : (
@@ -208,7 +210,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
               </>
             ) : (
               <p className="mt-3 rounded-2xl border border-line bg-surface-2/50 px-4 py-3 text-[12px] text-muted">
-                Position data was not included in this snapshot.
+                {t('Position data was not included in this snapshot.')}
               </p>
             )}
           </section>
@@ -217,7 +219,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
         {sections.has('notes') && snapshot.notes ? (
           <section aria-labelledby="report-notes-heading">
             <h2 id="report-notes-heading" className="font-display text-[21px] font-semibold tracking-[-0.02em] text-ink">
-              Notes &amp; recommendations
+              {t('Notes & recommendations')}
             </h2>
             <div className="mt-3 whitespace-pre-wrap break-words rounded-2xl border border-line bg-surface-2/55 px-5 py-4 text-[13px] leading-relaxed text-ink-2 print:bg-transparent">
               {snapshot.notes}
@@ -227,7 +229,7 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
       </div>
 
       <footer className="mt-8 border-t border-line pt-4 text-[10.5px] leading-relaxed text-muted-2">
-        Prepared by {snapshot.branding.agencyName} with Queryfern. Figures are DataForSEO estimates for {snapshot.market.location.name} ({snapshot.market.language.name}) and should be validated before making business decisions. This read-only report snapshot contains no account credentials or internal workspace data.
+        {t('Prepared by {agency} with Queryfern. Figures are DataForSEO estimates for {location} ({language}) and should be validated before making business decisions. This read-only report snapshot contains no account credentials or internal workspace data.', { agency: snapshot.branding.agencyName, location: snapshot.market.location.name, language: snapshot.market.language.name })}
       </footer>
     </article>
   );

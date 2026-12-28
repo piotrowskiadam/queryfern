@@ -11,8 +11,9 @@ This file is the entry point for coding agents and contributors working in this 
 5. **`docs/API.md`** and **`docs/DEVELOPMENT.md`** — endpoint reference and practical developer workflows.
 6. **`docs/FORKING.md`** — fork/rebrand/extension guide (read this if you are customizing a fork).
 7. **`GLOSSARY.md`** — domain vocabulary.
-8. **`docs/AGENCY_PLAN.md`** *(on the `agency` branch only)* — Agency edition architecture, data model, roles, reports, and delivery plan.
-9. **`docs/README.md`** — documentation index and ownership map.
+8. **`docs/I18N.md`** — interface languages, translation workflow, and machine-translation policy.
+9. **`docs/AGENCY_PLAN.md`** *(on the `agency` branch only)* — Agency edition architecture, data model, roles, reports, and delivery plan.
+10. **`docs/README.md`** — documentation index and ownership map.
 
 `CLAUDE.md` and `.github/copilot-instructions.md` point here; this file is the single canonical agent guide. Keep it concise and update the owning doc when behavior changes.
 
@@ -62,7 +63,7 @@ Desktop/packaging commands are documented in `README.md` and `docs/DEVELOPMENT.m
 - **Frontend edition seam (`agency` branch):** `src/main.tsx` loads `src/freelancer-main.tsx` or `src/agency-main.tsx` based on the build-time `__QUERYFERN_EDITION__` constant defined in `vite.config.ts`. Shared pages/components must not assume an edition; pass behaviour through context/props. On `main`, the frontend is the single Freelancer app.
 - **UI tokens only:** style with semantic Tailwind tokens (`bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-contrast`, `text-lime`, etc.) and CSS variables in `src/index.css`. Never hardcode palette colors in components; every theme must work.
 - **Motion is optional and respectful:** use the motion preference (`usePrefersReducedMotion` / `MotionProvider`, stored in `queryfern.reduceMotion.v1`, falling back to system `prefers-reduced-motion`). Never make essential feedback depend on animation; avoid slow entrances and decorative loops.
-- **Prompts and UI copy are English by default.** A future i18n layer (EN default, PL, ES, UK marked as machine translation not verified) is planned; keep copy in JSX extractable (no string-concatenation grammar, avoid hidden plant text in shared logic when adding new strings).
+- **UI copy is internationalized; English is the source/default.** Supported locales are English (`en`, source), Polish (`pl`), Spanish (`es`), and Ukrainian (`uk`); the last three are marked `machine_translation_unverified` and must keep that disclosure until native review. Wrap user-facing strings with `t('English source', vars?)` from `useI18n()`, add matching entries to `src/i18n/locales/{pl,es,uk}.ts`, keep `{placeholders}` identical, and use locale-aware helpers from `src/lib/format.ts`. See `docs/I18N.md`. Keep copy in JSX extractable and avoid string-concatenation grammar.
 
 ## Where to change what
 
@@ -84,13 +85,14 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 | Change Agency auth/settings UI | *(agency)* `src/agency/` (`AuthProvider.tsx`, `AuthPages.tsx`, `AgencyAppShell.tsx`, `AgencySettingsPage.tsx`, `AgencyApp.tsx`) |
 | Desktop packaging | `desktop/main.cjs`, `desktop/package.mjs`, `desktop/install-local.sh`, `scripts/package-*.sh`, `scripts/build-release-artifacts.sh` |
 | Release automation | `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `package.json` |
+| Change/add UI copy or language support | `src/i18n/` (`config.ts`, `translations.ts`, `I18nProvider.tsx`, `LocaleSelect.tsx`, `locales/*.ts`), `src/lib/format.ts`, `docs/I18N.md` |
 | Forking/rebranding | `docs/FORKING.md` |
 
 ## Testing expectations
 
 - Run `npm run typecheck`, `npm test`, `npm run build` after changes; after Agency changes also `npm run build:agency` (and `npm run typecheck` covers server).
 - Server tests live in `server/__tests__/`. Agency integration tests use an in-memory SQLite DB and real HTTP requests through `createAgencyApp` (password/session/CSRF/workspace isolation/credentials/usage paths). Keep provider calls mocked/offline.
-- Test counts at time of writing: `main` has 53 Freelancer tests across 13 files; `agency` adds 8 Agency integration tests for 61 tests across 14 files. The Freelancer suite must stay green on both branches.
+- Test counts at time of writing: `main` has 56 tests across 14 files (53 Freelancer + 3 i18n); `agency` also adds Agency auth/report integration tests (68 tests across 16 files after merging i18n and reports). The Freelancer suite must stay green on both branches.
 - For UI changes, verify light and dark themes at desktop + narrow viewports, keyboard focus, `prefers-reduced-motion`, and the Reduce animation toggle. E2E is done with Playwright/Chrome against a temp data dir; do not leave test sessions/files in the user's `.data/`.
 - For Agency UI smoke tests: build with `npm run build:agency`, run `server/agency/index.ts` with a temp `QUERYFERN_DATA_DIR` + test `QUERYFERN_ENCRYPTION_KEY`, first-run `/setup`, admin creates editor → temp password → forced change → editor restrictions.
 

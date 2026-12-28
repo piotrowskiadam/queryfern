@@ -19,6 +19,7 @@ import { formatCost } from '../lib/format';
 import { Modal } from '../components/Modal';
 import { LocationSelect } from '../components/LocationSelect';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n/I18nProvider';
 
 const SECTION_OPTIONS: Array<{ id: ReportSectionId; label: string; description: string }> = [
   { id: 'summary', label: 'Summary', description: 'KPI cards and tracked-domain snapshot' },
@@ -32,13 +33,14 @@ function defaultSections(hasTargetDomain: boolean): ReportSectionId[] {
 }
 
 export function PublishReportButton({ list }: { list: KeywordList }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const locationsQuery = useLocations();
   const locations = locationsQuery.data?.locations || [];
   const prefs = getMarketPrefs();
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(`${list.name} — keyword report`);
+  const [title, setTitle] = useState(`${list.name} — ${t('keyword report')}`);
   const [locCode, setLocCode] = useState(prefs.locationCode);
   const [langCode, setLangCode] = useState(prefs.languageCode);
   const [sections, setSections] = useState<ReportSectionId[]>(() => defaultSections(Boolean(list.targetDomain)));
@@ -56,7 +58,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
 
   useEffect(() => {
     if (!open) return;
-    setTitle(`${list.name} — keyword report`);
+    setTitle(`${list.name} — ${t('keyword report')}`);
     setLocCode(prefs.locationCode);
     setLangCode(prefs.languageCode);
     setSections(defaultSections(Boolean(list.targetDomain)));
@@ -90,28 +92,28 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
     event.preventDefault();
     setError(null);
     if (!title.trim()) {
-      setError('Enter a report title.');
+      setError(t('Enter a report title.'));
       return;
     }
     if (!sections.length) {
-      setError('Choose at least one section to include.');
+      setError(t('Choose at least one section to include.'));
       return;
     }
     if (!list.keywords.length) {
-      setError('Add keywords to this list before publishing a report.');
+      setError(t('Add keywords to this list before publishing a report.'));
       return;
     }
     let expiryIso: string | null = null;
     if (expiresAt) {
       const date = new Date(expiresAt);
       if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
-        setError('Report expiry must be a valid future date.');
+        setError(t('Report expiry must be a valid future date.'));
         return;
       }
       expiryIso = date.toISOString();
     }
     if (password && password.length < 4) {
-      setError('Report password must be at least 4 characters, or leave it blank.');
+      setError(t('Report password must be at least 4 characters, or leave it blank.'));
       return;
     }
     const body: CreateReportInput = {
@@ -133,7 +135,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
       queryClient.invalidateQueries({ queryKey: ['agency-reports'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Could not publish the report.');
+      setError(err instanceof ApiClientError ? err.message : t('Could not publish the report.'));
     } finally {
       setSubmitting(false);
     }
@@ -144,17 +146,17 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
     try {
       await navigator.clipboard.writeText(created.shareUrl);
       setCopied(true);
-      toast('Report link copied.', 'success');
+      toast(t('Report link copied.'), 'success');
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast('Could not copy the report link. Select and copy it manually.', 'error');
+      toast(t('Could not copy the report link. Select and copy it manually.'), 'error');
     }
   };
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn btn-dark btn-sm" title="Publish a read-only report link for this list">
-        <FileText size={14} /> Publish report
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-dark btn-sm" title={t('Publish a read-only report link for this list')}>
+        <FileText size={14} /> {t('Publish report')}
       </button>
 
       <Modal
@@ -163,34 +165,34 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
           if (submitting) return;
           setOpen(false);
         }}
-        title={created ? 'Report published' : 'Publish client report'}
+        title={created ? t('Report published') : t('Publish client report')}
         description={
           created
-            ? 'Share this read-only link with your client. It works without an account and never exposes credentials, costs, or internal workspace data.'
-            : 'Create an immutable read-only snapshot of this keyword list. Clients open a link — no client account is required.'
+            ? t('Share this read-only link with your client. It works without an account and never exposes credentials, costs, or internal workspace data.')
+            : t('Create an immutable read-only snapshot of this keyword list. Clients open a link — no client account is required.')
         }
-        breadcrumb="Agency reports"
+        breadcrumb={t('Agency reports')}
         size="lg"
         footer={
           created ? (
             <>
               <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost">
-                Done
+                {t('Done')}
               </button>
               <button type="button" onClick={() => void copyShareUrl()} className="btn btn-soft">
-                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy link'}
+                {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('Copied') : t('Copy link')}
               </button>
               <a href={created.shareUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
-                <ExternalLink size={14} /> Open report
+                <ExternalLink size={14} /> {t('Open report')}
               </a>
             </>
           ) : (
             <>
               <button type="button" onClick={() => setOpen(false)} disabled={submitting} className="btn btn-ghost">
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" form="publish-report-form" disabled={submitting || !list.keywords.length} className="btn btn-primary">
-                {submitting ? 'Publishing…' : refresh ? 'Refresh & publish report' : 'Publish report'}
+                {submitting ? t('Publishing…') : refresh ? t('Refresh & publish report') : t('Publish report')}
               </button>
             </>
           )
@@ -205,39 +207,39 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
               <div className="min-w-0">
                 <div className="text-[13px] font-semibold text-ink">{created.report.title}</div>
                 <div className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                  {created.report.projectName} · {created.report.snapshotVersion === 1 ? 'Snapshot v1' : `Snapshot v${created.report.snapshotVersion}`}
-                  {created.report.passwordProtected ? ' · password protected' : ''}
-                  {created.report.expiresAt ? ` · expires ${new Date(created.report.expiresAt).toLocaleDateString()}` : ''}
+                  {created.report.projectName} · {created.report.snapshotVersion === 1 ? t('Snapshot v1') : t('Snapshot v{version}', { version: created.report.snapshotVersion })}
+                  {created.report.passwordProtected ? ` · ${t('password protected')}` : ''}
+                  {created.report.expiresAt ? ` · ${t('expires')} ${new Date(created.report.expiresAt).toLocaleDateString()}` : ''}
                 </div>
               </div>
             </div>
             <div>
               <label className="label" htmlFor="published-report-url">
-                Share link <span className="font-normal text-muted-2">(shown only once)</span>
+                {t('Share link')} <span className="font-normal text-muted-2">({t('shown only once')})</span>
               </label>
               <div className="flex items-center gap-2">
                 <input id="published-report-url" readOnly value={created.shareUrl} className="input font-mono text-[11px] sm:text-[12px]" onFocus={(event) => event.currentTarget.select()} />
                 <button type="button" onClick={() => void copyShareUrl()} className="btn btn-ghost btn-sm shrink-0">
-                  {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+                  {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('Copied') : t('Copy')}
                 </button>
               </div>
             </div>
             <div className="rounded-2xl border border-amber/30 bg-amber/10 px-4 py-3 text-[11.5px] leading-relaxed text-warn-text">
-              Queryfern stores only a hash of this link token. If you lose the link, publish a new report version to generate a new share URL; you can revoke this link at any time from Reports.
+              {t('Queryfern stores only a hash of this link token. If you lose the link, publish a new report version to generate a new share URL; you can revoke this link at any time from Reports.')}
             </div>
           </div>
         ) : (
           <form id="publish-report-form" onSubmit={submit} className="space-y-5">
             <div>
               <label className="label" htmlFor="report-title">
-                Report title
+                {t('Report title')}
               </label>
-              <input id="report-title" className="input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={140} placeholder="Client keyword report" />
+              <input id="report-title" className="input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={140} placeholder={t('Client keyword report')} />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div>
-                <div className="label">Market for the report</div>
+                <div className="label">{t('Market for the report')}</div>
                 <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface-2/50 px-2 py-1.5">
                   <LocationSelect
                     locations={locations}
@@ -251,20 +253,20 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                     size="sm"
                   />
                   <span className="text-[11.5px] text-muted">
-                    {activeLocation ? `${activeLocation.name} · ${activeLocation.languages.find((entry) => entry.code === activeLanguage)?.name || activeLanguage}` : 'Loading markets…'}
+                    {activeLocation ? `${activeLocation.name} · ${activeLocation.languages.find((entry) => entry.code === activeLanguage)?.name || activeLanguage}` : t('Loading markets…')}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">Metrics and positions are fetched or read from cache for this market.</p>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">{t('Metrics and positions are fetched or read from cache for this market.')}</p>
               </div>
               <div className="rounded-2xl border border-line bg-surface-2/50 px-4 py-3">
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">Included keywords</div>
+                <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted">{t('Included keywords')}</div>
                 <div className="mt-1 font-display text-[26px] font-semibold leading-none text-ink tnum">{list.keywords.length}</div>
-                <div className="mt-1 text-[11px] text-muted-2">of {list.keywords.length} in this list</div>
+                <div className="mt-1 text-[11px] text-muted-2">{t('of')} {list.keywords.length} {t('in this list')}</div>
               </div>
             </div>
 
             <fieldset>
-              <legend className="label">Sections</legend>
+              <legend className="label">{t('Sections')}</legend>
               <div className="mt-1 grid gap-2 sm:grid-cols-2">
                 {SECTION_OPTIONS.map((option) => {
                   const disabled = option.id === 'positions' && !hasPositions;
@@ -284,21 +286,21 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                         onChange={() => toggleSection(option.id)}
                       />
                       <span className="min-w-0">
-                        <span className="block text-[12.5px] font-semibold text-ink">{option.label}</span>
+                        <span className="block text-[12.5px] font-semibold text-ink">{t(option.label)}</span>
                         <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">
-                          {disabled ? 'Set a tracked domain on this list to include positions.' : option.description}
+                          {disabled ? t('Set a tracked domain on this list to include positions.') : t(option.description)}
                         </span>
                       </span>
                     </label>
                   );
                 })}
               </div>
-              {!selectedCount ? <p className="mt-1.5 text-[11.5px] text-bad">Choose at least one section.</p> : null}
+              {!selectedCount ? <p className="mt-1.5 text-[11.5px] text-bad">{t('Choose at least one section.')}</p> : null}
             </fieldset>
 
             <div>
               <label className="label" htmlFor="report-notes">
-                Notes &amp; recommendations <span className="font-normal text-muted-2">(optional, plain text)</span>
+                {t('Notes & recommendations')} <span className="font-normal text-muted-2">({t('optional, plain text')})</span>
               </label>
               <textarea
                 id="report-notes"
@@ -306,7 +308,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 maxLength={4000}
-                placeholder="Add context, priorities, or next steps for the client…"
+                placeholder={t('Add context, priorities, or next steps for the client…')}
               />
               <div className="mt-1 text-right text-[10.5px] text-muted-2">{notes.length}/4000</div>
             </div>
@@ -314,7 +316,7 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="label" htmlFor="report-expiry">
-                  Expires after <span className="font-normal text-muted-2">(optional)</span>
+                  {t('Expires after')} <span className="font-normal text-muted-2">({t('optional')})</span>
                 </label>
                 <input
                   id="report-expiry"
@@ -324,11 +326,11 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                   min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)}
                   onChange={(event) => setExpiresAt(event.target.value)}
                 />
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">Leave empty for a link that stays active until revoked.</p>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">{t('Leave empty for a link that stays active until revoked.')}</p>
               </div>
               <div>
                 <label className="label" htmlFor="report-password">
-                  Password protection <span className="font-normal text-muted-2">(optional)</span>
+                  {t('Password protection')} <span className="font-normal text-muted-2">({t('optional')})</span>
                 </label>
                 <div className="relative">
                   <LockKeyhole size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-2" />
@@ -341,10 +343,10 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                     minLength={4}
                     maxLength={200}
                     autoComplete="new-password"
-                    placeholder="At least 4 characters"
+                    placeholder={t('At least 4 characters')}
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">Recipients enter this once to unlock the report. You can change or remove it later.</p>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">{t('Recipients enter this once to unlock the report. You can change or remove it later.')}</p>
               </div>
             </div>
 
@@ -358,12 +360,12 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                 />
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink">
-                    <RefreshCw size={13} /> Refresh live data before publishing
+                    <RefreshCw size={13} /> {t('Refresh live data before publishing')}
                   </span>
                   <span className="mt-1 block text-[11.5px] leading-relaxed text-muted">
                     {refresh
-                      ? 'Queryfern will bypass the cache and fetch fresh keyword overviews and tracked-domain positions from DataForSEO. This is charged to the workspace usage ledger.'
-                      : 'Without live refresh, the report uses cached metrics and positions only — no DataForSEO charges. Keywords without cached data are still listed, with empty metrics.'}
+                      ? t('Queryfern will bypass the cache and fetch fresh keyword overviews and tracked-domain positions from DataForSEO. This is charged to the workspace usage ledger.')
+                      : t('Without live refresh, the report uses cached metrics and positions only — no DataForSEO charges. Keywords without cached data are still listed, with empty metrics.')}
                   </span>
                 </span>
               </label>
@@ -372,14 +374,14 @@ export function PublishReportButton({ list }: { list: KeywordList }) {
                   {estimateQuery.isLoading ? (
                     <>
                       <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-amber/40 border-t-warn-text" aria-hidden="true" />
-                      Calculating estimated cost…
+                      {t('Calculating estimated cost…')}
                     </>
                   ) : estimateQuery.isError ? (
-                    <span>Could not estimate cost. The actual DataForSEO cost will still be recorded in workspace usage.</span>
+                    <span>{t('Could not estimate cost. The actual DataForSEO cost will still be recorded in workspace usage.')}</span>
                   ) : estimateQuery.data ? (
                     <span>
-                      Estimated DataForSEO cost: <strong className="font-semibold">{formatCost(estimateQuery.data.estimate.totalCost)}</strong> ({list.keywords.length} keyword{list.keywords.length === 1 ? '' : 's'}
-                      {hasPositions ? ' + domain positions' : ''}). Actual cost is usually close and recorded after publishing.
+                      {t('Estimated DataForSEO cost:')} <strong className="font-semibold">{formatCost(estimateQuery.data.estimate.totalCost)}</strong> ({list.keywords.length} {list.keywords.length === 1 ? t('keyword') : t('keywords')}
+                      {hasPositions ? ` + ${t('domain positions')}` : ''}). {t('Actual cost is usually close and recorded after publishing.')}
                     </span>
                   ) : null}
                 </div>

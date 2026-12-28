@@ -4,8 +4,11 @@ import { Panel } from './Panel';
 import { useMotionPreference } from '../lib/motion';
 import { useTheme } from '../lib/ThemeProvider';
 import type { ThemeDefinition } from '../lib/themes';
+import { useI18n } from '../i18n/I18nProvider';
+import { LocaleSelect } from '../i18n/LocaleSelect';
 
 function ThemePreview({ theme }: { theme: ThemeDefinition }) {
+  const { t } = useI18n();
   const s = theme.swatches;
   return (
     <div className="rounded-2xl border p-3.5 sm:p-4" style={{ background: s.paper, borderColor: s.line }}>
@@ -17,37 +20,37 @@ function ThemePreview({ theme }: { theme: ThemeDefinition }) {
             </span>
             <div>
               <div className="text-[12.5px] font-semibold leading-tight" style={{ color: s.ink }}>
-                Keyword overview
+                {t('Keyword overview')}
               </div>
               <div className="mt-0.5 text-[10px]" style={{ color: s.muted }}>
-                Live theme preview
+                {t('Live theme preview')}
               </div>
             </div>
           </div>
           <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ background: s.lime, color: s.onAccent }}>
-            Explore
+            {t('Explore')}
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-xl border p-2.5" style={{ background: s.surface2, borderColor: s.line }}>
-            <div className="text-[9.5px]" style={{ color: s.muted }}>Search volume</div>
+            <div className="text-[9.5px]" style={{ color: s.muted }}>{t('Search volume')}</div>
             <div className="mt-1 text-[17px] font-semibold leading-none tracking-[-0.03em]" style={{ color: s.ink }}>165K</div>
             <span className="mt-1.5 inline-block rounded-md px-1.5 py-0.5 text-[9px] font-bold" style={{ background: s.lime, color: s.onAccent }}>
               +12%
             </span>
           </div>
           <div className="rounded-xl border p-2.5" style={{ background: s.surface2, borderColor: s.line }}>
-            <div className="text-[9.5px]" style={{ color: s.muted }}>Difficulty</div>
+            <div className="text-[9.5px]" style={{ color: s.muted }}>{t('Difficulty')}</div>
             <div className="mt-1 text-[17px] font-semibold leading-none tracking-[-0.03em]" style={{ color: s.ink }}>28</div>
             <span className="mt-1.5 inline-block rounded-md px-1.5 py-0.5 text-[9px] font-bold" style={{ background: s.coral, color: s.onAccent }}>
-              Easy
+              {t('Easy')}
             </span>
           </div>
           <div className="rounded-xl border p-2.5" style={{ background: s.contrast, borderColor: s.contrast, color: s.contrastText }}>
-            <div className="text-[9.5px] opacity-60">Your domain</div>
+            <div className="text-[9.5px] opacity-60">{t('Your domain')}</div>
             <div className="mt-1 text-[17px] font-semibold leading-none tracking-[-0.03em]" style={{ color: s.lime }}>#2</div>
-            <span className="mt-1.5 block truncate text-[9px] opacity-65">fortis-przeprowadzki.pl</span>
+            <span className="mt-1.5 block truncate text-[9px] opacity-65">example.com</span>
           </div>
         </div>
 
@@ -58,28 +61,29 @@ function ThemePreview({ theme }: { theme: ThemeDefinition }) {
             ))}
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="rounded-md border px-1.5 py-0.5 text-[9px] font-semibold" style={{ background: s.surface2, color: s.ink2, borderColor: s.line }}>AI Overview</span>
-            <span className="rounded-md border px-1.5 py-0.5 text-[9px] font-semibold" style={{ background: s.surface2, color: s.ink2, borderColor: s.line }}>Local pack</span>
+            <span className="rounded-md border px-1.5 py-0.5 text-[9px] font-semibold" style={{ background: s.surface2, color: s.ink2, borderColor: s.line }}>{t('AI Overview')}</span>
+            <span className="rounded-md border px-1.5 py-0.5 text-[9px] font-semibold" style={{ background: s.surface2, color: s.ink2, borderColor: s.line }}>{t('Local pack')}</span>
           </div>
         </div>
       </div>
       <div className="mt-2.5 flex items-center justify-between px-1 font-mono text-[9.5px] uppercase tracking-[0.1em]" style={{ color: s.muted }}>
         <span>{theme.name}</span>
-        <span>{theme.mode === 'dark' ? 'Dark' : 'Light'} mode</span>
+        <span>{theme.mode === 'dark' ? t('Dark mode') : t('Light mode')}</span>
       </div>
     </div>
   );
 }
 
 export function AppearancePanel() {
+  const { t } = useI18n();
   const { mode, activeTheme, lightThemes, darkThemes, setMode, setTheme } = useTheme();
   const { reduceMotion, setReduceMotion, systemReduceMotion, storedPreference } = useMotionPreference();
   const themes = mode === 'light' ? lightThemes : darkThemes;
 
   return (
     <Panel
-      title="Appearance"
-      subtitle="Choose a color mode, pick a theme for that mode, and control how much motion Queryfern uses. Changes apply instantly and are remembered for this browser/app."
+      title={t('Appearance')}
+      subtitle={t('Choose a color mode, pick a theme for that mode, and control how much motion Queryfern uses. Changes apply instantly and are remembered for this browser/app.')}
       action={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted">
           <Palette size={13} className="text-ink-3" /> {activeTheme.name}
@@ -89,13 +93,15 @@ export function AppearancePanel() {
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
         <div className="space-y-4">
+          <LocaleSelect id="appearance-locale-select" />
+
           <div>
-            <div className="label">Color mode</div>
-            <div className="inline-flex rounded-full border border-line bg-surface-2 p-1" role="group" aria-label="Color mode">
+            <div className="label">{t('Color mode')}</div>
+            <div className="inline-flex rounded-full border border-line bg-surface-2 p-1" role="group" aria-label={t('Color mode')}>
               {(
                 [
-                  { value: 'light', label: 'Light', icon: Sun },
-                  { value: 'dark', label: 'Dark', icon: Moon },
+                  { value: 'light', label: t('Light'), icon: Sun },
+                  { value: 'dark', label: t('Dark'), icon: Moon },
                 ] as const
               ).map((option) => {
                 const Icon = option.icon;
@@ -118,14 +124,14 @@ export function AppearancePanel() {
             </div>
             <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
               {mode === 'light'
-                ? `Light mode active · ${lightThemes.length} light themes available.`
-                : `Dark mode active · ${darkThemes.length} dark themes available.`}
+                ? t('Light mode active · {count} light themes available.', { count: lightThemes.length })
+                : t('Dark mode active · {count} dark themes available.', { count: darkThemes.length })}
             </p>
           </div>
 
           <div>
             <label className="label" htmlFor="theme-select">
-              {mode === 'light' ? 'Light theme' : 'Dark theme'}
+              {mode === 'light' ? t('Light theme') : t('Dark theme')}
             </label>
             <div className="relative">
               <select
@@ -142,17 +148,17 @@ export function AppearancePanel() {
               </select>
               <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
             </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-muted">{activeTheme.description}</p>
+            <p className="mt-2 text-[12px] leading-relaxed text-muted">{t(activeTheme.description)}</p>
           </div>
 
           <div className="flex items-start justify-between gap-4 rounded-xl border border-line bg-surface-2/55 px-3.5 py-3">
             <div className="min-w-0">
-              <div className="text-[12.5px] font-semibold text-ink">Reduce animation</div>
+              <div className="text-[12.5px] font-semibold text-ink">{t('Reduce animation')}</div>
               <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                Pause count-ups, chart draw-ins, and micro-interactions across Queryfern. Saved locally for this browser/app.
+                {t('Pause count-ups, chart draw-ins, and micro-interactions across Queryfern. Saved locally for this browser/app.')}
               </p>
               {systemReduceMotion && storedPreference === null ? (
-                <p className="mt-1 text-[10.5px] text-muted-2">Currently on because your system is set to reduce motion.</p>
+                <p className="mt-1 text-[10.5px] text-muted-2">{t('Currently on because your system is set to reduce motion.')}</p>
               ) : null}
             </div>
             <button
@@ -160,7 +166,7 @@ export function AppearancePanel() {
               id="reduce-motion-toggle"
               role="switch"
               aria-checked={reduceMotion}
-              aria-label="Reduce animation"
+              aria-label={t('Reduce animation')}
               onClick={() => setReduceMotion(!reduceMotion)}
               className={`focus-ring relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition ${
                 reduceMotion ? 'border-contrast bg-contrast' : 'border-line-strong bg-surface'
@@ -176,12 +182,13 @@ export function AppearancePanel() {
           </div>
 
           <div className="rounded-xl border border-line bg-surface-2/60 px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">
-            <span className="font-semibold text-ink">Popular palettes, adapted for Queryfern:</span> Dracula, Monokai, Nord, One Dark, Solarized Light, GitHub Light, Catppuccin Latte and Rosé Pine Dawn — alongside the original Queryfern light and dark themes. Theme choice is stored locally in this browser/app.
+            <span className="font-semibold text-ink">{t('Popular palettes, adapted for Queryfern:')}</span>{' '}
+            {t('Dracula, Monokai, Nord, One Dark, Solarized Light, GitHub Light, Catppuccin Latte and Rosé Pine Dawn — alongside the original Queryfern light and dark themes. Theme choice is stored locally in this browser/app.')}
           </div>
         </div>
 
         <div>
-          <div className="label">Preview</div>
+          <div className="label">{t('Preview')}</div>
           <ThemePreview theme={activeTheme} />
         </div>
       </div>

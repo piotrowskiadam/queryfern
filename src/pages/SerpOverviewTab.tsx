@@ -22,6 +22,7 @@ import { estimateKeywordTraffic } from '../../shared/metrics';
 import { formatCompact, formatCurrency, formatNumber, formatRelative } from '../lib/format';
 import { exportSerpCsv } from '../lib/exportRows';
 import { findTrackedDomain } from '../lib/domains';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface SerpOverviewTabProps {
   keyword: string;
@@ -47,6 +48,7 @@ function formatElapsed(seconds: number): string {
 }
 
 function SerpBuildingState({ keyword, locationName, elapsed }: { keyword: string; locationName: string; elapsed: number }) {
+  const { t } = useI18n();
   return (
     <div className="card overflow-hidden">
       <div className="relative px-6 py-10 text-center sm:px-10 sm:py-14">
@@ -54,15 +56,15 @@ function SerpBuildingState({ keyword, locationName, elapsed }: { keyword: string
         <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-contrast text-lime shadow-[0_16px_40px_-16px_rgba(14,27,26,0.5)]">
           <ListTree size={26} strokeWidth={1.9} />
         </div>
-        <h2 className="font-display relative mt-5 text-[24px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">Building the full SERP overview for “{keyword}”</h2>
+        <h2 className="font-display relative mt-5 text-[24px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">{t('Building the full SERP overview for “{keyword}”', { keyword })}</h2>
         <p className="relative mx-auto mt-2 max-w-[590px] text-[13px] leading-relaxed text-muted">
-          DataForSEO is fetching Google&apos;s live top 10 in {locationName} and resolving every publisher redirect before returning the report. The first load can take up to two minutes; after that it is cached locally.
+          {t('DataForSEO is fetching Google’s live top 10 in {location} and resolving every publisher redirect before returning the report. The first load can take up to two minutes; after that it is cached locally.', { location: locationName })}
         </p>
         <div className="relative mx-auto mt-7 flex max-w-[560px] flex-col gap-2 text-left">
           {[
-            { label: 'Fetch the live Google SERP', note: 'Search results, titles, descriptions, and SERP features' },
-            { label: 'Resolve publisher redirects', note: 'Usually the slowest step — Google wraps many result links' },
-            { label: 'Fetch domain rank, page rank, and backlinks', note: 'DataForSEO Backlinks bulk requests' },
+            { label: t('Fetch the live Google SERP'), note: t('Search results, titles, descriptions, and SERP features') },
+            { label: t('Resolve publisher redirects'), note: t('Usually the slowest step — Google wraps many result links') },
+            { label: t('Fetch domain rank, page rank, and backlinks'), note: t('DataForSEO Backlinks bulk requests') },
           ].map((step, index) => (
             <div key={step.label} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/85 px-4 py-3">
               <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-surface-2">
@@ -76,14 +78,14 @@ function SerpBuildingState({ keyword, locationName, elapsed }: { keyword: string
                 <div className="text-[12.5px] font-semibold text-ink">{step.label}</div>
                 <div className="mt-0.5 text-[11.5px] text-muted">{step.note}</div>
               </div>
-              <span className="hidden shrink-0 font-mono text-[10px] text-muted-2 sm:block">step {index + 1}</span>
+              <span className="hidden shrink-0 font-mono text-[10px] text-muted-2 sm:block">{t('step')} {index + 1}</span>
             </div>
           ))}
         </div>
         <div className="relative mx-auto mt-6 flex max-w-[560px] flex-wrap items-center justify-between gap-3 rounded-2xl bg-contrast px-4 py-3 text-contrast-text">
           <div className="flex items-center gap-2.5 text-[12px] text-white/75">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-lime" aria-hidden="true" />
-            Working on it… you can switch to another tab and come back.
+            {t('Working on it… you can switch to another tab and come back.')}
           </div>
           <span className="font-mono text-[12px] font-semibold text-lime tnum">{formatElapsed(elapsed)}</span>
         </div>
@@ -111,6 +113,7 @@ export function SerpOverviewTab({
   onRetryFull,
   trackedDomains,
 }: SerpOverviewTabProps) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const [elapsed, setElapsed] = useState(0);
 
@@ -148,7 +151,7 @@ export function SerpOverviewTab({
 
   const handleRefresh = () => {
     const ok = window.confirm(
-      'Refresh the SERP overview live?\n\nDataForSEO will fetch a new Google SERP and resolve every publisher redirect. This bypasses the cache, costs roughly $0.06, and can take up to two minutes.',
+      t('Refresh the SERP overview live?\n\nDataForSEO will fetch a new Google SERP and resolve every publisher redirect. This bypasses the cache, costs roughly $0.06, and can take up to two minutes.'),
     );
     if (!ok) return;
     onRefreshFull();
@@ -157,7 +160,7 @@ export function SerpOverviewTab({
   const handleExport = () => {
     if (!data || !rows.length) return;
     exportSerpCsv(rows, volume, cpc, hasPaid, `serp-${keyword}-${locationCode}`);
-    toast(`Exported ${rows.length} SERP result${rows.length === 1 ? '' : 's'} to CSV.`, 'success');
+    toast(t('Exported {count} SERP results to CSV.', { count: rows.length }), 'success');
   };
 
   return (
@@ -169,15 +172,15 @@ export function SerpOverviewTab({
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">SERP overview</h2>
+              <h2 className="font-display text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">{t('SERP overview')}</h2>
               {data ? (
                 <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                  {rows.length} organic result{rows.length === 1 ? '' : 's'}
+                  {rows.length} {rows.length === 1 ? t('organic result') : t('organic results')}
                 </span>
               ) : null}
             </div>
             <p className="mt-1.5 max-w-[800px] text-[12.5px] leading-relaxed text-muted">
-              The live top 10 for “{keyword}” in {locationName}, with publisher links resolved, domain and page rank, backlinks, and estimated traffic from this query.
+              {t('The live top 10 for “{keyword}” in {location}, with publisher links resolved, domain and page rank, backlinks, and estimated traffic from this query.', { keyword, location: locationName })}
             </p>
           </div>
         </div>
@@ -189,8 +192,8 @@ export function SerpOverviewTab({
               target="_blank"
               rel="noopener noreferrer"
               className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-muted transition hover:border-ink/30 hover:text-ink"
-              title="Open this query on Google"
-              aria-label="Open this query on Google"
+              title={t('Open this query on Google')}
+              aria-label={t('Open this query on Google')}
             >
               <ExternalLink size={14} />
             </a>
@@ -200,8 +203,8 @@ export function SerpOverviewTab({
             onClick={handleRefresh}
             disabled={isFetching}
             className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-muted transition hover:border-ink/30 hover:text-ink disabled:opacity-45"
-            title="Refresh live SERP (bypasses cache, can take up to 2 minutes)"
-            aria-label="Refresh live SERP"
+            title={t('Refresh live SERP (bypasses cache, can take up to 2 minutes)')}
+            aria-label={t('Refresh live SERP')}
           >
             <RefreshCw size={14} className={isFetching && data ? 'animate-spin' : ''} />
           </button>
@@ -214,30 +217,30 @@ export function SerpOverviewTab({
         <ErrorPanel
           error={fullError}
           onRetry={onRetryFull}
-          title="Could not build the SERP overview"
+          title={t('Could not build the SERP overview')}
         />
       ) : data ? (
         <>
           {isFetching ? (
             <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[12px] text-muted">
               <span className="h-1.5 w-1.5 animate-gentle-pulse rounded-full bg-sky" />
-              Refreshing the live SERP — resolving publisher links can take up to two minutes. Showing the previous snapshot below.
+              {t('Refreshing the live SERP — resolving publisher links can take up to two minutes. Showing the previous snapshot below.')}
             </div>
           ) : null}
 
           <div className="card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="text-[11.5px] font-semibold text-muted">On this results page</span>
+                <span className="text-[11.5px] font-semibold text-muted">{t('On this results page')}</span>
                 <SerpFeatureChips features={data.itemTypes} size="sm" />
               </div>
               <div className="flex shrink-0 items-center gap-2 text-[11.5px] text-muted">
                 <Clock3 size={13} />
-                Fetched {formatRelative(data.fetchedAt)}
+                {t('Fetched')} {formatRelative(data.fetchedAt)}
                 {data.seResultsCount ? (
                   <>
                     <span className="text-muted-2">·</span>
-                    <span>{formatNumber(data.seResultsCount)} results reported</span>
+                    <span>{t('{count} results reported', { count: formatNumber(data.seResultsCount) })}</span>
                   </>
                 ) : null}
               </div>
@@ -247,19 +250,19 @@ export function SerpOverviewTab({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-lime/[0.09] px-5 py-3 text-[12px] sm:px-6">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                   <Target size={14} strokeWidth={2.1} className="text-ink-3" />
-                  Tracked domain{trackedDomains.length === 1 ? '' : 's'}
+                  {trackedDomains.length === 1 ? t('Tracked domain') : t('Tracked domains')}
                 </span>
                 {trackedMatches.map(({ target, match }) => (
                   <span
                     key={target.domain}
                     className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-2"
-                    title={target.listName ? `Configured on the list “${target.listName}”` : 'Tracked domain'}
+                    title={target.listName ? t('Configured on the list “{name}”', { name: target.listName }) : t('Tracked domain')}
                   >
                     <span className="font-semibold text-ink">{target.domain}</span>
                     {match ? (
-                      <span className="rounded-full bg-lime px-2 py-0.5 text-[10.5px] font-bold text-on-accent">Position #{match.position}</span>
+                      <span className="rounded-full bg-lime px-2 py-0.5 text-[10.5px] font-bold text-on-accent">{t('Position')} #{match.position}</span>
                     ) : (
-                      <span className="text-muted">not in the top 10</span>
+                      <span className="text-muted">{t('not in the top 10')}</span>
                     )}
                   </span>
                 ))}
@@ -271,9 +274,9 @@ export function SerpOverviewTab({
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-2 text-muted">
                   <Search size={19} />
                 </span>
-                <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">No organic results returned</h3>
+                <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">{t('No organic results returned')}</h3>
                 <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-muted">
-                  Google returned no organic results for “{keyword}” in {locationName}, or the SERP contained only non-organic elements.
+                  {t('Google returned no organic results for “{keyword}” in {location}, or the SERP contained only non-organic elements.', { keyword, location: locationName })}
                 </p>
               </div>
             ) : (
@@ -281,31 +284,31 @@ export function SerpOverviewTab({
                 <table className="w-full min-w-[1080px] text-left">
                   <thead>
                     <tr className="border-b border-line bg-surface-2/75 text-[11.5px] font-semibold text-muted">
-                      <th className="w-[54px] px-3 py-3 pl-5 text-center">Pos.</th>
-                      <th className="px-3 py-3">Page</th>
+                      <th className="w-[54px] px-3 py-3 pl-5 text-center">{t('Pos.')}</th>
+                      <th className="px-3 py-3">{t('Page')}</th>
                       <th className="w-[72px] px-3 py-3 text-right">
                         <span className="inline-flex items-center gap-1" title="DataForSEO Domain Rank on a 0–100 scale">
-                          DR <Hint text="DataForSEO Domain Rank on a 0–100 scale, based on the domain's backlink profile." />
+                          {t('DR')} <Hint text="DataForSEO Domain Rank on a 0–100 scale, based on the domain's backlink profile." />
                         </span>
                       </th>
                       <th className="w-[72px] px-3 py-3 text-right">
                         <span className="inline-flex items-center gap-1" title="DataForSEO Page Rank on a 0–100 scale">
-                          PR <Hint text="DataForSEO Page Rank on a 0–100 scale for this specific URL." />
+                          {t('PR')} <Hint text="DataForSEO Page Rank on a 0–100 scale for this specific URL." />
                         </span>
                       </th>
                       <th className="w-[96px] px-3 py-3 text-right">
                         <span className="inline-flex items-center gap-1" title="Backlinks pointing to this URL">
-                          Backlinks <Hint text="Total backlinks pointing to this URL, from DataForSEO Backlinks." />
+                          {t('Backlinks')} <Hint text="Total backlinks pointing to this URL, from DataForSEO Backlinks." />
                         </span>
                       </th>
                       <th className="w-[108px] px-3 py-3 text-right">
                         <span className="inline-flex items-center gap-1" title="Estimated organic visits from this query">
-                          Est. traffic <Hint text="Estimated monthly organic clicks from this query only: search volume × DataForSEO's CTR for this position, adjusted by 0.81 when paid ads are present on the SERP." />
+                          {t('Est. traffic')} <Hint text="Estimated monthly organic clicks from this query only: search volume × DataForSEO's CTR for this position, adjusted by 0.81 when paid ads are present on the SERP." />
                         </span>
                       </th>
                       <th className="w-[108px] px-3 py-3 pr-5 text-right">
                         <span className="inline-flex items-center gap-1" title="Estimated value of the traffic from this query">
-                          Traffic value <Hint text="Estimated monthly traffic from this query × the keyword's average CPC. A rough value of the organic visibility this ranking represents." />
+                          {t('Traffic value')} <Hint text="Estimated monthly traffic from this query × the keyword's average CPC. A rough value of the organic visibility this ranking represents." />
                         </span>
                       </th>
                     </tr>
@@ -341,7 +344,7 @@ export function SerpOverviewTab({
                               <Favicon domain={row.domain} size={32} className="mt-0.5" />
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted">
-                                  <span className="font-semibold text-ink-2">{unresolved ? 'Unresolved Google redirect' : row.domain}</span>
+                                  <span className="font-semibold text-ink-2">{unresolved ? t('Unresolved Google redirect') : row.domain}</span>
                                   {tracked ? (
                                     <span
                                       className="inline-flex items-center gap-1 rounded-full bg-lime px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-on-accent"
@@ -352,10 +355,10 @@ export function SerpOverviewTab({
                                   ) : null}
                                   <span className="text-muted-2">·</span>
                                   <span className="max-w-[420px] truncate font-mono text-[10.5px] text-muted-2" title={unresolved ? 'DataForSEO could not resolve this redirect to a publisher URL' : row.url}>
-                                    {unresolved ? 'DataForSEO could not resolve this link' : row.displayUrl}
+                                    {unresolved ? t('DataForSEO could not resolve this link') : row.displayUrl}
                                   </span>
-                                  {row.isFeaturedSnippet ? <span className="rounded-md bg-lime/50 px-1.5 py-0.5 text-[9.5px] font-semibold text-ink">Featured snippet</span> : null}
-                                  {row.isVideo ? <span className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[9.5px] font-medium text-muted">Video</span> : null}
+                                  {row.isFeaturedSnippet ? <span className="rounded-md bg-lime/50 px-1.5 py-0.5 text-[9.5px] font-semibold text-ink">{t('Featured snippet')}</span> : null}
+                                  {row.isVideo ? <span className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[9.5px] font-medium text-muted">{t('Video')}</span> : null}
                                 </div>
                                 <a
                                   href={row.url}
@@ -430,7 +433,7 @@ export function SerpOverviewTab({
           {data.peopleAlsoAsk.length || data.relatedSearches.length ? (
             <div className={`grid gap-5 ${data.peopleAlsoAsk.length && data.relatedSearches.length ? 'lg:grid-cols-2' : ''}`}>
               {data.peopleAlsoAsk.length ? (
-                <Panel title="People also ask" subtitle="Questions Google surfaces for this query" action={<HelpCircle size={16} className="text-muted" />}>
+                <Panel title={t('People also ask')} subtitle={t('Questions Google surfaces for this query')} action={<HelpCircle size={16} className="text-muted" />}>
                   <div className={`grid gap-2 ${data.relatedSearches.length ? '' : 'sm:grid-cols-2'}`}>
                     {data.peopleAlsoAsk.map((question) => (
                       <a
@@ -448,7 +451,7 @@ export function SerpOverviewTab({
                 </Panel>
               ) : null}
               {data.relatedSearches.length ? (
-                <Panel title="Related searches" subtitle="Queries from the “Related searches” block on this SERP" action={<Globe2 size={16} className="text-muted" />}>
+                <Panel title={t('Related searches')} subtitle={t('Queries from the “Related searches” block on this SERP')} action={<Globe2 size={16} className="text-muted" />}>
                   <div className="flex flex-wrap gap-2">
                     {data.relatedSearches.map((term) => (
                       <a

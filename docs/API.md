@@ -7,7 +7,7 @@ All request and response bodies are JSON unless noted. JSON body limit is **2 MB
 - **Shared endpoints** exist on both editions (`main` Freelancer and `agency` Agency).
 - **Freelancer-only endpoints** (`/api/settings/*`) are not registered in Agency.
 - **Agency-only endpoints** are marked below and exist only on the `agency` branch.
-- **Planned endpoints** are marked as such and are not implemented yet.
+- **Agency reports endpoints** (`/api/reports*`, `/api/public/reports*`) are implemented on the `agency` branch; see the dedicated section below.
 
 ## Conventions
 
@@ -378,21 +378,68 @@ All shared endpoints listed above are available with these differences:
 - All list routes operate only on the signed-in user's workspace; IDs from another workspace behave as not found.
 - Live DataForSEO usage is recorded against `workspace_id` and `user_id`; budget cap checks use workspace monthly spend.
 
-## Planned endpoints (not implemented yet)
+## Agency reports endpoints (`agency` branch)
 
-The following are specified in `docs/AGENCY_PLAN.md` §4–§5 for the Agency reports milestone but **do not exist in the current codebase**:
+Reports are implemented in `server/agency/reports.ts` and wired in `server/agency/app.ts`. Management routes require an authenticated session + CSRF header on mutations. Public routes are registered **before** the Agency auth middleware and require no session.
 
-- `GET /api/reports?projectId=`
-- `POST /api/reports`
-- `GET /api/reports/:id`
-- `PATCH /api/reports/:id`
-- `POST /api/reports/:id/revoke`
-- `DELETE /api/reports/:id`
-- `GET /api/public/reports/:token`
-- `POST /api/public/reports/:token/unlock`
-- SPA route `GET /r/:token`
+### Management routes (authenticated)
 
-Planned semantics: immutable versioned snapshot per publish, hashed share token returned once, optional password hash, expiry/revocation, view tracking, no credentials/costs/internal IDs/other projects, `Cache-Control: no-store` on public endpoints, generic 404 for invalid/revoked/expired token. The `reports`, `report_views`, and `audit_log` tables already exist in the Agency migration.
+| Method & path | Role | Body / params | Success response |
+|---|---|---|---|
+| `GET /api/reports?projectId=` | admin, editor | optional `projectId` filter | `{ reports: ReportMetadata[] }` (workspace-scoped, newest first; includes any project in the workspace) |
+| `POST /api/reports` | admin, editor | `CreateReportInput` (below) | `201 { report: ReportMetadata, shareUrl }`, `Cache-Control: no-store` |
+| `GET /api/reports/:id` | admin, editor | — | `{ report: ReportMetadata, snapshot: ReportSnapshot }` (preview of the immutable snapshot) |
+| `PATCH /api/reports/:id` | admin or report creator | `{ title?, expiresAt?, password? }` | `{ report: ReportMetadata }` |
+| `POST /api/reports/:id/revoke` | admin or report creator | `{}` | `{ report: ReportMetadata }` (`status: "revoked"`) |
+| `DELETE /api/reports/:id` | **admin only** | — | `{ ok: true }` (deletes report + its view history) |
+
+`CreateReportInput`:
+
+```json
+{
+  "projectId": "lst_…",
+  "title": "Q1 SEO Keyword Report",
+  "location": 2840,
+  "language": "en",
+  "sections": ["summary", "keywords", "positions", "notes"],
+  "keywordSelection": ["seo tools", "keyword research"],
+  "notes": "Focus on quick wins first.",
+  "branding": { "agencyName": "Example SEO Studio" },
+  "expiresAt": "2026-06-30T23:59:59.000Z",
+  "password": "client-pass",
+  "refresh": false,
+  "supersedesReportId": null
+}
+```
+
+- `projectId` must be a list/project in the caller's workspace; empty projects fail with `400 NO_KEYWORDS`.
+- `title` required, 1–140 chars (`INVALID_REPORT_TITLE`). `notes` optional plain text up to 4000 chars (`INVALID_REPORT_NOTES`); rendered as plain text (no HTML/markdown injection).
+- `location`/`language` use the same resolution as research endpoints (default US / `en`).
+- `sections` defaults to `["summary","keywords","positions","notes"]` when a tracked domain exists, otherwise `["summary","keywords","notes"]`. `positions` is removed automatically if the project has no tracked domain; at least one valid section is required (`INVALID_REPORT_SECTIONS`).
+- `keywordSelection` optional subset of project keywords (case-insensitive, project order preserved); omitted = all keywords. Empty/invalid selection → `INVALID_KEYWORD_SELECTION`.
+- `password` optional: non-empty must be 4–200 chars (`INVALID_REPORT_PASSWORD`); hashed with scrypt. Empty/null = unprotected.
+- `expiresAt` optional ISO/date string in the future (`INVALID_REPORT_EXPIRY`); null/empty = no expiry.
+- `branding.agencyName` optional ≤120 chars; falls back to workspace `agencyName` or workspace name.
+- `refresh: false` (default) is **cache-only**: never calls DataForSEO; uses cached overview rows/positions where available and still lists keywords without cached metrics (with empty metrics and `dataAsOf: null`). `refresh: true` uses the regular paid, budget-checked services (`getBulkOverview` + `getListPositions` with refresh), charges workspace usage, and fails (e.g. `NO_CREDENTIALS`, `BUDGET_CAP`) without creating a report. Use `GET /api/projects/refresh/estimate?location=&language=&listIds=<projectId>` for a pre-publish estimate.
+- `supersedesReportId` optional: must reference an existing report in the same workspace and same project (`INVALID_SUPERSEDES_REPORT`); publishing a new version never revokes the old link automatically.
+- Each publish creates a new random share token (32 bytes base64url); only its SHA-256 hash and last-6-char `tokenHint` are stored. `shareUrl` is `${QUERYFERN_PUBLIC_URL || request origin}/r/<token>` and is returned **only once**.
+- Snapshot version 1 payload (`ReportSnapshot`) includes `title`, `generatedAt`, `dataAsOf`, `refreshed`, `market` (`location {code,name,iso}` + `language {code,name}`), `sections`, `project {name,description,targetDomain}`, `branding {agencyName,workspaceName}`, `keywords` (explicit whitelist: keyword, volume, kd, cpc, competition, competitionLevel, intent, foreignIntents, trends, monthly, serpFeatures, coreKeyword, lastUpdated, lowTopBid, highTopBid, avgBacklinks, avgReferringDomains, avgMainDomainRank, trafficPotential), optional `positions {domain, items[{keyword,position}], foundCount, totalCount}`, and `notes`. It never contains costs, credentials, workspace/user/record IDs, emails, raw tokens, or data from other projects.
+- `ReportMetadata`: `{ id, projectId, projectName, title, createdBy: { id, name } | null, tokenHint, passwordProtected, status: "active" | "revoked" | "expired", createdAt, publishedAt, expiresAt, revokedAt, viewCount, lastViewedAt, supersedesReportId, snapshotVersion }`. `status` is computed from `revokedAt` and `expiresAt`.
+- `PATCH` updates only title, expiry, and password (never snapshot keyword data). Setting `password: null`/`""` clears protection; a non-empty password hashes a new one. Changing title also updates `snapshot.title`. `expiresAt: null`/`""` clears expiry. Extending an expired report's expiry makes the original link active again unless it was revoked. `404 REPORT_NOT_FOUND`; editor editing someone else's report → `403 REPORT_FORBIDDEN`.
+- Editors can list/preview all workspace reports and manage (edit/revoke) only reports they created; admins can manage all and delete. Deleting or revoking requires a CSRF header. Audit actions: `report.published`, `report.updated`, `report.revoked`, `report.deleted` (no passwords/tokens in metadata).
+
+### Public routes (no authentication)
+
+| Method & path | Body | Response |
+|---|---|---|
+| `GET /api/public/reports/:token` | — | `{ passwordRequired: true }` or `{ passwordRequired: false, snapshot: ReportSnapshot }` |
+| `POST /api/public/reports/:token/unlock` | `{ password: string }` | `{ passwordRequired: false, snapshot: ReportSnapshot }` |
+
+- Any unknown, revoked, expired, or malformed token returns the same generic `404 { "error": "This report link is unavailable.", "code": "REPORT_UNAVAILABLE" }` with `Cache-Control: no-store`.
+- For password-protected reports, `GET` returns only `{ passwordRequired: true }` (no snapshot/metadata leak). `POST .../unlock` verifies the scrypt hash; wrong/missing password → `401 REPORT_PASSWORD_INVALID`; unprotected reports return the snapshot for any unlock body.
+- Every successful public snapshot response (direct GET for an unprotected report, or successful password unlock) records a `report_views` row and increments the management `viewCount`. `viewer_key` is a SHA-256 hash of report ID + UTC day + IP + user-agent; raw IPs are never stored. `Cache-Control: no-store` is set on all public report responses.
+- The browser SPA route `GET /r/:token` serves the Agency frontend, which renders the read-only report document (KPI summary, keyword table, optional positions/notes, branding, print/save-as-PDF button and `@media print` styles). It shows a compact language selector, never the workspace shell, credentials, costs, or edit controls.
+- Rate limiting for public unlock/view endpoints is still a planned hardening item (currently only scrypt verification cost and generic errors protect the endpoint).
 
 ## Error code reference
 
@@ -435,14 +482,16 @@ Planned semantics: immutable versioned snapshot per publish, hashed share token 
 | 400 | `LAST_ADMIN`, `CANNOT_DELETE_SELF` | Member safety guards. |
 | 401 | `UNAUTHENTICATED`, `SESSION_EXPIRED`, `INVALID_CREDENTIALS` | Missing/expired session or bad login. |
 | 403 | `CSRF_FAILED`, `ADMIN_ONLY`, `PASSWORD_CHANGE_REQUIRED`, `INVALID_SETUP_TOKEN`, `NO_WORKSPACE` | Authorization/guard failures. |
-| 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND` | Missing resource in the session's workspace. |
+| 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND`, `REPORT_NOT_FOUND` | Missing resource in the session's workspace (or unavailable public report token → `REPORT_UNAVAILABLE`). |
+| 400 | `INVALID_REPORT_TITLE`, `INVALID_REPORT_NOTES`, `INVALID_REPORT_EXPIRY`, `INVALID_REPORT_PASSWORD`, `INVALID_REPORT_SECTIONS`, `INVALID_KEYWORD_SELECTION`, `INVALID_PROJECT`, `INVALID_SUPERSEDES_REPORT` | Report create/update validation. |
+| 400/401 | `REPORT_PASSWORD_INVALID` (401), `REPORT_UNAVAILABLE` (404), `REPORT_SNAPSHOT_INVALID` (500), `REPORT_FORBIDDEN` (403) | Public unlock / report access errors. |
 | 409 | `ALREADY_SETUP`, `EMAIL_EXISTS` | Setup already completed / duplicate email. |
 | 429 | `ACCOUNT_LOCKED` | Login lockout active. |
 | 500 | `ENCRYPTION_KEY_MISSING`, `ENCRYPTION_KEY_INVALID`, `CREDENTIALS_DECRYPT_FAILED`, `USER_CREATE_FAILED` | Server crypto/state errors. |
 
 ### Audit log actions
 
-Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`. Report events are planned with the report feature. Passwords/tokens are never written to metadata.
+Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`, `report.published`, `report.updated`, `report.revoked`, `report.deleted`. Passwords/tokens are never written to metadata.
 
 ## DataForSEO endpoint map
 

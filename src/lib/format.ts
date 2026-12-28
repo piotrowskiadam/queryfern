@@ -1,21 +1,53 @@
-const compactFormatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const fullFormatter = new Intl.NumberFormat('en-US');
+import { getActiveLocale, t } from '../i18n/translations';
+
+const numberFormatCache = new Map<string, Intl.NumberFormat>();
+const dateFormatCache = new Map<string, Intl.DateTimeFormat>();
+const relativeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
+
+function numberFormat(options: Intl.NumberFormatOptions, locale = getActiveLocale()): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = numberFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, options);
+    numberFormatCache.set(key, formatter);
+  }
+  return formatter;
+}
+
+function dateFormat(options: Intl.DateTimeFormatOptions, locale = getActiveLocale()): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let formatter = dateFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormatCache.set(key, formatter);
+  }
+  return formatter;
+}
+
+function relativeFormat(locale = getActiveLocale()): Intl.RelativeTimeFormat {
+  let formatter = relativeFormatCache.get(locale);
+  if (!formatter) {
+    formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'narrow' });
+    relativeFormatCache.set(locale, formatter);
+  }
+  return formatter;
+}
 
 export function formatCompact(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  if (Math.abs(value) < 1000) return fullFormatter.format(value);
-  return compactFormatter.format(value).replace('.0', '');
+  if (Math.abs(value) < 1000) return numberFormat({ maximumFractionDigits: 0 }).format(value);
+  return numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(value);
 }
 
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return fullFormatter.format(Math.round(value));
+  return numberFormat({ maximumFractionDigits: 0 }).format(Math.round(value));
 }
 
 export function formatCurrency(value: number | null | undefined, options: { cents?: boolean } = {}): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   const cents = options.cents ?? (Math.abs(value) < 100);
-  return new Intl.NumberFormat('en-US', {
+  return numberFormat({
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: cents ? 2 : 0,
@@ -25,19 +57,29 @@ export function formatCurrency(value: number | null | undefined, options: { cent
 
 export function formatCost(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  if (value === 0) return 'Free · cached';
-  if (value < 0.01) return `$${value.toFixed(4)}`;
-  return `$${value.toFixed(3)}`;
+  if (value === 0) return t('Free · cached');
+  const digits = value < 0.01 ? 4 : 3;
+  return numberFormat({
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
 }
 
 export function formatPercent(value: number | null | undefined, digits = 0): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}%`;
+  const formatted = numberFormat({
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: 'exceptZero',
+  }).format(value);
+  return `${formatted}%`;
 }
 
 export function formatSignedPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return `${value > 0 ? '+' : ''}${formatNumber(value)}%`;
+  return `${numberFormat({ maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(value)}%`;
 }
 
 /** DataForSEO returns timestamps like "2026-12-16 01:57:49 +00:00". */
@@ -53,13 +95,13 @@ export function formatDate(value: string | Date | null | undefined, options: { m
   const date = typeof value === 'string' ? parseDfsDate(value) : value;
   if (!date) return '—';
   const { month = 'short', year = true, time = false } = options;
-  const formatted = new Intl.DateTimeFormat('en-US', {
+  const formatted = dateFormat({
     month,
     day: 'numeric',
     ...(year ? { year: 'numeric' } : {}),
   }).format(date);
   if (!time) return formatted;
-  return `${formatted} · ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date)}`;
+  return `${formatted} · ${dateFormat({ hour: 'numeric', minute: '2-digit' }).format(date)}`;
 }
 
 export function formatRelative(value: string | Date | null | undefined): string {
@@ -68,23 +110,23 @@ export function formatRelative(value: string | Date | null | undefined): string 
   if (Number.isNaN(date.getTime())) return '—';
   const diffMs = Date.now() - date.getTime();
   const minutes = Math.round(diffMs / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1) return t('just now');
+  if (minutes < 60) return relativeFormat().format(-minutes, 'minute');
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return relativeFormat().format(-hours, 'hour');
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
+  if (days < 30) return relativeFormat().format(-days, 'day');
   return formatDate(date);
 }
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 export function monthLabel(year: number, month: number): string {
-  return `${MONTHS_SHORT[Math.max(0, Math.min(11, month - 1))]} ${String(year).slice(2)}`;
+  const date = new Date(Date.UTC(year, Math.max(0, Math.min(11, month - 1)), 1));
+  return dateFormat({ month: 'short', year: '2-digit', timeZone: 'UTC' }).format(date);
 }
 
 export function monthLabelLong(year: number, month: number): string {
-  return `${MONTHS_SHORT[Math.max(0, Math.min(11, month - 1))]} ${year}`;
+  const date = new Date(Date.UTC(year, Math.max(0, Math.min(11, month - 1)), 1));
+  return dateFormat({ month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
 export function capitalize(value: string | null | undefined): string {
@@ -95,13 +137,51 @@ export function capitalize(value: string | null | undefined): string {
 export function kdInfo(kd: number | null | undefined): { label: string; color: string; soft: string; description: string } {
   const soft = (variable: string) => `color-mix(in srgb, var(${variable}) 15%, transparent)`;
   if (kd === null || kd === undefined) {
-    return { label: 'Unknown', color: 'var(--color-muted-2)', soft: soft('--color-muted-2'), description: 'Difficulty data is not available for this keyword.' };
+    return {
+      label: t('Unknown'),
+      color: 'var(--color-muted-2)',
+      soft: soft('--color-muted-2'),
+      description: t('Difficulty data is not available for this keyword.'),
+    };
   }
-  if (kd <= 10) return { label: 'Very easy', color: 'var(--kd-very-easy)', soft: soft('--kd-very-easy'), description: 'A new page with a modest link profile can compete.' };
-  if (kd <= 30) return { label: 'Easy', color: 'var(--kd-easy)', soft: soft('--kd-easy'), description: 'Reachable with focused content and a few quality links.' };
-  if (kd <= 50) return { label: 'Medium', color: 'var(--kd-medium)', soft: soft('--kd-medium'), description: 'Needs strong on-page relevance and a solid link profile.' };
-  if (kd <= 70) return { label: 'Hard', color: 'var(--kd-hard)', soft: soft('--kd-hard'), description: 'Competitive — established sites and meaningful links are required.' };
-  return { label: 'Very hard', color: 'var(--kd-very-hard)', soft: soft('--kd-very-hard'), description: 'Dominated by authoritative pages with heavy link profiles.' };
+  if (kd <= 10) {
+    return {
+      label: t('Very easy'),
+      color: 'var(--kd-very-easy)',
+      soft: soft('--kd-very-easy'),
+      description: t('A new page with a modest link profile can compete.'),
+    };
+  }
+  if (kd <= 30) {
+    return {
+      label: t('Easy'),
+      color: 'var(--kd-easy)',
+      soft: soft('--kd-easy'),
+      description: t('Reachable with focused content and a few quality links.'),
+    };
+  }
+  if (kd <= 50) {
+    return {
+      label: t('Medium'),
+      color: 'var(--kd-medium)',
+      soft: soft('--kd-medium'),
+      description: t('Needs strong on-page relevance and a solid link profile.'),
+    };
+  }
+  if (kd <= 70) {
+    return {
+      label: t('Hard'),
+      color: 'var(--kd-hard)',
+      soft: soft('--kd-hard'),
+      description: t('Competitive — established sites and meaningful links are required.'),
+    };
+  }
+  return {
+    label: t('Very hard'),
+    color: 'var(--kd-very-hard)',
+    soft: soft('--kd-very-hard'),
+    description: t('Dominated by authoritative pages with heavy link profiles.'),
+  };
 }
 
 export function intentColor(intent: string | null | undefined): { color: string; bg: string } {
@@ -191,7 +271,8 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 export function featureLabel(key: string): string {
-  return FEATURE_LABELS[key] || key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  const english = FEATURE_LABELS[key] || key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  return t(english);
 }
 
 export function isNoteworthyFeature(key: string): boolean {

@@ -5,6 +5,7 @@ import { SearchBar } from '../components/SearchBar';
 import { useLocations } from '../lib/hooks';
 import { clearRecentSearches, getMarketPrefs, useRecentSearches } from '../lib/recent';
 import { formatRelative } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 const QUICK_SEARCHES = ['keyword research', 'project management software', 'best coffee grinder', 'digital marketing'];
 
@@ -32,6 +33,7 @@ const FEATURES = [
 ];
 
 export function LandingPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const locationsQuery = useLocations();
@@ -56,19 +58,19 @@ export function LandingPage() {
               <span className="grid h-4 w-4 place-items-center rounded-full bg-lime text-on-accent">
                 <Sparkles size={10} strokeWidth={2.4} />
               </span>
-              Keyword research workspace
+              {t('Keyword research workspace')}
               <span className="text-muted-2">·</span>
-              <span className="text-muted">DataForSEO data</span>
+              <span className="text-muted">{t('DataForSEO data')}</span>
             </div>
             <h1 className="font-display mt-6 max-w-[760px] text-[46px] font-semibold leading-[0.96] tracking-[-0.045em] text-ink sm:text-[62px] lg:text-[72px]">
-              Find the keywords{' '}
+              {t('Find the keywords')}{' '}
               <span className="relative inline-block whitespace-nowrap">
                 <span className="absolute inset-x-0 bottom-[0.08em] -z-0 h-[0.24em] -rotate-[1.2deg] rounded-sm bg-lime" aria-hidden="true" />
-                <span className="relative">worth winning.</span>
+                <span className="relative">{t('worth winning.')}</span>
               </span>
             </h1>
             <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-muted sm:text-[16px]">
-              Search any keyword to see its search volume, ranking difficulty, traffic potential, live SERP, and hundreds of keyword ideas — all in one fast workspace.
+              {t('Search any keyword to see its search volume, ranking difficulty, traffic potential, live SERP, and hundreds of keyword ideas — all in one fast workspace.')}
             </p>
 
             <div className="mt-7 max-w-[820px]">
@@ -76,7 +78,7 @@ export function LandingPage() {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-[12px] font-medium text-muted">Try a search</span>
+              <span className="mr-1 text-[12px] font-medium text-muted">{t('Try a search')}</span>
               {QUICK_SEARCHES.map((keyword) => (
                 <button
                   key={keyword}
@@ -94,7 +96,7 @@ export function LandingPage() {
           <aside className="hidden xl:block">
             <div className="card overflow-hidden p-5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">In this workspace</span>
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{t('In this workspace')}</span>
                 <span className="h-2 w-2 rounded-full bg-lime-2 ring-4 ring-lime/30" />
               </div>
               <div className="mt-4 space-y-3.5">
@@ -106,15 +108,15 @@ export function LandingPage() {
                   ['Ideas', 'Matching, related, more'],
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-center justify-between gap-3 border-b border-line/70 pb-3 text-[12.5px] last:border-b-0 last:pb-0">
-                    <span className="font-medium text-ink">{label}</span>
-                    <span className="text-right text-[11px] text-muted">{value}</span>
+                    <span className="font-medium text-ink">{t(label)}</span>
+                    <span className="text-right text-[11px] text-muted">{t(value)}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-5 rounded-xl bg-contrast px-3.5 py-3 text-contrast-text">
-                <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/45">Pay only for what you fetch</div>
+                <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/45">{t('Pay only for what you fetch')}</div>
                 <p className="mt-1.5 text-[11.5px] leading-relaxed text-white/70">
-                  Every request is cached locally. A live keyword overview costs about <span className="font-semibold text-lime">$0.012</span> on DataForSEO.
+                  {t('Every request is cached locally. A live keyword overview costs about')} <span className="font-semibold text-lime">$0.012</span> {t('on DataForSEO.')}
                 </p>
               </div>
             </div>
@@ -126,14 +128,14 @@ export function LandingPage() {
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 font-display text-[19px] font-semibold text-ink">
                 <Clock3 size={17} strokeWidth={2} className="text-muted" />
-                Pick up where you left off
+                {t('Pick up where you left off')}
               </h2>
               <button
                 type="button"
                 onClick={clearRecentSearches}
                 className="focus-ring inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-medium text-muted transition hover:bg-surface hover:text-ink"
               >
-                <Trash2 size={12} /> Clear history
+                <Trash2 size={12} /> {t('Clear history')}
               </button>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -168,13 +170,13 @@ export function LandingPage() {
         <section className="mt-14">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">One search, every angle</span>
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted">{t('One search, every angle')}</span>
               <h2 className="font-display mt-2 text-[28px] font-semibold leading-tight tracking-[-0.035em] text-ink sm:text-[34px]">
-                Everything you need to judge a keyword.
+                {t('Everything you need to judge a keyword.')}
               </h2>
             </div>
             <p className="max-w-[360px] text-[12.5px] leading-relaxed text-muted">
-              Queryfern brings DataForSEO&apos;s keyword, SERP, clickstream, and backlink data into one focused research workspace.
+              {t('Queryfern brings DataForSEO’s keyword, SERP, clickstream, and backlink data into one focused research workspace.')}
             </p>
           </div>
           <div className="mt-7 grid gap-x-8 gap-y-7 border-t border-line-strong/70 pt-7 sm:grid-cols-2 lg:grid-cols-4">
@@ -186,8 +188,8 @@ export function LandingPage() {
                     <Icon size={18} strokeWidth={1.9} />
                   </span>
                   <div>
-                    <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">{feature.title}</h3>
-                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{feature.text}</p>
+                    <h3 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">{t(feature.title)}</h3>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{t(feature.text)}</p>
                   </div>
                 </div>
               );
@@ -196,9 +198,9 @@ export function LandingPage() {
         </section>
 
         <footer className="mt-16 flex flex-col gap-2 border-t border-line pt-6 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>Queryfern is an independent keyword research workspace powered by DataForSEO.</span>
+          <span>{t('Queryfern is an independent keyword research workspace powered by DataForSEO.')}</span>
           <span className="inline-flex items-center gap-1.5">
-            <Search size={12} /> Press <span className="kbd">/</span> or <span className="kbd">⌘K</span> to search
+            <Search size={12} /> {t('Press')} <span className="kbd">/</span> {t('or')} <span className="kbd">⌘K</span> {t('to search')}
           </span>
         </footer>
       </div>

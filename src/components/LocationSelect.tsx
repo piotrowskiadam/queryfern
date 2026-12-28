@@ -3,6 +3,7 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 import type { LocationOption } from '../../shared/types';
 import { defaultLanguageFor } from '../lib/keywords';
 import { countryFlag } from '../lib/flags';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface LocationSelectProps {
   locations: LocationOption[];
@@ -25,6 +26,7 @@ export function LocationSelect({
   menuWidth = 320,
   compactOnMobile = false,
 }: LocationSelectProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
@@ -80,7 +82,7 @@ export function LocationSelect({
         className={`focus-ring inline-flex items-center gap-1.5 rounded-full font-medium text-ink transition hover:bg-surface-2 ${
           size === 'sm' ? 'h-8 px-2.5 text-[12px]' : 'h-9 px-3 text-[12.5px]'
         }`}
-        title="Change market"
+        title={t('Change market')}
       >
         <span className="shrink-0 text-[15px] leading-none" aria-hidden="true">
           {countryFlag(selected.iso)}
@@ -105,15 +107,15 @@ export function LocationSelect({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search countries…"
+                placeholder={t('Search countries…')}
                 className="input input-sm pl-8"
                 autoFocus
               />
             </div>
           </div>
-          <div className="scroll-thin max-h-[304px] overflow-y-auto p-1.5" role="listbox" aria-label="Market">
+          <div className="scroll-thin max-h-[304px] overflow-y-auto p-1.5" role="listbox" aria-label={t('Market')}>
             {filtered.length === 0 ? (
-              <div className="px-3 py-6 text-center text-[12.5px] text-muted">No markets match “{query}”.</div>
+              <div className="px-3 py-6 text-center text-[12.5px] text-muted">{t('No markets match “{query}”.', { query })}</div>
             ) : (
               filtered.map((location) => {
                 const active = location.code === selected.code;
@@ -164,7 +166,7 @@ export function LocationSelect({
             )}
           </div>
           <div className="flex items-center justify-between border-t border-line bg-surface-2/60 px-3.5 py-2 text-[10.5px] text-muted">
-            <span>{filtered.length} markets</span>
+            <span>{t('{count} markets', { count: filtered.length })}</span>
             <span>Google · DataForSEO</span>
           </div>
         </div>

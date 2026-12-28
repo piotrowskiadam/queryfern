@@ -6,6 +6,7 @@ import type { KeywordList } from '../../shared/types';
 import { api, ApiClientError } from '../lib/api';
 import { parseBulkInput } from '../lib/keywords';
 import { useToast } from './Toast';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface AddKeywordsDrawerProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface AddKeywordsDrawerProps {
 }
 
 export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [text, setText] = useState('');
@@ -84,10 +86,10 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
     mutationFn: (keywords: string[]) => api.addToList(list.id, keywords),
     onSuccess: (data, submitted) => {
       syncList(data.list);
-      toast(`Added ${submitted.length} keyword${submitted.length === 1 ? '' : 's'} to “${data.list.name}”.`, 'success');
+      toast(t('Added {count} keyword(s) to “{name}”.', { count: submitted.length, name: data.list.name }), 'success');
       onClose();
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not add keywords.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not add keywords.'), 'error'),
   });
 
   const removeMutation = useMutation({
@@ -95,9 +97,9 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
     onSuccess: (result, keyword) => {
       syncList(result.list);
       if (editingKeyword?.toLowerCase() === keyword.toLowerCase()) cancelEdit();
-      toast(`Removed “${keyword}” from the list.`, 'success');
+      toast(t('Removed “{keyword}” from the list.', { keyword }), 'success');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not remove the keyword.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not remove the keyword.'), 'error'),
   });
 
   const renameMutation = useMutation({
@@ -108,10 +110,10 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
       setFlashKeyword(payload.to);
       if (flashTimer.current) window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setFlashKeyword(null), 1100);
-      toast(`Renamed keyword to “${payload.to}”.`, 'success');
+      toast(t('Renamed keyword to “{keyword}”.', { keyword: payload.to }), 'success');
     },
     onError: (error) => {
-      const message = error instanceof ApiClientError ? error.message : 'Could not rename the keyword.';
+      const message = error instanceof ApiClientError ? error.message : t('Could not rename the keyword.');
       setEditError(message);
       toast(message, 'error');
     },
@@ -137,11 +139,11 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
     if (!editingKeyword) return;
     const next = editText.replace(/\s+/g, ' ').trim();
     if (!next) {
-      setEditError('Enter a new keyword.');
+      setEditError(t('Enter a new keyword.'));
       return;
     }
     if (next.length > 120) {
-      setEditError('Keywords must be 120 characters or fewer.');
+      setEditError(t('Keywords must be 120 characters or fewer.'));
       return;
     }
     if (next === editingKeyword) {
@@ -171,15 +173,15 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Quick add and edit keywords"
+        aria-label={t('Quick add and edit keywords')}
         className="animate-slide-in-right relative flex h-full w-full max-w-[470px] flex-col border-l border-line bg-surface shadow-[var(--shadow-pop)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4 pt-5 sm:px-6">
           <div className="min-w-0">
-            <div className="eyebrow mb-1.5">Keyword list</div>
-            <h2 className="font-display text-[24px] font-semibold leading-tight text-ink">Quick add &amp; edit keywords</h2>
+            <div className="eyebrow mb-1.5">{t('Keyword list')}</div>
+            <h2 className="font-display text-[24px] font-semibold leading-tight text-ink">{t('Quick add & edit keywords')}</h2>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-              Add or edit keywords in <span className="font-semibold text-ink-2">“{list.name}”</span>. {remaining} slot{remaining === 1 ? '' : 's'} left.
+              {t('Add or edit keywords in')} <span className="font-semibold text-ink-2">“{list.name}”</span>. {remaining} {remaining === 1 ? t('slot left') : t('slots left')}.
             </p>
           </div>
           <button
@@ -187,7 +189,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
             onClick={onClose}
             disabled={busy}
             className="focus-ring -mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-40"
-            aria-label="Close quick add drawer"
+            aria-label={t('Close quick add drawer')}
           >
             <X size={18} />
           </button>
@@ -195,7 +197,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
 
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           <label htmlFor="quick-add-keywords" className="label">
-            Add new keywords
+            {t('Add new keywords')}
           </label>
           <textarea
             id="quick-add-keywords"
@@ -214,7 +216,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
             className="scroll-thin w-full resize-y rounded-2xl border border-line bg-input-bg px-4 py-3 text-[13.5px] leading-relaxed text-ink outline-none transition placeholder:text-muted-2 focus:border-ink focus:ring-[3px] focus:ring-ink/8"
           />
           <p className="mt-2 text-[11.5px] leading-relaxed text-muted-2">
-            Paste one keyword per line or separate with commas. Duplicates are skipped automatically; metrics for the updated list load automatically.
+            {t('Paste one keyword per line or separate with commas. Duplicates are skipped automatically; metrics for the updated list load automatically.')}
           </p>
 
           {text.trim() && parsed.error ? (
@@ -227,11 +229,11 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
             <div className="mt-4 rounded-2xl border border-line bg-surface-2/60 p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
                 <span className="font-semibold text-ink">
-                  {newKeywords.length} new keyword{newKeywords.length === 1 ? '' : 's'}
+                  {newKeywords.length} {newKeywords.length === 1 ? t('new keyword') : t('new keywords')}
                 </span>
                 {duplicateCount > 0 ? (
                   <span className="text-muted-2">
-                    {duplicateCount} duplicate{duplicateCount === 1 ? '' : 's'} skipped
+                    {duplicateCount} {duplicateCount === 1 ? t('duplicate skipped') : t('duplicates skipped')}
                   </span>
                 ) : null}
               </div>
@@ -247,11 +249,11 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                     </span>
                   ))}
                   {newKeywords.length > 16 ? (
-                    <span className="rounded-lg px-1.5 py-1 font-mono text-[10.5px] text-muted-2">+{newKeywords.length - 16} more</span>
+                    <span className="rounded-lg px-1.5 py-1 font-mono text-[10.5px] text-muted-2">+{newKeywords.length - 16} {t('more')}</span>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-1.5 text-[11.5px] text-muted">All parsed keywords are already in this list.</p>
+                <p className="mt-1.5 text-[11.5px] text-muted">{t('All parsed keywords are already in this list.')}</p>
               )}
               {tooMany ? (
                 <p className="mt-2.5 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-bad">
@@ -263,13 +265,13 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
 
           <section className="mt-6 border-t border-line pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-ink">In this list</h3>
+              <h3 className="text-[13px] font-semibold text-ink">{t('In this list')}</h3>
               <span className="text-[11px] text-muted-2">
-                {list.keywords.length} keyword{list.keywords.length === 1 ? '' : 's'}
+                {list.keywords.length} {list.keywords.length === 1 ? t('keyword') : t('keywords')}
               </span>
             </div>
             {list.keywords.length === 0 ? (
-              <p className="mt-2 text-[12px] text-muted">No keywords yet — add some above.</p>
+              <p className="mt-2 text-[12px] text-muted">{t('No keywords yet — add some above.')}</p>
             ) : (
               <div className="mt-2.5 space-y-1.5">
                 {list.keywords.map((keyword) => {
@@ -310,7 +312,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                             disabled={busy || !editText.trim()}
                             className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime text-on-accent transition hover:brightness-95 disabled:opacity-40"
                             aria-label={`Save ${keyword}`}
-                            title="Save keyword"
+                            title={t('Save keyword')}
                           >
                             <Check size={13} strokeWidth={2.4} />
                           </button>
@@ -319,8 +321,8 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                             onClick={cancelEdit}
                             disabled={renameMutation.isPending}
                             className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
-                            aria-label="Cancel editing"
-                            title="Cancel"
+                            aria-label={t('Cancel editing')}
+                            title={t('Cancel')}
                           >
                             <X size={13} strokeWidth={2.2} />
                           </button>
@@ -336,7 +338,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                             disabled={busy}
                             className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
                             aria-label={`Edit ${keyword}`}
-                            title="Edit keyword"
+                            title={t('Edit keyword')}
                           >
                             <Pencil size={13} />
                           </button>
@@ -346,7 +348,7 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
                             disabled={busy}
                             className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad disabled:opacity-40"
                             aria-label={`Remove ${keyword} from list`}
-                            title="Remove from list"
+                            title={t('Remove from list')}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -363,15 +365,15 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
 
         <footer className="flex items-center justify-between gap-2.5 border-t border-line bg-surface-2/70 px-5 py-4 sm:px-6">
           <span className="text-[11px] text-muted-2">
-            {remaining} slot{remaining === 1 ? '' : 's'} left
+            {remaining} {remaining === 1 ? t('slot left') : t('slots left')}
           </span>
           <div className="flex items-center gap-2">
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button type="button" className="btn btn-primary btn-sm" disabled={!canSubmit} onClick={submit}>
               <ListPlus size={14} />
-              {addMutation.isPending ? 'Adding…' : `Add ${newKeywords.length || ''} keyword${newKeywords.length === 1 ? '' : 's'}`}
+              {addMutation.isPending ? t('Adding…') : t('Add {count} keyword(s)', { count: newKeywords.length })}
             </button>
           </div>
         </footer>

@@ -58,7 +58,7 @@ Purposeful, fast, never slow or decorative:
 
 ## Voice and copy
 
-- Direct, practical, English UI (i18n planned: EN default, PL, ES, UK machine-translated-not-verified).
+- Direct, practical copy. English is the source language; the UI also ships machine-translated Polish, Spanish, and Ukrainian (marked “Machine translation (unverified)” until native review). Use `t('English source', vars?)` from `useI18n()` for UI strings, keep English source copy concise and placeholder-based, and use `src/lib/format.ts` for locale-aware numbers/dates/currency. Language selection lives in Settings → Appearance (`LocaleSelect`) and on Agency auth/public report pages; chosen language persists in `localStorage` (`queryfern.locale.v1`). See `docs/I18N.md`.
 - Controls name their action (`Copy as table`, `Manage keywords`, `Refresh selected`, `Save workspace settings`).
 - Cost language must be precise: show actual cost, estimated cost before paid actions, clarify cached = free, avoid vague “credits”.
 - Errors name the problem and recovery (connect API key, raise budget cap, retry).

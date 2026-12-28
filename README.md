@@ -42,6 +42,7 @@ See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and d
 - **Built for real API costs** — local file cache, actual per-request DataForSEO cost ledger, monthly budget cap, and confirmation prompts before paid requests. Credentials stay on your machine.
 - **10 built-in themes** — five light and five dark palettes with instant switching, live preview, and per-mode memory. See [Themes & appearance](#themes--appearance).
 - **Desktop app** — optional Electron shell for Linux, Windows, and macOS with a native window, installer/portable packages, and local data and credentials. See [Desktop app](#desktop-app-linux-windows--macos).
+- **Interface languages** — English (default), Polish, Spanish, and Ukrainian with locale-aware numbers/dates/currency. Pick the language in **Settings → Appearance**; Polish, Spanish, and Ukrainian are machine translations and clearly marked as unverified until native review (see [`docs/I18N.md`](docs/I18N.md)).
 
 ![Keyword overview](docs/screenshots/overview.png)
 
@@ -236,6 +237,7 @@ The README covers installation and features; deeper references live in the repos
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Local setup, environment variables, testing, how-to recipes, packaging, and debugging. |
 | [`docs/FORKING.md`](docs/FORKING.md) | Fork/rebrand checklist, upstream sync, extension seams, and gotchas for fork authors. |
 | [`GLOSSARY.md`](GLOSSARY.md) | Domain and codebase vocabulary. |
+| [`docs/I18N.md`](docs/I18N.md) | Interface languages, translation workflow, locale-aware formatting, and machine-translation policy. |
 | [`docs/README.md`](docs/README.md) | Documentation index and ownership map. |
 | [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) | Queryfern Agency design and delivery plan (on the `agency` branch). |
 
@@ -402,7 +404,7 @@ npm test
 npm run build
 ```
 
-61 Vitest tests (53 Freelancer unit tests + 8 Agency integration tests on the `agency` branch) cover:
+68 Vitest tests (53 Freelancer unit tests + 3 i18n tests + 12 Agency integration tests on the `agency` branch) cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -415,7 +417,9 @@ npm run build
 - tracked-domain normalisation and hostname matching (www/subdomains, lookalike-domain rejection)
 - SERP Competitors position extraction (subdomain merging, best-position selection, malformed values, lookalike domains)
 - Refresh-all-projects scope/cost planning (deduplication, batches of 100, tracked-list position checks, empty lists) and server orchestration with mocked DataForSEO services (success, partial failure, no lists/keywords)
+- Interface localization metadata (EN source, PL/ES/UK machine-translated-unverified), English fallback and placeholder interpolation, and placeholder consistency across translation dictionaries
 - Agency integration tests through `createAgencyApp` with in-memory SQLite: one-time setup/setup token, temporary-password lifecycle and forced password change, CSRF rejection, admin password reset and last-admin protection, login lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted workspace credentials and usage attribution
+- Agency report tests: immutable cached snapshots and public data whitelist, password unlock, view counting, update/clear password, revoke/expiry, permissions, keyword selection/section validation, and workspace isolation
 
 Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 
