@@ -1,6 +1,6 @@
 # Queryfern Agency — architecture and delivery plan
 
-Status: proposed (planning only — no runtime code changed yet)  
+Status: in progress — backend foundation and frontend shell are implemented on the `agency` branch; reports, Docker delivery, import, backups, and full E2E remain planned. See §12 for current progress.  
 Related editions: **Queryfern Freelancer** (current local-first app) and **Queryfern Agency** (self-hosted team edition)
 
 ## 1. Product split
@@ -521,4 +521,12 @@ Completed in the first backend foundation pass:
 - **Troubleshooting CLI:** `npm run agency:reset-password -- <email>` generates a temporary password, sets `must_change_password = 1`, revokes sessions and prints the password once.
 - **Tests:** 8 Agency integration tests (setup/token, temporary password flow, CSRF, admin reset/last-admin, lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted credentials/usage) alongside the existing 53 Freelancer tests.
 
-Still to build next: Agency frontend shell (login/setup/team/settings), reports backend + public report page, Dockerfile/compose bundle + GHCR release workflow, import CLI/UI, backups, and full E2E.
+Completed in the frontend shell pass:
+
+- **Edition build target:** `src/main.tsx` dispatches to `src/freelancer-main.tsx` or `src/agency-main.tsx` using the build-time `__QUERYFERN_EDITION__` constant (`vite.config.ts`); `npm run build` keeps output in `dist/` and `npm run build:agency` outputs `dist-agency/`; `npm run dev:agency` runs both halves; added `src/lib/queryClient.ts` and `src/env.d.ts`.
+- **Agency auth UI:** `src/agency/AuthProvider.tsx` bootstraps setup status/session, stores CSRF token for API mutations (`src/lib/api.ts` attaches `X-CSRF-Token` and dispatches `queryfern:unauthorized` on 401); `src/agency/AuthPages.tsx` provides first-run workspace/owner setup, login, and forced password change; `AgencyApp` gates the workspace on loading/error/setup/login/password-change states.
+- **Role-aware workspace UI:** `AgencyAppShell` reuses shared research/list pages with workspace/role header and logout; `AgencySettingsPage` gives admins appearance + workspace/branding/budget/cache + encrypted DataForSEO connection + team management (add user with optional/generated one-time temporary password, reset password, role changes, disable, delete) + usage/spending controls + own account password; editors see appearance, workspace summary, and own account only. Shared `Sidebar` accepts `accountEnabled` so only admins query the account balance.
+- **Frontend E2E smoke (manual Playwright):** first-run setup → owner creates editor → temporary password shown once → editor forced password change → editor restricted settings → admin reset password flow, run against `dist-agency` with a temp `QUERYFERN_DATA_DIR` and test encryption key.
+- **Agent/contributor documentation:** added `AGENTS.md`, `ARCHITECTURE.md`, `PRODUCT.md`, `DESIGN.md`, `GLOSSARY.md`, `docs/API.md`, `docs/DEVELOPMENT.md`, `docs/FORKING.md`, `docs/README.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, and `npm run docs:check` (also run in CI).
+
+Still to build next: reports backend (snapshot builder, report CRUD, public token API, password/expiry/revoke/views) + public report page + report builder UI, Dockerfile/compose bundle + GHCR release workflow, Freelancer `.data` import CLI/UI, backups, and full E2E. Future i18n (EN/PL/ES/UK) remains planned separately.

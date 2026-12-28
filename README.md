@@ -402,7 +402,7 @@ npm test
 npm run build
 ```
 
-53 Vitest unit tests cover:
+61 Vitest tests (53 Freelancer unit tests + 8 Agency integration tests on the `agency` branch) cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -415,6 +415,7 @@ npm run build
 - tracked-domain normalisation and hostname matching (www/subdomains, lookalike-domain rejection)
 - SERP Competitors position extraction (subdomain merging, best-position selection, malformed values, lookalike domains)
 - Refresh-all-projects scope/cost planning (deduplication, batches of 100, tracked-list position checks, empty lists) and server orchestration with mocked DataForSEO services (success, partial failure, no lists/keywords)
+- Agency integration tests through `createAgencyApp` with in-memory SQLite: one-time setup/setup token, temporary-password lifecycle and forced password change, CSRF rejection, admin password reset and last-admin protection, login lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted workspace credentials and usage attribution
 
 Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 
@@ -422,8 +423,8 @@ Tests are offline: DataForSEO requests are mocked and no real credentials are ne
 
 ## Privacy & security
 
-- API credentials are stored only on the local server (`.env` or `.data/settings.json`) and are sent only to DataForSEO over HTTPS. They are never returned to the browser.
-- Keyword lists, cached reports, settings, and usage history live in `.data/` on your machine. There is no telemetry, analytics, or cloud sync.
+- API credentials are stored only on the local server (`.env` or `.data/settings.json` in Freelancer; encrypted workspace credentials in Agency) and are sent only to DataForSEO over HTTPS. They are never returned to the browser.
+- Keyword lists, cached reports, settings, and usage history live in `.data/` on your machine in Freelancer (SQLite + shared cache/favicons on the Agency data volume). There is no telemetry, analytics, or cloud sync.
 - `.env` and `.data/` are gitignored. Do not commit real credentials, personal keyword lists, or cache files.
 - To report a vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
