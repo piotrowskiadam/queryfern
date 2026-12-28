@@ -47,7 +47,7 @@ Boolean query parameters accept `1`, `true`, `yes`, or `on` (case-insensitive). 
 
 ### Data freshness and cost fields
 
-Paid data responses include `cached` (boolean), `cachedAt` (ISO timestamp), and `cost` (actual USD cost of the live request; `0` when served from cache). Passing `refresh=1` (or `refresh: true` in bodies where supported) bypasses cache reads and performs a paid live fetch. See `ARCHITECTURE.md` and `README.md` for TTLs and DataForSEO pricing.
+Paid data responses include `cached` (boolean), `cachedAt` (ISO timestamp), and `cost` (actual USD cost of the live request; `0` when served from cache). Passing `refresh=1` (or `refresh: true` in bodies where supported) bypasses cache reads and performs a paid live fetch. See [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`docs/COSTS_AND_METRICS.md`](COSTS_AND_METRICS.md) for TTLs and DataForSEO pricing.
 
 ## Shared endpoints
 

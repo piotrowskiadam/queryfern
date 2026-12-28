@@ -35,6 +35,20 @@ QUERYFERN_DATA_DIR=/tmp/queryfern-dev npm run dev
 
 `DATA_DIR` defaults to `<cwd>/.data`; `ROOT_DIR` is `process.cwd()`.
 
+### DataForSEO credentials
+
+DataForSEO's REST API uses HTTP Basic auth built from your API **login** and **password**. A Base64 API key is `Base64(login:password)`. Queryfern accepts any of these:
+
+| Method | Where to set it |
+|---|---|
+| Base64 API key | `DATAFORSEO_API_KEY` in `.env`, or **Settings → API key** |
+| Raw `login:password` | `DATAFORSEO_API_KEY` in `.env`, or **Settings → API key** |
+| Login and password separately | `DATAFORSEO_LOGIN` and `DATAFORSEO_PASSWORD` in `.env`, or **Settings → Login + password** |
+
+- Credentials saved in the UI are first tested against DataForSEO's account endpoint, then stored server-side in `.data/settings.json`, which is gitignored. A saved key overrides environment credentials until you disconnect it.
+- Credentials never appear in API responses sent to the browser. The UI only shows a masked login such as `so•••••@example.com` and the account balance.
+- **Never commit `.env` or `.data/`.** Both are listed in `.gitignore`.
+
 ## Environment variables
 
 | Variable | Edition | Purpose |
@@ -116,7 +130,7 @@ Temporary-password reset CLI writes directly to the SQLite DB in `QUERYFERN_DATA
 .
 ├── AGENTS.md, ARCHITECTURE.md, PRODUCT.md, DESIGN.md, GLOSSARY.md
 ├── README.md, CONTRIBUTING.md, SECURITY.md, LICENSE
-├── docs/                      # API.md, DEVELOPMENT.md, FORKING.md, I18N.md, AGENCY_PLAN.md (agency), screenshots/themes
+├── docs/                      # API, USAGE, COSTS_AND_METRICS, DESKTOP, DEVELOPMENT, FORKING, I18N, AGENCY_PLAN, screenshots/themes
 ├── shared/                    # types.ts, metrics.ts (shared server + client)
 ├── server/
 │   ├── index.ts               # Freelancer entry
@@ -180,7 +194,7 @@ npm run build:agency   # on agency branch
 4. Add shared types in `shared/types.ts`.
 5. Register route in `server/app-core.ts` (`registerSharedRoutes`) so both editions get it; use `server/agency/app.ts` only for Agency-specific behavior. Validate/limit inputs server-side.
 6. Add client method in `src/lib/api.ts`, hooks/UI in `src/`, and tests.
-7. Document the endpoint in `docs/API.md` and endpoint/cost mapping in `README.md` and `ARCHITECTURE.md` if needed.
+7. Document the endpoint in `docs/API.md`. Update the feature/cost mapping in `docs/COSTS_AND_METRICS.md` and `ARCHITECTURE.md` when pricing or cache behavior changes.
 
 ### Add/modify a persisted field on lists/projects
 
@@ -225,7 +239,7 @@ npm run build:agency   # on agency branch
 1. Add `[data-theme="…"]` CSS token block in `src/index.css` for all semantic variables (copy an existing block as reference).
 2. Add `ThemeDefinition` metadata + swatches in `src/lib/themes.ts`.
 3. Add the ID to the pre-paint `light`/`dark` array in `index.html`.
-4. Add a screenshot to `docs/themes/` and update the theme table in `README.md`/`DESIGN.md` if it is a shipped theme. Verify charts/gauges/skeletons/scrollbars/native controls in both modes.
+4. Add a screenshot to `docs/themes/` and update the theme gallery in `DESIGN.md` if it is a shipped theme. Verify charts/gauges/skeletons/scrollbars/native controls in both modes.
 
 ### Packaging and releases
 
@@ -264,8 +278,11 @@ When you change behavior, update the doc that owns it:
 | New endpoint/params/errors | `docs/API.md` (+ `ARCHITECTURE.md` flows if non-trivial) |
 | Module/entry/data flow/security boundary | `ARCHITECTURE.md` |
 | Product scope/personas/workflow | `PRODUCT.md` |
-| Tokens/themes/motion/UI conventions | `DESIGN.md` (and `README.md` theme table for shipped themes) |
-| Commands/env/testing/packaging | `docs/DEVELOPMENT.md` (+ `README.md` user-facing sections) |
+| Tokens/themes/motion/UI conventions | `DESIGN.md` |
+| Commands/env/testing/packaging | `docs/DEVELOPMENT.md` |
+| User workflows: lists, caching, refresh, tracked domains | `docs/USAGE.md` |
+| DataForSEO mapping, metrics, costs, cache TTLs | `docs/COSTS_AND_METRICS.md` |
+| Desktop downloads, local build, wrapper behavior | `docs/DESKTOP.md` |
 | Domain term | `GLOSSARY.md` |
 | Interface languages/translations | `docs/I18N.md`, `src/i18n/` |
 | Scheduled refresh (Agency, per project) | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 3), `server/agency/app.ts`, `src/agency/ProjectScheduleButton.tsx`, `docs/API.md`, `docker/README.md` |

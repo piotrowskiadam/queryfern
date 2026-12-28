@@ -324,7 +324,7 @@ Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and ap
 ## DataForSEO integration and cost model
 
 - All DataForSEO traffic goes through `server/dataforseo.ts` (`dfsGet` / `dfsPostTask`) using `https://api.dataforseo.com`, HTTP Basic auth, JSON bodies, and a 285 s timeout. Do not call `fetch` to DataForSEO from services directly — that would bypass budget enforcement and usage recording.
-- DataForSEO endpoints used are listed in `README.md` ("Feature → DataForSEO mapping") and `docs/API.md`. Account data is free; most Labs/Keywords Data/SERP/Backlinks calls are paid per task + item as reported in the response (`cost` / `tasks[0].cost`).
+- DataForSEO endpoints used are listed in [`docs/COSTS_AND_METRICS.md`](docs/COSTS_AND_METRICS.md) and [`docs/API.md`](docs/API.md). Account data is free; most Labs/Keywords Data/SERP/Backlinks calls are paid per task + item as reported in the response (`cost` / `tasks[0].cost`).
 - Error mapping: HTTP 401 / task 40100/40101 → `401 DFS_UNAUTHORIZED` with `needsCredentials`; HTTP 402/403 or task 40200 → `402 DFS_FORBIDDEN`; 429 → `429 DFS_RATE_LIMIT`; task field error 40501 → `400 DFS_INVALID_FIELD`; other task errors → `502 DFS_TASK_ERROR`; network/timeout → `502 DFS_NETWORK`; unreadable JSON → `502 DFS_BAD_RESPONSE`; missing credentials → `401 NO_CREDENTIALS` with `needsCredentials`.
 - Unknown browser-facing errors are handled by `registerErrorHandlers` / `server/index.ts`, which logs unknown errors server-side and returns a generic 500.
 

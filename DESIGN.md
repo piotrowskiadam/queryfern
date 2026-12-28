@@ -41,6 +41,25 @@ Theme metadata/swatches live in `src/lib/themes.ts`; `ThemeProvider` applies `da
 - **Auth pages (Agency):** split-screen dark brand panel + form card (`src/agency/AuthPages.tsx`), same tokens and typography as the app.
 - **Empty/loading/error states:** always present; skeletons use `skeleton` class; errors use `ErrorPanel` with recovery action; empty states explain next action.
 
+## Shipped themes
+
+Queryfern has **10 built-in themes**, five light and five dark. Every screen, chart, table, modal, and tooltip follows the active palette. Open **Settings → Appearance** to switch color mode and theme. Each mode remembers its selection, and the live preview updates instantly.
+
+| Light | Dark |
+| --- | --- |
+| **Original Queryfern**<br><img src="docs/themes/original.png" alt="Original Queryfern theme" width="100%"> | **Original Queryfern Dark**<br><img src="docs/themes/queryfern-dark.png" alt="Original Queryfern Dark theme" width="100%"> |
+| **Solarized Light**<br><img src="docs/themes/solarized-light.png" alt="Solarized Light theme" width="100%"> | **Dracula**<br><img src="docs/themes/dracula.png" alt="Dracula theme" width="100%"> |
+| **GitHub Light**<br><img src="docs/themes/github-light.png" alt="GitHub Light theme" width="100%"> | **Monokai**<br><img src="docs/themes/monokai.png" alt="Monokai theme" width="100%"> |
+| **Catppuccin Latte**<br><img src="docs/themes/catppuccin-latte.png" alt="Catppuccin Latte theme" width="100%"> | **Nord**<br><img src="docs/themes/nord.png" alt="Nord theme" width="100%"> |
+| **Rosé Pine Dawn**<br><img src="docs/themes/rose-pine-dawn.png" alt="Rosé Pine Dawn theme" width="100%"> | **One Dark**<br><img src="docs/themes/one-dark.png" alt="One Dark theme" width="100%"> |
+
+- **Original Queryfern** uses warm paper, ink-green, and lime. **Original Queryfern Dark** is the default dark palette. The other eight themes adapt well-known palettes to Queryfern's interface tokens.
+- **Color mode.** The segmented Light and Dark switch remembers the last theme used in each mode.
+- **Theme dropdown.** Lists themes for the selected mode and shows a live preview with sample metric tiles, accent buttons, and chips.
+- The choice is stored in `localStorage` under `queryfern.theme.v2` and applied before first paint by an inline script in `index.html`, so reloads do not flash. The desktop app stores it in its Chromium profile.
+- Themes use CSS custom properties under `:root, [data-theme="original"]` and `[data-theme="…"]` blocks at the bottom of `src/index.css`. Components use semantic tokens such as `ink`, `paper`, `surface`, `line`, `lime`, `coral`, `contrast`, `on-accent`, `elevated`, `row-hover`, danger and warning tokens, and the KD and intent palettes. Charts, gauge rings, sparklines, favicon placeholders, tooltips, modals, sidebar glows, skeleton loaders, scrollbars, native form controls with `color-scheme`, checkboxes, and selects follow the active theme.
+- The Settings page previews all tokens, and the rest of the app updates without a reload.
+
 ## Themes & motion preferences
 
 - Theme picker in `Settings → Appearance` (`AppearancePanel.tsx`) with mode switch + mode-specific dropdown + live preview card.
