@@ -242,6 +242,58 @@ export interface ApiErrorBody {
   needsCredentials?: boolean;
 }
 
+/* ------------------------------------------------------------------ */
+/* Queryfern Agency                                                    */
+/* ------------------------------------------------------------------ */
+
+export type AgencyRole = 'admin' | 'editor';
+
+export interface AgencySetupStatus {
+  needsSetup: boolean;
+  setupTokenRequired: boolean;
+}
+
+export interface AgencyMe {
+  user: { id: string; email: string; name: string };
+  workspace: { id: string; name: string; agencyName: string | null };
+  role: AgencyRole;
+  csrfToken: string;
+  mustChangePassword: boolean;
+  version: string;
+}
+
+export interface AgencyWorkspaceInfo {
+  id: string;
+  name: string;
+  agencyName: string | null;
+  budgetCap: number;
+  cacheTtlHours: number;
+  createdAt: string;
+}
+
+export interface AgencyWorkspaceResponse {
+  workspace: AgencyWorkspaceInfo;
+  auth: { configured: boolean; source: 'settings' | 'none'; loginMasked: string | null };
+  memberCount: number;
+}
+
+export interface AgencyMember {
+  id: string;
+  email: string;
+  name: string;
+  role: AgencyRole;
+  mustChangePassword: boolean;
+  disabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string | null;
+}
+
+export interface AgencyMemberWithSecret {
+  user: AgencyMember;
+  temporaryPassword: string | null;
+}
+
 export interface ProjectsRefreshEstimateList {
   listId: string;
   listName: string;

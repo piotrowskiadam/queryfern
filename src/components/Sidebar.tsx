@@ -7,12 +7,21 @@ import { useAccount, useLists, useStatus } from '../lib/hooks';
 import { useRecentSearches } from '../lib/recent';
 import { formatCurrency } from '../lib/format';
 
-export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Sidebar({
+  open,
+  onClose,
+  accountEnabled = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Admins can view the DataForSEO account balance; editors only see the connection state. */
+  accountEnabled?: boolean;
+}) {
   const location = useLocation();
   const statusQuery = useStatus();
   const status = statusQuery.data;
   const configured = Boolean(status?.auth.configured);
-  const accountQuery = useAccount(configured);
+  const accountQuery = useAccount(configured && accountEnabled);
   const listsQuery = useLists();
   const lists = listsQuery.data?.lists || [];
   const recent = useRecentSearches();
@@ -168,15 +177,17 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                   </span>
                   <span className="text-[12px] font-semibold text-white">DataForSEO connected</span>
                 </div>
-                <div className="mt-2.5 flex items-end justify-between gap-2">
-                  <div>
-                    <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/40">Account balance</div>
-                    <div className="mt-0.5 font-display text-[24px] font-semibold leading-none tracking-[-0.03em] text-white tnum">
-                      {accountQuery.data ? formatCurrency(accountQuery.data.account.balance, { cents: true }) : accountQuery.isLoading ? '•••' : '—'}
+                {accountEnabled ? (
+                  <div className="mt-2.5 flex items-end justify-between gap-2">
+                    <div>
+                      <div className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/40">Account balance</div>
+                      <div className="mt-0.5 font-display text-[24px] font-semibold leading-none tracking-[-0.03em] text-white tnum">
+                        {accountQuery.data ? formatCurrency(accountQuery.data.account.balance, { cents: true }) : accountQuery.isLoading ? '•••' : '—'}
+                      </div>
                     </div>
+                    <Wallet size={18} className="mb-1 text-lime/75" strokeWidth={1.9} />
                   </div>
-                  <Wallet size={18} className="mb-1 text-lime/75" strokeWidth={1.9} />
-                </div>
+                ) : null}
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5 text-[10.5px] text-white/45">
                   <span className="truncate">{status?.auth.loginMasked}</span>
                   <span className="shrink-0 font-mono">{status ? formatCurrency(status.usage.today, { cents: true }) : '$0.00'} today</span>

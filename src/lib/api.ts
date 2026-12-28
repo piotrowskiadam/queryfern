@@ -1,5 +1,11 @@
 import type {
   AccountInfo,
+  AgencyMe,
+  AgencyMember,
+  AgencyMemberWithSecret,
+  AgencySetupStatus,
+  AgencyWorkspaceInfo,
+  AgencyWorkspaceResponse,
   BulkOverviewResponse,
   GlobalVolumeResponse,
   IdeaType,
@@ -35,6 +41,12 @@ export class ApiClientError extends Error {
 
 type QueryValue = string | number | boolean | null | undefined;
 
+let csrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
+
 function buildUrl(path: string, params?: Record<string, QueryValue>): string {
   const search = new URLSearchParams();
   if (params) {
@@ -47,12 +59,15 @@ function buildUrl(path: string, params?: Record<string, QueryValue>): string {
   return `/api${path}${qs ? `?${qs}` : ''}`;
 }
 
-async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, options: { params?: Record<string, QueryValue>; body?: unknown } = {}): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, options: { params?: Record<string, QueryValue>; body?: unknown } = {}): Promise<T> {
   let response: Response;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
   try {
     response = await fetch(buildUrl(path, options.params), {
       method,
-      headers: options.body !== undefined ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -67,6 +82,9 @@ async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: str
   }
   if (!response.ok) {
     const body = (data || {}) as { error?: string; code?: string; details?: string; needsCredentials?: boolean };
+    if (response.status === 401 && !path.startsWith('/auth') && !path.startsWith('/setup') && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('queryfern:unauthorized'));
+    }
     throw new ApiClientError(body.error || `Request failed (HTTP ${response.status}).`, {
       status: response.status,
       code: body.code,
@@ -133,4 +151,32 @@ export const api = {
     }),
   refreshAllProjects: (body: { location: number; language: string; listIds?: string[] }) =>
     request<ProjectsRefreshResult>('POST', '/projects/refresh', { body }),
+
+  /* --------------------------- Agency edition --------------------------- */
+  authSetupStatus: () => request<AgencySetupStatus>('GET', '/auth/setup-status'),
+  setup: (body: { workspaceName: string; name: string; email: string; password: string; setupToken?: string }) =>
+    request<AgencyMe>('POST', '/setup', { body }),
+  authLogin: (body: { email: string; password: string }) => request<AgencyMe>('POST', '/auth/login', { body }),
+  authMe: () => request<AgencyMe>('GET', '/auth/me'),
+  authLogout: () => request<{ ok: boolean }>('POST', '/auth/logout', { body: {} }),
+  authLogoutAll: () => request<{ ok: boolean }>('POST', '/auth/logout-all', { body: {} }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ ok: boolean; mustChangePassword: boolean }>('POST', '/auth/change-password', { body }),
+  agencyWorkspace: () => request<AgencyWorkspaceResponse>('GET', '/workspace'),
+  updateAgencyWorkspace: (body: { name?: string; agencyName?: string; budgetCap?: number; cacheTtlHours?: number }) =>
+    request<{ workspace: AgencyWorkspaceInfo }>('PATCH', '/workspace', { body }),
+  agencyUsage: () => request<{ usage: import('../../shared/types').UsageSummary }>('GET', '/workspace/usage'),
+  saveAgencyCredentials: (body: { apiKey?: string; login?: string; password?: string }) =>
+    request<{ ok: boolean; loginMasked: string }>('PUT', '/workspace/credentials', { body }),
+  disconnectAgencyCredentials: () => request<{ ok: boolean }>('DELETE', '/workspace/credentials'),
+  agencyMembers: () => request<{ members: AgencyMember[] }>('GET', '/workspace/members'),
+  createAgencyMember: (body: { email: string; name: string; role?: 'admin' | 'editor'; password?: string }) =>
+    request<AgencyMemberWithSecret>('POST', '/workspace/members', { body }),
+  resetAgencyMemberPassword: (id: string, password?: string) =>
+    request<AgencyMemberWithSecret>('POST', `/workspace/members/${encodeURIComponent(id)}/reset-password`, {
+      body: password ? { password } : {},
+    }),
+  updateAgencyMember: (id: string, body: { role?: 'admin' | 'editor'; disabled?: boolean }) =>
+    request<{ user: AgencyMember }>('PATCH', `/workspace/members/${encodeURIComponent(id)}`, { body }),
+  deleteAgencyMember: (id: string) => request<{ ok: boolean }>('DELETE', `/workspace/members/${encodeURIComponent(id)}`),
 };
