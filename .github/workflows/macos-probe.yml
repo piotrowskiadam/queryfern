@@ -1,0 +1,12 @@
+name: macOS runner probe
+on: workflow_dispatch
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [macos-13, macos-14, macos-15, macos-15-intel, macos-26, macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 3
+    steps:
+      - run: sw_vers
