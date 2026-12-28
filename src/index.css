@@ -1017,3 +1017,37 @@ html[data-reduce-motion="true"] .animate-toast-progress {
   --intent-navigational: #c678dd;
   --intent-default: #9da5b4;
 }
+
+/* Print-friendly read-only client reports (Agency). */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .report-no-print {
+    display: none !important;
+  }
+
+  .report-document {
+    color: #111 !important;
+  }
+
+  .report-document table {
+    page-break-inside: auto;
+  }
+
+  .report-document tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

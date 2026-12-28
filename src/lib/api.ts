@@ -7,6 +7,13 @@ import type {
   AgencyWorkspaceInfo,
   AgencyWorkspaceResponse,
   BulkOverviewResponse,
+  CreateReportInput,
+  PublicReportResponse,
+  ReportCreateResponse,
+  ReportDetailResponse,
+  ReportListResponse,
+  ReportMetadata,
+  UpdateReportInput,
   GlobalVolumeResponse,
   IdeaType,
   IdeasResponse,
@@ -82,7 +89,15 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', p
   }
   if (!response.ok) {
     const body = (data || {}) as { error?: string; code?: string; details?: string; needsCredentials?: boolean };
-    if (response.status === 401 && !path.startsWith('/auth') && !path.startsWith('/setup') && typeof window !== 'undefined') {
+    const sessionExpired = body.code === 'UNAUTHENTICATED' || body.code === 'SESSION_EXPIRED';
+    if (
+      response.status === 401 &&
+      sessionExpired &&
+      !path.startsWith('/auth') &&
+      !path.startsWith('/setup') &&
+      !path.startsWith('/public') &&
+      typeof window !== 'undefined'
+    ) {
       window.dispatchEvent(new Event('queryfern:unauthorized'));
     }
     throw new ApiClientError(body.error || `Request failed (HTTP ${response.status}).`, {
@@ -179,4 +194,19 @@ export const api = {
   updateAgencyMember: (id: string, body: { role?: 'admin' | 'editor'; disabled?: boolean }) =>
     request<{ user: AgencyMember }>('PATCH', `/workspace/members/${encodeURIComponent(id)}`, { body }),
   deleteAgencyMember: (id: string) => request<{ ok: boolean }>('DELETE', `/workspace/members/${encodeURIComponent(id)}`),
+
+  /* --------------------------- Agency reports --------------------------- */
+  agencyReports: (projectId?: string) =>
+    request<ReportListResponse>('GET', '/reports', { params: { projectId } }),
+  agencyReport: (id: string) => request<ReportDetailResponse>('GET', `/reports/${encodeURIComponent(id)}`),
+  createReport: (body: CreateReportInput) => request<ReportCreateResponse>('POST', '/reports', { body }),
+  updateReport: (id: string, body: UpdateReportInput) =>
+    request<{ report: ReportMetadata }>('PATCH', `/reports/${encodeURIComponent(id)}`, { body }),
+  revokeReport: (id: string) =>
+    request<{ report: ReportMetadata }>('POST', `/reports/${encodeURIComponent(id)}/revoke`, { body: {} }),
+  deleteReport: (id: string) => request<{ ok: boolean }>('DELETE', `/reports/${encodeURIComponent(id)}`),
+  publicReport: (token: string) =>
+    request<PublicReportResponse>('GET', `/public/reports/${encodeURIComponent(token)}`),
+  unlockPublicReport: (token: string, password: string) =>
+    request<PublicReportResponse>('POST', `/public/reports/${encodeURIComponent(token)}/unlock`, { body: { password } }),
 };

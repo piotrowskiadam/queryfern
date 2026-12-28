@@ -1,5 +1,11 @@
-import type { KeywordList, ListPositionItem, ListPositionsResponse } from '../../shared/types';
-import { cacheTtlMs, withCache } from '../cache';
+import type {
+  KeywordList,
+  LanguageOption,
+  ListPositionItem,
+  ListPositionsResponse,
+  LocationOption,
+} from '../../shared/types';
+import { cacheGet, cacheTtlMs, withCache } from '../cache';
 import { getSettingsInfo } from '../config';
 import { dfsPostTask } from '../dataforseo';
 import { hostMatchesDomain } from '../domains';
@@ -40,6 +46,37 @@ export function extractDomainPositions(items: Loose[], targetDomain: string, key
     keyword,
     position: best.get(keyword.replace(/\s+/g, ' ').trim().toLowerCase()) ?? null,
   }));
+}
+
+/** Reads cached list positions without ever triggering a paid DataForSEO request. */
+export async function getCachedListPositions(
+  list: KeywordList,
+  location: LocationOption,
+  language: LanguageOption,
+): Promise<ListPositionsResponse | null> {
+  if (!list.targetDomain || !list.keywords.length) return null;
+  const domain = list.targetDomain;
+  const keywords = list.keywords.slice(0, 200);
+  const ttlMs = cacheTtlMs(getSettingsInfo().cacheTtlHours);
+  const hit = await cacheGet<{ items: ListPositionItem[]; foundCount: number; totalCount: number }>(
+    'list-positions',
+    [list.id, domain, location.code, language.code, keywords.map((keyword) => keyword.toLowerCase()).join('\n')],
+    ttlMs,
+  );
+  if (!hit) return null;
+  return {
+    listId: list.id,
+    domain,
+    items: hit.value.items,
+    foundCount: hit.value.foundCount,
+    totalCount: hit.value.totalCount,
+    location,
+    language,
+    cached: true,
+    cachedAt: hit.cachedAt,
+    cost: 0,
+    source: 'DataForSEO Labs · SERP Competitors (organic)',
+  };
 }
 
 export async function getListPositions(input: {

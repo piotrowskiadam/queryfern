@@ -51,6 +51,17 @@ import {
 } from './workspace';
 import { createAgencyProjectStore, createAgencyUsageStore } from './stores';
 import { writeAudit } from './audit';
+import {
+  createReport,
+  deleteReport,
+  getPublicReport,
+  getReportDetail,
+  listReports,
+  recordReportView,
+  revokeReport,
+  unlockPublicReport,
+  updateReport,
+} from './reports';
 
 interface AgencyAppOptions {
   db: AgencyDatabase;
@@ -200,6 +211,13 @@ function requireAuthContext(): RequestContext {
   return ctx;
 }
 
+function publicBaseUrl(req: Request): string {
+  const configured = (process.env.QUERYFERN_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  const host = req.get('host') || 'localhost';
+  return `${req.protocol}://${host}`;
+}
+
 export function createAgencyApp(options: AgencyAppOptions): Express {
   const { db } = options;
   assertEncryptionKeyConfigured();
@@ -277,6 +295,34 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
       mustChangePassword: Boolean(user.must_change_password),
       version: resolveAppVersion(),
     });
+  });
+
+  /* ------------------------- Public report links ------------------------- */
+
+  app.get('/api/public/reports/:token', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await getPublicReport(db, String(req.params.token));
+    if (result.passwordProtected) {
+      res.json({ passwordRequired: true });
+      return;
+    }
+    recordReportView(db, {
+      reportId: result.reportId,
+      ip: req.ip,
+      userAgent: req.header('user-agent') || null,
+    });
+    res.json({ passwordRequired: false, snapshot: result.snapshot });
+  });
+
+  app.post('/api/public/reports/:token/unlock', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const result = await unlockPublicReport(db, String(req.params.token), req.body?.password);
+    recordReportView(db, {
+      reportId: result.reportId,
+      ip: req.ip,
+      userAgent: req.header('user-agent') || null,
+    });
+    res.json({ passwordRequired: false, snapshot: result.snapshot });
   });
 
   // Everything below requires a valid session.
@@ -442,6 +488,67 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
   app.delete('/api/workspace/members/:id', requireAdmin, (req, res) => {
     const ctx = requireAuthContext();
     deleteMember(db, ctx.workspaceId!, ctx.userId!, String(req.params.id));
+    res.json({ ok: true });
+  });
+
+  /* ------------------------------ Reports ---------------------------------- */
+
+  app.get('/api/reports', (req, res) => {
+    const ctx = requireAuthContext();
+    const projectId = typeof req.query.projectId === 'string' && req.query.projectId.trim() ? req.query.projectId.trim() : null;
+    res.json({ reports: listReports(db, ctx.workspaceId!, projectId) });
+  });
+
+  app.post('/api/reports', async (req, res) => {
+    const ctx = requireAuthContext();
+    const result = await createReport(db, {
+      workspaceId: ctx.workspaceId!,
+      actorId: ctx.userId!,
+      body: req.body || {},
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({
+      report: result.report,
+      shareUrl: `${publicBaseUrl(req)}/r/${result.token}`,
+    });
+  });
+
+  app.get('/api/reports/:id', (req, res) => {
+    const ctx = requireAuthContext();
+    res.json(getReportDetail(db, ctx.workspaceId!, String(req.params.id)));
+  });
+
+  app.patch('/api/reports/:id', async (req, res) => {
+    const ctx = requireAuthContext();
+    const report = await updateReport(db, {
+      workspaceId: ctx.workspaceId!,
+      actorId: ctx.userId!,
+      role: ctx.role,
+      reportId: String(req.params.id),
+      patch: req.body || {},
+    });
+    res.json({ report });
+  });
+
+  app.post('/api/reports/:id/revoke', (req, res) => {
+    const ctx = requireAuthContext();
+    const report = revokeReport(db, {
+      workspaceId: ctx.workspaceId!,
+      actorId: ctx.userId!,
+      role: ctx.role,
+      reportId: String(req.params.id),
+    });
+    res.json({ report });
+  });
+
+  app.delete('/api/reports/:id', (req, res) => {
+    const ctx = requireAuthContext();
+    deleteReport(db, {
+      workspaceId: ctx.workspaceId!,
+      actorId: ctx.userId!,
+      role: ctx.role,
+      reportId: String(req.params.id),
+    });
     res.json({ ok: true });
   });
 

@@ -144,7 +144,12 @@ function EditListModal({
 
 /* ------------------------------ page -------------------------------- */
 
-export function ListDetailPage() {
+export function ListDetailPage({
+  headerActions,
+}: {
+  /** Optional edition-specific actions rendered in the list header (for example Agency report publishing). */
+  headerActions?: (list: KeywordList) => React.ReactNode;
+} = {}) {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -473,6 +478,7 @@ export function ListDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {headerActions?.(list)}
           <button type="button" onClick={() => setEditOpen(true)} className="btn btn-ghost btn-sm">
             <Pencil size={14} /> Edit
           </button>

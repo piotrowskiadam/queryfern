@@ -357,3 +357,124 @@ export interface ProjectsRefreshResult {
   lists: ProjectsRefreshListResult[];
   failures: Array<{ scope: string; message: string }>;
 }
+
+/* ------------------------------------------------------------------ */
+/* Queryfern Agency — reports                                          */
+/* ------------------------------------------------------------------ */
+
+export type ReportStatus = 'active' | 'revoked' | 'expired';
+export type ReportSectionId = 'summary' | 'keywords' | 'positions' | 'notes';
+
+export interface ReportSnapshotKeyword {
+  keyword: string;
+  volume: number | null;
+  kd: number | null;
+  cpc: number | null;
+  competition: number | null;
+  competitionLevel: string | null;
+  intent: string | null;
+  foreignIntents: string[];
+  trendMonthly: number | null;
+  trendQuarterly: number | null;
+  trendYearly: number | null;
+  monthly: MonthlyPoint[];
+  serpFeatures: string[];
+  coreKeyword: string | null;
+  lastUpdated: string | null;
+  lowTopBid: number | null;
+  highTopBid: number | null;
+  avgBacklinks: number | null;
+  avgReferringDomains: number | null;
+  avgMainDomainRank: number | null;
+  trafficPotential: number | null;
+}
+
+export interface ReportSnapshotPositionItem {
+  keyword: string;
+  position: number | null;
+}
+
+export interface ReportSnapshotPositions {
+  domain: string;
+  items: ReportSnapshotPositionItem[];
+  foundCount: number;
+  totalCount: number;
+}
+
+/** Versioned, whitelisted public report payload. Never contains costs, credentials, tokens, or internal IDs. */
+export interface ReportSnapshot {
+  snapshotVersion: 1;
+  title: string;
+  generatedAt: string;
+  dataAsOf: string | null;
+  refreshed: boolean;
+  market: {
+    location: { code: number; name: string; iso: string };
+    language: { code: string; name: string };
+  };
+  sections: ReportSectionId[];
+  project: { name: string; description: string; targetDomain: string | null };
+  branding: { agencyName: string; workspaceName: string };
+  keywords: ReportSnapshotKeyword[];
+  positions: ReportSnapshotPositions | null;
+  notes: string | null;
+}
+
+export interface ReportMetadata {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  createdBy: { id: string; name: string } | null;
+  tokenHint: string;
+  passwordProtected: boolean;
+  status: ReportStatus;
+  createdAt: string;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  viewCount: number;
+  lastViewedAt: string | null;
+  supersedesReportId: string | null;
+  snapshotVersion: number;
+}
+
+export interface ReportDetailResponse {
+  report: ReportMetadata;
+  snapshot: ReportSnapshot;
+}
+
+export interface ReportListResponse {
+  reports: ReportMetadata[];
+}
+
+export interface ReportCreateResponse {
+  report: ReportMetadata;
+  /** Full share URL containing the raw token. Returned only at publish time. */
+  shareUrl: string;
+}
+
+export type PublicReportResponse =
+  | { passwordRequired: true }
+  | { passwordRequired: false; snapshot: ReportSnapshot };
+
+export interface CreateReportInput {
+  projectId: string;
+  title: string;
+  location?: number;
+  language?: string;
+  sections?: ReportSectionId[];
+  keywordSelection?: string[];
+  notes?: string;
+  branding?: { agencyName?: string };
+  expiresAt?: string | null;
+  password?: string | null;
+  refresh?: boolean;
+  supersedesReportId?: string | null;
+}
+
+export interface UpdateReportInput {
+  title?: string;
+  expiresAt?: string | null;
+  password?: string | null;
+}

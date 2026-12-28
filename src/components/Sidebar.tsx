@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { ChevronRight, Clock3, Folder, Plus, RefreshCw, Search, Settings, Sparkles, Wallet, X } from 'lucide-react';
+import { ChevronRight, Clock3, FileText, Folder, Plus, RefreshCw, Search, Settings, Sparkles, Wallet, X } from 'lucide-react';
 import { Logo } from './Logo';
 import { Favicon } from './Favicon';
 import { useAccount, useLists, useStatus } from '../lib/hooks';
@@ -11,11 +11,14 @@ export function Sidebar({
   open,
   onClose,
   accountEnabled = true,
+  showReports = false,
 }: {
   open: boolean;
   onClose: () => void;
   /** Admins can view the DataForSEO account balance; editors only see the connection state. */
   accountEnabled?: boolean;
+  /** Agency edition: show the client reports navigation entry. */
+  showReports?: boolean;
 }) {
   const location = useLocation();
   const statusQuery = useStatus();
@@ -62,6 +65,28 @@ export function Sidebar({
               </span>
               Keyword research
             </Link>
+            {showReports ? (
+              <Link
+                to="/reports"
+                onClick={onClose}
+                className={`focus-ring group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                  location.pathname === '/reports' || location.pathname.startsWith('/reports/')
+                    ? 'bg-white/[0.09] text-white'
+                    : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
+                }`}
+              >
+                <span
+                  className={`grid h-7 w-7 place-items-center rounded-lg transition ${
+                    location.pathname === '/reports' || location.pathname.startsWith('/reports/')
+                      ? 'bg-lime text-on-accent'
+                      : 'bg-white/[0.07] text-white/75 group-hover:text-white'
+                  }`}
+                >
+                  <FileText size={15} strokeWidth={2.1} />
+                </span>
+                Client reports
+              </Link>
+            ) : null}
           </nav>
 
           <div className="mt-6 flex items-center justify-between px-3">

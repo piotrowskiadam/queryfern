@@ -135,6 +135,27 @@ export async function getOverview(
   };
 }
 
+/** Reads a cached overview row without ever triggering a paid DataForSEO request. */
+export async function getCachedOverviewItem(
+  rawKeyword: unknown,
+  locationCode: number,
+  languageCode: string,
+): Promise<{ keyword: string; row: KeywordRow; fetchedAt: string; cachedAt: string } | null> {
+  let keyword: string;
+  try {
+    keyword = cleanKeyword(rawKeyword);
+  } catch {
+    return null;
+  }
+  const hit = await cacheGet<CachedOverview>(
+    'overview',
+    [keyword, locationCode, languageCode],
+    dataTtlMs(),
+  );
+  if (!hit) return null;
+  return { ...hit.value, cachedAt: hit.cachedAt };
+}
+
 export async function getBulkOverview(input: {
   keywords: unknown;
   location?: unknown;

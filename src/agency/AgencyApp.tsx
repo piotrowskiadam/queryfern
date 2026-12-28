@@ -1,17 +1,30 @@
 import React from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { ExplorePage } from '../pages/ExplorePage';
 import { ListsPage } from '../pages/ListsPage';
-import { ListDetailPage } from '../pages/ListDetailPage';
 import { ErrorPanel } from '../components/StateBlocks';
 import { useAgencyAuth } from './AuthProvider';
 import { ChangePasswordPage, LoginPage, SetupPage } from './AuthPages';
 import { AgencyAppShell } from './AgencyAppShell';
 import { AgencySettingsPage } from './AgencySettingsPage';
+import { AgencyListDetailPage } from './AgencyListDetailPage';
+import { AgencyReportsPage } from './AgencyReportsPage';
+import { PublicReportPage } from './PublicReportPage';
 
 export function AgencyApp() {
+  const location = useLocation();
   const { me, loading, needsSetup, bootError, refresh } = useAgencyAuth();
+
+  // Public client report links never require a session or workspace shell.
+  if (location.pathname.startsWith('/r/')) {
+    return (
+      <Routes>
+        <Route path="/r/:token" element={<PublicReportPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    );
+  }
 
   if (loading) {
     return (
@@ -60,7 +73,8 @@ export function AgencyApp() {
       <Route element={<AgencyAppShell />}>
         <Route index element={<ExplorePage />} />
         <Route path="lists" element={<ListsPage />} />
-        <Route path="lists/:id" element={<ListDetailPage />} />
+        <Route path="lists/:id" element={<AgencyListDetailPage />} />
+        <Route path="reports" element={<AgencyReportsPage />} />
         <Route path="settings" element={<AgencySettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
