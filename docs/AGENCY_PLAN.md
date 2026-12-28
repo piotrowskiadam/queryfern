@@ -8,7 +8,7 @@ Related editions: **Queryfern Freelancer** (current local-first app) and **Query
 | | **Queryfern Freelancer** | **Queryfern Agency** |
 |---|---|---|
 | Audience | Solo SEO freelancer / individual researcher | Small agency / team |
-| Hosting | Local desktop app or local web server | Self-hosted Docker Compose on a VPS |
+| Hosting | Local desktop app or local web server | Self-hosted Docker Compose on your own server (VPS, dedicated server, home server/NAS) |
 | Accounts | None (single local user) | `admin` and `editor` accounts |
 | Storage | JSON files under `.data/` | SQLite by default (Postgres-ready schema), files for cache/branding |
 | Client access | None | **Shareable read-only report links** — no client accounts |
@@ -37,7 +37,7 @@ The two editions share the React UI, `shared/` domain helpers, DataForSEO servic
 - it has the same research workspace and features as Freelancer;
 - it adds a server-side user layer: accounts, admin/editor roles, admin-managed users and passwords, encrypted workspace credentials, audit log;
 - clients do **not** get accounts — they receive read-only report links;
-- it is deployed on a VPS with Docker Compose, with a first-run owner setup in the browser.
+- it is deployed on your own server (VPS, dedicated server, home server/NAS, etc.) with Docker Compose, with a first-run owner setup in the browser.
 
 Draft README structure (kept on the `agency` branch until the edition ships):
 
@@ -46,7 +46,7 @@ Draft README structure (kept on the `agency` branch until the edition ships):
 
 | Edition | Who it's for | Where it runs |
 | Freelancer (available now) | Solo freelancers, small-business owners managing their own SEO, and people exploring the full feature set locally before deploying Agency | Local desktop app or local web server. No account, no database; data stays in `.data/`. |
-| Agency (available now, Docker Compose) | Small SEO agencies and teams | Self-hosted on a VPS with Docker Compose. Same research features plus accounts, admin/editor roles, encrypted workspace credentials, per-project scheduled refresh, and shareable read-only client reports (no client accounts). |
+| Agency (available now, Docker Compose) | Small SEO agencies and teams | Self-hosted on your own server (VPS, dedicated server, home server/NAS, any Docker-capable machine) with Docker Compose. Same research features plus accounts, admin/editor roles, encrypted workspace credentials, per-project scheduled refresh, and shareable read-only client reports (no client accounts). |
 ```
 
 ## 2. Roles and permissions
@@ -392,12 +392,12 @@ Build/scripts:
 
 ## 7. Agency deployment (Docker Compose)
 
-Goal: installing Queryfern Agency on a VPS should be simple — create a folder, edit `.env`, run `docker compose up -d`, open the URL, create the owner account in the browser, invite/create the team, done.
+Goal: installing Queryfern Agency on your own server should be simple — create a folder, edit `.env`, run `docker compose up -d`, open the URL, create the owner account in the browser, invite/create the team, done.
 
 ### Quick-start experience
 
 ```bash
-# On the VPS with Docker + Docker Compose installed
+# On the server with Docker + Docker Compose installed
 mkdir queryfern && cd queryfern
 # copy docker-compose.yml, Caddyfile, .env.example from the release bundle
 cp .env.example .env
@@ -406,7 +406,7 @@ docker compose up -d
 # open https://seo.example.com → first-run /setup creates the owner account
 ```
 
-- Ship a **compose bundle** in the GitHub release (`queryfern-agency-<version>-compose.tar.gz`) with `docker-compose.yml`, `Caddyfile`, `.env.example`, `README` and backup script. No repo clone or Node.js install on the VPS required.
+- Ship a **compose bundle** in the GitHub release (`queryfern-agency-<version>-compose.tar.gz`) with `docker-compose.yml`, `Caddyfile`, `.env.example`, `README` and backup script. No repo clone or Node.js install on the host required.
 - Multi-stage Dockerfile: build Agency frontend + server, runtime `node:22-slim`, non-root user, migrations run automatically on startup before listening.
 - Prebuilt multi-arch image on GHCR: `ghcr.io/piotrowskiadam/queryfern-agency:<version>` (`linux/amd64`, `linux/arm64`).
 - First-run `/setup` creates the workspace and owner account atomically on a one-time owner account screen; once an admin exists the endpoint returns `409` and `/setup` redirects to `/login`.
@@ -464,7 +464,7 @@ volumes:
 - **Password recovery:** `docker compose exec app node server/cli.js reset-password <email>` generates a temporary password with `must_change_password = 1`, revokes target sessions, prints it once to the terminal (never logs into app logs).
 - **Health/readiness:** `/api/health` for Docker/Kubernetes healthchecks.
 - **Release workflow:** extend release automation to build/push the multi-arch GHCR image and attach the compose bundle to the Agency release. Use a separate tag convention (`agency-v*`) or a dedicated job so Freelancer desktop releases on `main` are untouched.
-- **Deployment guide:** VPS prerequisites, DNS, firewall (80/443), generating secrets, first-run setup, team management, reports, updating, backups, logs, troubleshooting (ports, DNS, Caddy, volume permissions).
+- **Deployment guide:** server prerequisites (VPS, dedicated, home server/NAS), DNS, firewall (80/443), generating secrets, first-run setup, team management, reports, updating, backups, logs, troubleshooting (ports, DNS, Caddy, volume permissions).
 
 ## 8. Migration and import from Freelancer
 
@@ -558,5 +558,6 @@ Completed in the security hardening + full merge pass:
 - **Tests:** `server/__tests__/agency-hardening.test.ts` (headers/HSTS, limiter unit behavior, setup 429).
 - **Full merge + release:** Agency branch fully merged into `main`; shared version `1.6.0`; Freelancer `v1.6.0` desktop/web/source release and Agency `agency-v1.6.0` Docker image + compose bundle pre-release.
 - **1.7.0:** Freelancer local report snapshots with Print / Save as PDF (`/reports`, `/reports/:id`), shared `server/services/report-snapshot.ts` builder, completed UI translation coverage across PL/ES/UK (metric legend, chart, hints, CSV headers, placeholders, report views).
+- **1.8.0:** Agency workspace logo upload (PNG/JPEG/WebP ≤1 MB, migration 4 workspace_settings logo columns; admin-only PUT/DELETE `/api/workspace/logo`, authenticated GET; sidebar replacement and report snapshot `branding.logoDataUrl` on public reports/PDF; audit actions). Automated Playwright E2E suite in `e2e/` + CI `e2e` job; refreshed English README screenshots/themes, hero and 4×4 multilingual grid; broader self-hosted server wording.
 
 Follow-ups: automated browser E2E suite in CI, native review of PL/ES/UK translations, optional invite email/self-service reset, branding logo upload, historical position charts.

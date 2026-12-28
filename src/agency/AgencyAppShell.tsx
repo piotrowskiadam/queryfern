@@ -35,7 +35,14 @@ export function AgencyAppShell() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <Sidebar open={mobileOpen} onClose={() => setMobileOpen(false)} accountEnabled={role === 'admin'} showReports />
+      <Sidebar
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        accountEnabled={role === 'admin'}
+        showReports
+        brandLogoUrl={me?.workspace.logoUrl}
+        brandName={me?.workspace.agencyName || me?.workspace.name || 'Agency logo'}
+      />
       <div className="flex min-h-screen flex-col lg:pl-[272px]">
         <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/88 backdrop-blur-md">
           <div className="flex h-[64px] items-center gap-3 px-4 sm:px-6 lg:px-8">

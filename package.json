@@ -1,6 +1,6 @@
 {
   "name": "queryfern",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "A local keyword research workspace powered by the DataForSEO API.",
   "license": "MIT",
   "author": "Adam Piotrowski",
@@ -41,6 +41,9 @@
     "typecheck": "tsc --noEmit",
     "docs:check": "node scripts/check-docs-links.mjs",
     "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install chromium",
+    "screenshots": "tsx scripts/capture-readme-screenshots.ts",
     "desktop:server": "esbuild server/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop/server.cjs",
     "desktop:prepare": "npm run build && npm run desktop:server",
     "desktop:start": "npm run desktop:prepare && electron . --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer",
@@ -64,6 +67,7 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",

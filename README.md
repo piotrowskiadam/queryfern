@@ -14,7 +14,7 @@ Queryfern is available in two editions that share the same keyword research work
 | Edition | Who it's for | Where it runs |
 | --- | --- | --- |
 | **Freelancer** (available now) | Solo SEO freelancers, small-business owners managing SEO for their own company, and anyone who wants to explore the full feature set locally with their own DataForSEO key before deploying Agency in their company. | Your desktop or a local web server — no accounts or database, data stays in local `.data/`. |
-| **Agency** (available now — Docker Compose) | Small SEO agencies and teams. | Self-hosted on a VPS with Docker Compose (multi-arch Docker image + compose bundle). Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, audit log, per-project scheduled refresh, and shareable read-only client reports — no client accounts required. |
+| **Agency** (available now — Docker Compose) | Small SEO agencies and teams. | Self-hosted on your own server — VPS, dedicated server, home server/NAS, or any Docker-capable machine running Docker Compose (multi-arch Docker image + compose bundle). Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, custom agency logo in the sidebar and reports, audit log, per-project scheduled refresh, and shareable read-only client reports — no client accounts required. |
 
 See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan, and [`docker/README.md`](docker/README.md) for the Docker Compose deployment, backup/restore, upgrade and scheduled-refresh operations guide.
 
@@ -66,7 +66,25 @@ See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and d
 
 ![Settings](docs/screenshots/settings.png)
 
+**Reports**
+
+![Client-ready reports](docs/screenshots/reports.png)
+
+**Printable report**
+
+![Printable report](docs/screenshots/report.png)
+
 </details>
+
+---
+
+## Multilingual support
+
+Queryfern speaks **English** (default/source), **Polish**, **Spanish**, and **Ukrainian**. Pick a language in **Settings → Appearance** (or on Agency auth/public report pages and the Freelancer report view); the whole interface, charts, CSV headers, error states, and report pages update immediately, with locale-aware numbers, dates, currencies, difficulty labels, and search-intent labels (**Informacyjna / Komercyjna / Transakcyjna / Nawigacyjna** in Polish). Polish, Spanish, and Ukrainian are clearly marked as machine translations until native review — see [`docs/I18N.md`](docs/I18N.md).
+
+![Queryfern multilingual support: landing, keyword overview, matching terms and settings in English, Polish, Spanish and Ukrainian](docs/screenshots/multilingual.png)
+
+*4×4 grid — rows: Landing, Keyword overview, Matching terms, Settings; columns: English, Polski, Español, Українська.*
 
 ---
 
@@ -239,7 +257,7 @@ The README covers installation and features; deeper references live in the repos
 | [`docs/FORKING.md`](docs/FORKING.md) | Fork/rebrand checklist, upstream sync, extension seams, and gotchas for fork authors. |
 | [`GLOSSARY.md`](GLOSSARY.md) | Domain and codebase vocabulary. |
 | [`docs/I18N.md`](docs/I18N.md) | Interface languages, translation workflow, locale-aware formatting, and machine-translation policy. |
-| [`docker/README.md`](docker/README.md) | Agency VPS deployment: Docker Compose + Caddy or self-proxy, environment variables, upgrades, backups/restores, CLI recovery. |
+| [`docker/README.md`](docker/README.md) | Agency self-hosted server deployment (VPS, dedicated server, home server/NAS, Docker-capable machine): Docker Compose + Caddy or self-proxy, environment variables, upgrades, backups/restores, CLI recovery. |
 | [`docs/README.md`](docs/README.md) | Documentation index and ownership map. |
 | [`docs/AGENCY_PLAN.md`](docs/AGENCY_PLAN.md) | Queryfern Agency design, delivery plan, and implementation progress. |
 

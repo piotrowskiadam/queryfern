@@ -14,6 +14,7 @@ import {
   Save,
   ShieldCheck,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   Wallet,
@@ -45,7 +46,7 @@ function initials(name: string): string {
 
 export function AgencySettingsPage() {
   const { t } = useI18n();
-  const { me, role, logout } = useAgencyAuth();
+  const { me, role, logout, refresh } = useAgencyAuth();
   const isAdmin = role === 'admin';
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -83,6 +84,48 @@ export function AgencySettingsPage() {
     setCap(workspace.budgetCap > 0 ? String(workspace.budgetCap) : '');
     setTtl(String(workspace.cacheTtlHours));
   }, [workspace?.id, workspace?.name, workspace?.agencyName, workspace?.budgetCap, workspace?.cacheTtlHours]);
+
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const uploadLogo = useMutation({
+    mutationFn: (dataUrl: string) => api.uploadAgencyLogo(dataUrl),
+    onSuccess: async () => {
+      setLogoError(null);
+      queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
+      await refresh();
+      toast(t('Agency logo updated.'), 'success');
+    },
+    onError: (error) => setLogoError(errorText(error, t('Could not upload the logo.'))),
+  });
+  const removeLogo = useMutation({
+    mutationFn: () => api.deleteAgencyLogo(),
+    onSuccess: async () => {
+      setLogoError(null);
+      queryClient.invalidateQueries({ queryKey: ['agency-workspace'] });
+      await refresh();
+      toast(t('Agency logo removed.'), 'success');
+    },
+    onError: (error) => setLogoError(errorText(error, t('Could not remove the logo.'))),
+  });
+
+  const handleLogoFile = (file: File | null) => {
+    setLogoError(null);
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setLogoError(t('Upload a PNG, JPEG or WebP image.'));
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setLogoError(t('Logo images must be 1 MB or smaller.'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => setLogoError(t('Could not read the image file.'));
+    reader.onload = () => {
+      if (typeof reader.result === 'string') uploadLogo.mutate(reader.result);
+      else setLogoError(t('Could not read the image file.'));
+    };
+    reader.readAsDataURL(file);
+  };
 
   const saveWorkspace = useMutation({
     mutationFn: () => {
@@ -362,6 +405,60 @@ export function AgencySettingsPage() {
                 </span>
               }
             >
+              <div className="mb-5 rounded-2xl border border-line bg-surface-2/45 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-surface p-2">
+                      {workspace.logoUrl ? (
+                        <img src={workspace.logoUrl} alt={t('Agency logo')} className="h-full w-full object-contain" />
+                      ) : (
+                        <Building2 size={24} className="text-muted-2" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-semibold text-ink">{t('Agency logo')}</div>
+                      <p className="mt-1 max-w-[420px] text-[11px] leading-relaxed text-muted-2">
+                        {t('PNG, JPEG or WebP, up to 1 MB. Shown in the sidebar and on client reports.')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      htmlFor="agency-logo-upload"
+                      className={`btn btn-ghost btn-sm cursor-pointer ${uploadLogo.isPending ? 'pointer-events-none opacity-50' : ''}`}
+                    >
+                      <Upload size={14} /> {uploadLogo.isPending ? t('Uploading…') : workspace.hasLogo ? t('Replace logo') : t('Upload logo')}
+                    </label>
+                    <input
+                      id="agency-logo-upload"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      disabled={uploadLogo.isPending}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0] || null;
+                        event.currentTarget.value = '';
+                        handleLogoFile(file);
+                      }}
+                    />
+                    {workspace.hasLogo ? (
+                      <button
+                        type="button"
+                        onClick={() => removeLogo.mutate()}
+                        disabled={removeLogo.isPending || uploadLogo.isPending}
+                        className="btn btn-ghost btn-sm text-bad hover:border-bad/30 hover:bg-danger-hover"
+                      >
+                        <Trash2 size={14} /> {removeLogo.isPending ? t('Removing…') : t('Remove logo')}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                {logoError ? (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-[12px] text-danger-text">
+                    <AlertTriangle size={14} className="mt-0.5 shrink-0 text-bad" /> {logoError}
+                  </div>
+                ) : null}
+              </div>
               <form
                 onSubmit={(event) => {
                   event.preventDefault();

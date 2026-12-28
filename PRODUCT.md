@@ -18,7 +18,7 @@ Properties: no accounts, no database, JSON `.data/`, local web app + Electron de
 For small SEO agencies and teams who need shared projects and accountability without turning clients into users.
 
 Properties:
-- self-hosted on a VPS with Docker Compose (copy `.env`, `docker compose up -d`, open URL, create owner account);
+- self-hosted on your own server — VPS, dedicated server, home server/NAS, or any Docker-capable machine — with Docker Compose (copy `.env`, `docker compose up -d`, open URL, create owner account);
 - nearly identical research, lists, tracking, refresh, export, and appearance features as Freelancer;
 - accounts + roles: `admin` and `editor` only;
 - admin manages the workspace, encrypted DataForSEO credentials, budget/cache settings, and members;
@@ -67,9 +67,9 @@ Properties:
 
 ## Current status snapshot
 
-- Freelancer v1.7.0 ships with Linux/Windows/macOS/web/source release assets; Agency v1.7.0 ships as a Docker image + Compose bundle pre-release. v1.7.0 adds local report snapshots with Print / Save as PDF in Freelancer, completes UI translation coverage (including metric-mapping legend, charts, hints, CSV headers and placeholders), and shares the whitelisted report snapshot builder between editions. v1.6.0 added per-project scheduled refresh, reports, i18n and security hardening; since v1.5.0 the full Agency edition was merged into `main`.
-- Agency edition is fully integrated on `main`: SQLite auth/session/CSRF/RBAC, temporary-password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped research/lists/positions/refresh, client reports, per-project scheduled refresh, Docker/Compose + Caddy deployment, Freelancer `.data` import, SQLite backup/restore, CLI recovery, security hardening (CSP/headers/rate limits).
+- Freelancer v1.8.0 ships with Linux/Windows/macOS/web/source release assets; Agency v1.8.0 ships as a Docker image + Compose bundle pre-release. v1.8.0 adds Agency workspace logo upload (PNG/JPEG/WebP, up to 1 MB — shown in the sidebar and embedded in report snapshots/PDF), an automated Playwright E2E suite in CI (Freelancer local reports + i18n, Agency setup/logo/reports/schedule/editor restrictions), refreshed English README screenshots plus a 4×4 multilingual grid, and inclusive self-hosted wording (VPS, dedicated server, home server/NAS, or any Docker-capable machine). v1.7.0 added Freelancer local report snapshots with Print / Save as PDF and completed UI translation coverage; v1.6.0 added per-project scheduled refresh, reports, i18n and security hardening.
+- Agency edition is fully integrated on `main`: SQLite auth/session/CSRF/RBAC, temporary-password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, workspace logo branding in the sidebar/reports, scoped research/lists/positions/refresh, client reports, per-project scheduled refresh, Docker/Compose + Caddy deployment, Freelancer `.data` import, SQLite backup/restore, CLI recovery, security hardening (CSP/headers/rate limits).
 
 - Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (Agency auth/public report pages and Freelancer's standalone local report page). UI coverage audit completed for the DataForSEO metric legend, chart/tooltips, hints, CSV headers, placeholders, and report views; native review of PL/ES/UK remains a follow-up.
 - Agency delivery: Dockerfile + Compose/Caddy bundle + self-proxy compose file, GHCR multi-arch `agency-v*` pre-release workflow, Freelancer `.data` import CLI, SQLite online backup/restore scripts, and deployment guide (`docker/README.md`).
-- Next milestones: native review of PL/ES/UK translations, automated browser E2E suite in CI, and optional follow-ups (invite emails/self-service reset, logo upload, additional report sections).
+- Next milestones: native review of PL/ES/UK translations and optional follow-ups (invite emails/self-service reset, additional report sections, historical position charts). Automated browser E2E now runs in CI.

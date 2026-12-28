@@ -1,11 +1,11 @@
 # Queryfern Agency — Docker Compose deployment
 
-Self-host Queryfern Agency on a VPS with Docker Compose. The bundle contains everything needed on the server: app image reference, bundled Caddy for automatic HTTPS, environment template, and backup/restore scripts. No Node.js or repository clone is required on the VPS.
+Self-host Queryfern Agency on your own server — a VPS, dedicated server, home server/NAS, or any machine running Docker — with Docker Compose. The bundle contains everything needed on the server: app image reference, bundled Caddy for automatic HTTPS, environment template, and backup/restore scripts. No Node.js or repository clone is required on the host.
 
 ## Requirements
 
-- A Linux VPS with **Docker Engine** and the **Docker Compose v2** plugin (`docker compose version`).
-- A domain pointing at the VPS (an `A`/`AAAA` DNS record) and inbound ports **80** and **443** open in the firewall (for bundled Caddy).
+- A Linux server (VPS, dedicated server, home server/NAS, or any Docker-capable machine) with **Docker Engine** and the **Docker Compose v2** plugin (`docker compose version`).
+- A domain pointing at that server (an `A`/`AAAA` DNS record, or a local DNS/hostname for a LAN/NAS install) and inbound ports **80** and **443** open in the firewall (for bundled Caddy; or use the self-proxy compose file on any port).
 - About 512 MB RAM / 1 GB disk free (SQLite + cache volume; images add a few hundred MB).
 
 > **HTTPS:** Caddy obtains and renews Let's Encrypt certificates automatically for `QUERYFERN_DOMAIN`. Make sure DNS points at the server and ports 80/443 are open before starting. If you use your own Nginx/Traefik, use `docker-compose.self-proxy.yml` instead (see below).
@@ -13,7 +13,7 @@ Self-host Queryfern Agency on a VPS with Docker Compose. The bundle contains eve
 ## Quick start
 
 ```bash
-# On the VPS
+# On the server
 mkdir queryfern && cd queryfern
 # Extract the compose bundle (from the GitHub release asset queryfern-agency-<version>-compose.tar.gz):
 tar -xzf /path/to/queryfern-agency-<version>-compose.tar.gz --strip-components=1
@@ -169,7 +169,7 @@ docker compose up -d
 
 | Symptom | What to check |
 |---|---|
-| Caddy fails / no certificate | DNS `A`/`AAAA` for `QUERYFERN_DOMAIN` must point at the VPS; ports 80 and 443 (TCP, and 443/UDP for HTTP/3) must be open; check `docker compose logs caddy`. |
+| Caddy fails / no certificate | DNS `A`/`AAAA` for `QUERYFERN_DOMAIN` must point at the server; ports 80 and 443 (TCP, and 443/UDP for HTTP/3) must be open; check `docker compose logs caddy`. |
 | `app` exits immediately | Usually missing/invalid `QUERYFERN_ENCRYPTION_KEY` (must be 32 bytes base64) or volume permission problem. Check `docker compose logs app`. |
 | Login/session immediately expires | Ensure `QUERYFERN_PUBLIC_URL` is your real `https://` URL and you access the instance through that exact HTTPS domain (not raw IP/HTTP). |
 | Report links show wrong domain | Set `QUERYFERN_PUBLIC_URL` to the public HTTPS URL and recreate/republish the report if needed. |

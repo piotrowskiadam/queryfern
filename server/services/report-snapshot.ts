@@ -171,6 +171,7 @@ export interface BuiltReportSnapshotInput {
   generatedAt: string;
   dataAsOf: string | null;
   refreshed: boolean;
+  logoDataUrl?: string | null;
 }
 
 /** Pure snapshot builder: explicit whitelist of fields that are safe to show on a public report link. */
@@ -194,6 +195,7 @@ export function buildReportSnapshot(input: BuiltReportSnapshotInput): ReportSnap
     branding: {
       agencyName: input.agencyName,
       workspaceName: input.workspaceName,
+      ...(input.logoDataUrl ? { logoDataUrl: input.logoDataUrl } : {}),
     },
     keywords: input.rows.map(toSnapshotKeyword),
     positions: input.positions,

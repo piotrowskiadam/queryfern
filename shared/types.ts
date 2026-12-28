@@ -255,7 +255,7 @@ export interface AgencySetupStatus {
 
 export interface AgencyMe {
   user: { id: string; email: string; name: string };
-  workspace: { id: string; name: string; agencyName: string | null };
+  workspace: { id: string; name: string; agencyName: string | null; hasLogo: boolean; logoUrl: string | null };
   role: AgencyRole;
   csrfToken: string;
   mustChangePassword: boolean;
@@ -269,6 +269,9 @@ export interface AgencyWorkspaceInfo {
   budgetCap: number;
   cacheTtlHours: number;
   createdAt: string;
+  hasLogo: boolean;
+  logoUpdatedAt: string | null;
+  logoUrl: string | null;
 }
 
 export interface AgencyWorkspaceResponse {
@@ -414,7 +417,7 @@ export interface ReportSnapshot {
   };
   sections: ReportSectionId[];
   project: { name: string; description: string; targetDomain: string | null };
-  branding: { agencyName: string; workspaceName: string };
+  branding: { agencyName: string; workspaceName: string; logoDataUrl?: string | null };
   keywords: ReportSnapshotKeyword[];
   positions: ReportSnapshotPositions | null;
   notes: string | null;

@@ -22,7 +22,7 @@ import { writeAudit } from './audit';
 import { hashPassword, randomToken, sha256Hex, verifyPassword } from './crypto';
 import { withAgencyTransaction, type AgencyDatabase } from './db';
 import { createAgencyProjectStore } from './stores';
-import { getWorkspaceInfo } from './workspace';
+import { getWorkspaceInfo, getWorkspaceLogo } from './workspace';
 import {
   buildReportSnapshot,
   emptyKeywordRow,
@@ -269,6 +269,7 @@ export async function createReport(
   }
 
   const generatedAt = new Date().toISOString();
+  const logo = getWorkspaceLogo(db, input.workspaceId);
   const snapshot = buildReportSnapshot({
     title,
     workspaceName: workspace.name,
@@ -283,6 +284,7 @@ export async function createReport(
     generatedAt,
     dataAsOf,
     refreshed: refresh,
+    logoDataUrl: logo?.dataUrl ?? null,
   });
 
   const id = `rep_${crypto.randomBytes(8).toString('hex')}`;

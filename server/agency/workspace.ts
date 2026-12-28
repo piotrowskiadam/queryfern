@@ -14,12 +14,30 @@ export interface WorkspaceInfo {
   budgetCap: number;
   cacheTtlHours: number;
   createdAt: string;
+  hasLogo: boolean;
+  logoUpdatedAt: string | null;
+  logoUrl: string | null;
+}
+
+export interface WorkspaceLogo {
+  mime: string;
+  dataBase64: string;
+  dataUrl: string;
+  updatedAt: string | null;
+}
+
+const MAX_LOGO_BYTES = 1024 * 1024;
+const LOGO_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+function logoUrlFor(hasLogo: boolean, updatedAt: string | null): string | null {
+  return hasLogo && updatedAt ? `/api/workspace/logo?v=${encodeURIComponent(updatedAt)}` : null;
 }
 
 export function getWorkspaceInfo(db: AgencyDatabase, workspaceId: string): WorkspaceInfo {
   const row = db
     .prepare(
-      `SELECT w.id, w.name, w.created_at, ws.agency_name, ws.budget_cap_usd, ws.cache_ttl_hours
+      `SELECT w.id, w.name, w.created_at, ws.agency_name, ws.budget_cap_usd, ws.cache_ttl_hours,
+              ws.logo_mime, ws.logo_data, ws.logo_updated_at
        FROM workspaces w
        LEFT JOIN workspace_settings ws ON ws.workspace_id = w.id
        WHERE w.id = ?`,
@@ -32,9 +50,13 @@ export function getWorkspaceInfo(db: AgencyDatabase, workspaceId: string): Works
         agency_name: string | null;
         budget_cap_usd: number | null;
         cache_ttl_hours: number | null;
+        logo_mime: string | null;
+        logo_data: string | null;
+        logo_updated_at: string | null;
       }
     | undefined;
   if (!row) throw new AppError(404, 'Workspace not found.', 'WORKSPACE_NOT_FOUND');
+  const hasLogo = Boolean(row.logo_mime && row.logo_data);
   return {
     id: row.id,
     name: row.name,
@@ -42,7 +64,112 @@ export function getWorkspaceInfo(db: AgencyDatabase, workspaceId: string): Works
     budgetCap: Number(row.budget_cap_usd || 0),
     cacheTtlHours: Number(row.cache_ttl_hours || 168),
     createdAt: row.created_at,
+    hasLogo,
+    logoUpdatedAt: hasLogo ? row.logo_updated_at : null,
+    logoUrl: logoUrlFor(hasLogo, row.logo_updated_at),
   };
+}
+
+function verifyLogoBytes(mime: string, bytes: Buffer): boolean {
+  if (mime === 'image/png') {
+    return bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  }
+  if (mime === 'image/jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      bytes.length >= 12 &&
+      bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      bytes.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
+function parseLogoDataUrl(raw: unknown): { mime: string; dataBase64: string; bytes: Buffer } {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  const match = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(value);
+  if (!match) {
+    throw new AppError(400, 'Upload a PNG, JPEG or WebP image.', 'INVALID_LOGO');
+  }
+  const mime = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  if (!LOGO_MIME_TYPES.has(mime)) {
+    throw new AppError(400, 'Upload a PNG, JPEG or WebP image.', 'INVALID_LOGO_TYPE');
+  }
+  const dataBase64 = match[2].replace(/\s+/g, '');
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(dataBase64, 'base64');
+  } catch {
+    throw new AppError(400, 'That image file is not valid.', 'INVALID_LOGO');
+  }
+  if (!bytes.length) throw new AppError(400, 'That image file is empty.', 'INVALID_LOGO');
+  if (bytes.length > MAX_LOGO_BYTES) {
+    throw new AppError(400, 'Logo images must be 1 MB or smaller.', 'LOGO_TOO_LARGE');
+  }
+  if (!verifyLogoBytes(mime, bytes)) {
+    throw new AppError(400, 'That file does not look like a valid image.', 'INVALID_LOGO');
+  }
+  return { mime, dataBase64, bytes };
+}
+
+export function getWorkspaceLogo(db: AgencyDatabase, workspaceId: string): WorkspaceLogo | null {
+  const row = db
+    .prepare('SELECT logo_mime, logo_data, logo_updated_at FROM workspace_settings WHERE workspace_id = ?')
+    .get(workspaceId) as { logo_mime: string | null; logo_data: string | null; logo_updated_at: string | null } | undefined;
+  if (!row?.logo_mime || !row.logo_data) return null;
+  return {
+    mime: row.logo_mime,
+    dataBase64: row.logo_data,
+    dataUrl: `data:${row.logo_mime};base64,${row.logo_data}`,
+    updatedAt: row.logo_updated_at ?? null,
+  };
+}
+
+export function setWorkspaceLogo(
+  db: AgencyDatabase,
+  workspaceId: string,
+  actorId: string,
+  rawDataUrl: unknown,
+): WorkspaceInfo {
+  const { mime, dataBase64 } = parseLogoDataUrl(rawDataUrl);
+  const now = new Date().toISOString();
+  withAgencyTransaction(db, () => {
+    db.prepare(
+      `UPDATE workspace_settings
+       SET logo_mime = ?, logo_data = ?, logo_updated_at = ?, updated_at = ?
+       WHERE workspace_id = ?`,
+    ).run(mime, dataBase64, now, now, workspaceId);
+    writeAudit(db, {
+      workspaceId,
+      userId: actorId,
+      action: 'workspace.logo_updated',
+      entityType: 'workspace',
+      entityId: workspaceId,
+      metadata: { mime, bytes: Buffer.from(dataBase64, 'base64').length },
+    });
+  });
+  return getWorkspaceInfo(db, workspaceId);
+}
+
+export function clearWorkspaceLogo(db: AgencyDatabase, workspaceId: string, actorId: string): WorkspaceInfo {
+  const now = new Date().toISOString();
+  withAgencyTransaction(db, () => {
+    db.prepare(
+      `UPDATE workspace_settings
+       SET logo_mime = NULL, logo_data = NULL, logo_updated_at = NULL, updated_at = ?
+       WHERE workspace_id = ?`,
+    ).run(now, workspaceId);
+    writeAudit(db, {
+      workspaceId,
+      userId: actorId,
+      action: 'workspace.logo_cleared',
+      entityType: 'workspace',
+      entityId: workspaceId,
+    });
+  });
+  return getWorkspaceInfo(db, workspaceId);
 }
 
 export function getWorkspaceSettingsInfo(db: AgencyDatabase, workspaceId: string): SettingsInfo {

@@ -30,6 +30,13 @@ export function ReportDocument({ snapshot }: { snapshot: ReportSnapshot }) {
       <header className="border-b border-line pb-7">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="min-w-0 flex-1">
+            {snapshot.branding.logoDataUrl ? (
+              <img
+                src={snapshot.branding.logoDataUrl}
+                alt={snapshot.branding.agencyName}
+                className="mb-3 h-14 max-w-[240px] object-contain object-left"
+              />
+            ) : null}
             <div className="eyebrow">{snapshot.branding.agencyName}</div>
             <h1 className="font-display mt-3 break-words text-[32px] font-semibold leading-[1.04] tracking-[-0.04em] text-ink sm:text-[42px] print:text-[32px]">
               {snapshot.title}

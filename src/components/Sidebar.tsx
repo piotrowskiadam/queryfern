@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { ChevronRight, Clock3, FileText, Folder, Plus, RefreshCw, Search, Settings, Sparkles, Wallet, X } from 'lucide-react';
 import { Logo } from './Logo';
@@ -14,6 +14,8 @@ export function Sidebar({
   accountEnabled = true,
   showReports = false,
   reportsLabel = 'Client reports',
+  brandLogoUrl = null,
+  brandName = '',
 }: {
   open: boolean;
   onClose: () => void;
@@ -23,8 +25,16 @@ export function Sidebar({
   showReports?: boolean;
   /** Navigation label for reports (Agency: "Client reports", Freelancer: "Reports"). */
   reportsLabel?: string;
+  /** Optional workspace/agency logo replacing the Queryfern brand mark in the sidebar corner. */
+  brandLogoUrl?: string | null;
+  /** Accessible name for the brand logo. */
+  brandName?: string;
 }) {
   const { t } = useI18n();
+  const [logoFailed, setLogoFailed] = useState(false);
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [brandLogoUrl]);
   const location = useLocation();
   const statusQuery = useStatus();
   const status = statusQuery.data;
@@ -49,7 +59,16 @@ export function Sidebar({
       >
         <div className="flex items-center justify-between px-5 pb-5 pt-5">
           <Link to="/" onClick={onClose} className="focus-ring rounded-xl">
-            <Logo dark />
+            {brandLogoUrl && !logoFailed ? (
+              <img
+                src={brandLogoUrl}
+                alt={brandName || t('Agency logo')}
+                className="h-10 max-w-[190px] object-contain object-left"
+                onError={() => setLogoFailed(true)}
+              />
+            ) : (
+              <Logo dark />
+            )}
           </Link>
           <button onClick={onClose} className="focus-ring grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden" aria-label={t('Close navigation')}>
             <X size={18} />

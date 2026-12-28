@@ -71,7 +71,7 @@ Returns `StatusResponse`:
   },
   "cache": { "entries": 42, "bytes": 1234567 },
   "listsCount": 3,
-  "version": "1.7.0"
+  "version": "1.8.0"
 }
 ```
 
@@ -334,7 +334,7 @@ All routes below are implemented in `server/agency/app.ts`. Except for health, s
   "role": "admin",
   "csrfToken": "…",
   "mustChangePassword": false,
-  "version": "1.7.0"
+  "version": "1.8.0"
 }
 ```
 
@@ -413,6 +413,19 @@ Implemented in `server/local-reports.ts` and wired only in the Freelancer server
 | `DELETE /api/reports/:id` | — | `{ ok: true }` |
 
 `CreateLocalReportInput`: `{ projectId, title, location?, language?, sections?, keywordSelection?, notes?, branding?: { agencyName? }, refresh? }`. Validation and snapshot whitelist match Agency reports (`server/services/report-snapshot.ts`); `branding.agencyName` defaults to `Queryfern` (max 120 chars), `workspaceName` is `Freelancer`. `refresh: false` (default) is cache-only; `refresh: true` uses the regular budget-checked DataForSEO services and fails without creating a report if credentials/cap/network fail. `LocalReportMetadata`: `{ id, projectId, projectName, title, createdAt, dataAsOf, refreshed, sections, keywordCount, snapshotVersion }`. Missing IDs return `404 REPORT_NOT_FOUND`; snapshots are capped at the 200 newest entries. The SPA routes `/reports` (list), `/reports/:id` (standalone printable report) and the "Create report" action on `/lists/:id` use `src/components/ReportDocument.tsx` and Print / Save as PDF (`window.print()`).
+
+## Agency workspace logo endpoints
+
+| Method & path | Role | Body | Success response |
+|---|---|---|---|
+| `GET /api/workspace/logo` | any authenticated user | — | binary image (`Content-Type: image/png\|image/jpeg\|image/webp`, `Cache-Control: private, max-age=300`) |
+| `PUT /api/workspace/logo` | **admin only** + CSRF | `{ "dataUrl": "data:image/png;base64,..." }` | `{ workspace: AgencyWorkspaceInfo }` |
+| `DELETE /api/workspace/logo` | **admin only** + CSRF | — | `{ workspace: AgencyWorkspaceInfo }` |
+
+- Accepted formats: PNG, JPEG, or WebP only (no SVG), verified by magic bytes and limited to **1 MB** decoded. Errors: `400 INVALID_LOGO_TYPE`, `400 INVALID_LOGO`, `400 LOGO_TOO_LARGE`; missing logo on `GET` returns `404 LOGO_NOT_FOUND`.
+- Logo metadata is included in `/api/auth/me` (`workspace.hasLogo`, `workspace.logoUrl`) and `/api/workspace` (`workspace.hasLogo`, `logoUpdatedAt`, `logoUrl`); the URL includes `?v=<updatedAt>` for cache busting after replace.
+- New Agency report snapshots include `branding.logoDataUrl` (data URL) when a logo exists at publish time; existing snapshots keep the branding captured when they were published. Audit actions: `workspace.logo_updated`, `workspace.logo_cleared`.
+- In the UI the logo replaces the Queryfern mark in the Agency sidebar and appears in the `ReportDocument` header on public `/r/<token>` reports and Print / Save as PDF output; upload/replace/remove lives in **Settings → Workspace & branding** (admins only).
 
 ## Agency reports endpoints (`agency` branch)
 

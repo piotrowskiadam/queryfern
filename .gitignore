@@ -12,3 +12,5 @@ release/
 release-artifacts/
 .release-stage.*
 desktop/server.cjs
+test-results/
+playwright-report/

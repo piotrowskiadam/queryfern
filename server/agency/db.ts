@@ -187,6 +187,14 @@ CREATE TABLE project_refresh_schedules (
 CREATE INDEX idx_project_schedules_workspace ON project_refresh_schedules (workspace_id, enabled);
 `,
   },
+  {
+    version: 4,
+    sql: `
+ALTER TABLE workspace_settings ADD COLUMN logo_mime TEXT;
+ALTER TABLE workspace_settings ADD COLUMN logo_data TEXT;
+ALTER TABLE workspace_settings ADD COLUMN logo_updated_at TEXT;
+`,
+  },
 ];
 
 export function openAgencyDatabase(dbPath = path.join(DATA_DIR, 'agency.sqlite')): AgencyDatabase {

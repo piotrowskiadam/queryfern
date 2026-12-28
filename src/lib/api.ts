@@ -187,6 +187,10 @@ export const api = {
   agencyWorkspace: () => request<AgencyWorkspaceResponse>('GET', '/workspace'),
   updateAgencyWorkspace: (body: { name?: string; agencyName?: string; budgetCap?: number; cacheTtlHours?: number }) =>
     request<{ workspace: AgencyWorkspaceInfo }>('PATCH', '/workspace', { body }),
+  uploadAgencyLogo: (dataUrl: string) =>
+    request<{ workspace: AgencyWorkspaceInfo }>('PUT', '/workspace/logo', { body: { dataUrl } }),
+  deleteAgencyLogo: () =>
+    request<{ workspace: AgencyWorkspaceInfo }>('DELETE', '/workspace/logo'),
   agencyUsage: () => request<{ usage: import('../../shared/types').UsageSummary }>('GET', '/workspace/usage'),
   projectRefreshSchedule: (projectId: string) =>
     request<{ schedule: AgencyRefreshSchedule }>('GET', `/lists/${encodeURIComponent(projectId)}/schedule`),

@@ -42,11 +42,14 @@ import {
 } from './sessions';
 import {
   clearWorkspaceCredentials,
+  clearWorkspaceLogo,
   getWorkspaceCredentials,
   getWorkspaceCredentialsStatus,
   getWorkspaceInfo,
+  getWorkspaceLogo,
   getWorkspaceSettingsInfo,
   saveWorkspaceCredentials,
+  setWorkspaceLogo,
   updateWorkspace,
 } from './workspace';
 import { createAgencyProjectStore, createAgencyUsageStore } from './stores';
@@ -330,9 +333,16 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
       userAgent: req.header('user-agent') || null,
     });
     appendSessionCookie(req, res, session.token, session.expiresAt);
+    const setupWorkspace = getWorkspaceInfo(db, created.workspaceId);
     res.status(201).json({
       user: { id: created.userId, email: created.email, name: created.name },
-      workspace: { id: created.workspaceId, name: String(body.workspaceName).trim() },
+      workspace: {
+        id: setupWorkspace.id,
+        name: setupWorkspace.name,
+        agencyName: setupWorkspace.agencyName,
+        hasLogo: setupWorkspace.hasLogo,
+        logoUrl: setupWorkspace.logoUrl,
+      },
       role: 'admin',
       csrfToken: session.csrfToken,
       mustChangePassword: false,
@@ -349,9 +359,16 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
       userAgent: req.header('user-agent') || null,
     });
     appendSessionCookie(req, res, session.token, session.expiresAt);
+    const loginWorkspace = getWorkspaceInfo(db, membership.workspaceId);
     res.json({
       user: { id: user.id, email: user.email, name: user.name },
-      workspace: { id: membership.workspaceId, name: membership.workspaceName, agencyName: membership.agencyName },
+      workspace: {
+        id: loginWorkspace.id,
+        name: loginWorkspace.name,
+        agencyName: loginWorkspace.agencyName,
+        hasLogo: loginWorkspace.hasLogo,
+        logoUrl: loginWorkspace.logoUrl,
+      },
       role: membership.role,
       csrfToken: session.csrfToken,
       mustChangePassword: Boolean(user.must_change_password),
@@ -401,7 +418,13 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
     const workspace = getWorkspaceInfo(db, ctx.workspaceId!);
     res.json({
       user: { id: user.id, email: user.email, name: user.name },
-      workspace: { id: workspace.id, name: workspace.name, agencyName: workspace.agencyName },
+      workspace: {
+        id: workspace.id,
+        name: workspace.name,
+        agencyName: workspace.agencyName,
+        hasLogo: workspace.hasLogo,
+        logoUrl: workspace.logoUrl,
+      },
       role: ctx.role,
       csrfToken: ctx.csrfToken,
       mustChangePassword: Boolean(ctx.mustChangePassword),
@@ -465,6 +488,27 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
       budgetCap: body.budgetCap,
       cacheTtlHours: body.cacheTtlHours,
     });
+    res.json({ workspace });
+  });
+
+  app.get('/api/workspace/logo', (req, res) => {
+    const ctx = requireAuthContext();
+    const logo = getWorkspaceLogo(db, ctx.workspaceId!);
+    if (!logo) throw new AppError(404, 'Logo not found.', 'LOGO_NOT_FOUND');
+    res.setHeader('Content-Type', logo.mime);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.send(Buffer.from(logo.dataBase64, 'base64'));
+  });
+
+  app.put('/api/workspace/logo', requireAdmin, (req, res) => {
+    const ctx = requireAuthContext();
+    const workspace = setWorkspaceLogo(db, ctx.workspaceId!, ctx.userId!, req.body?.dataUrl);
+    res.json({ workspace });
+  });
+
+  app.delete('/api/workspace/logo', requireAdmin, (req, res) => {
+    const ctx = requireAuthContext();
+    const workspace = clearWorkspaceLogo(db, ctx.workspaceId!, ctx.userId!);
     res.json({ workspace });
   });
 
