@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useQueryClient } from '@tanstack/react-query';
 import type { AgencyMe } from '../../shared/types';
 import { api, ApiClientError, setCsrfToken } from '../lib/api';
+import { t } from '../i18n/translations';
 
 interface AgencyAuthContextValue {
   me: AgencyMe | null;
@@ -50,7 +51,7 @@ export function AgencyAuthProvider({ children }: { children: React.ReactNode }) 
         setMe(null);
         await loadSetupStatus();
       } else {
-        setBootError(error instanceof Error ? error.message : 'Could not reach the Queryfern Agency server.');
+        setBootError(error instanceof Error ? error.message : t('Could not reach the Queryfern Agency server.'));
       }
     } finally {
       setLoading(false);

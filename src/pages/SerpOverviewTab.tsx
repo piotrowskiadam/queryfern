@@ -287,28 +287,28 @@ export function SerpOverviewTab({
                       <th className="w-[54px] px-3 py-3 pl-5 text-center">{t('Pos.')}</th>
                       <th className="px-3 py-3">{t('Page')}</th>
                       <th className="w-[72px] px-3 py-3 text-right">
-                        <span className="inline-flex items-center gap-1" title="DataForSEO Domain Rank on a 0–100 scale">
-                          {t('DR')} <Hint text="DataForSEO Domain Rank on a 0–100 scale, based on the domain's backlink profile." />
+                        <span className="inline-flex items-center gap-1" title={t('DataForSEO Domain Rank on a 0–100 scale')}>
+                          {t('DR')} <Hint text={t("DataForSEO Domain Rank on a 0–100 scale, based on the domain's backlink profile.")} />
                         </span>
                       </th>
                       <th className="w-[72px] px-3 py-3 text-right">
-                        <span className="inline-flex items-center gap-1" title="DataForSEO Page Rank on a 0–100 scale">
-                          {t('PR')} <Hint text="DataForSEO Page Rank on a 0–100 scale for this specific URL." />
+                        <span className="inline-flex items-center gap-1" title={t('DataForSEO Page Rank on a 0–100 scale')}>
+                          {t('PR')} <Hint text={t('DataForSEO Page Rank on a 0–100 scale for this specific URL.')} />
                         </span>
                       </th>
                       <th className="w-[96px] px-3 py-3 text-right">
-                        <span className="inline-flex items-center gap-1" title="Backlinks pointing to this URL">
-                          {t('Backlinks')} <Hint text="Total backlinks pointing to this URL, from DataForSEO Backlinks." />
+                        <span className="inline-flex items-center gap-1" title={t('Backlinks pointing to this URL')}>
+                          {t('Backlinks')} <Hint text={t('Total backlinks pointing to this URL, from DataForSEO Backlinks.')} />
                         </span>
                       </th>
                       <th className="w-[108px] px-3 py-3 text-right">
-                        <span className="inline-flex items-center gap-1" title="Estimated organic visits from this query">
-                          {t('Est. traffic')} <Hint text="Estimated monthly organic clicks from this query only: search volume × DataForSEO's CTR for this position, adjusted by 0.81 when paid ads are present on the SERP." />
+                        <span className="inline-flex items-center gap-1" title={t('Estimated organic visits from this query')}>
+                          {t('Est. traffic')} <Hint text={t("Estimated monthly organic clicks from this query only: search volume × DataForSEO's CTR for this position, adjusted by 0.81 when paid ads are present on the SERP.")} />
                         </span>
                       </th>
                       <th className="w-[108px] px-3 py-3 pr-5 text-right">
-                        <span className="inline-flex items-center gap-1" title="Estimated value of the traffic from this query">
-                          {t('Traffic value')} <Hint text="Estimated monthly traffic from this query × the keyword's average CPC. A rough value of the organic visibility this ranking represents." />
+                        <span className="inline-flex items-center gap-1" title={t('Estimated value of the traffic from this query')}>
+                          {t('Traffic value')} <Hint text={t("Estimated monthly traffic from this query × the keyword's average CPC. A rough value of the organic visibility this ranking represents.")} />
                         </span>
                       </th>
                     </tr>
@@ -354,7 +354,7 @@ export function SerpOverviewTab({
                                     </span>
                                   ) : null}
                                   <span className="text-muted-2">·</span>
-                                  <span className="max-w-[420px] truncate font-mono text-[10.5px] text-muted-2" title={unresolved ? 'DataForSEO could not resolve this redirect to a publisher URL' : row.url}>
+                                  <span className="max-w-[420px] truncate font-mono text-[10.5px] text-muted-2" title={unresolved ? t('DataForSEO could not resolve this redirect to a publisher URL') : row.url}>
                                     {unresolved ? t('DataForSEO could not resolve this link') : row.displayUrl}
                                   </span>
                                   {row.isFeaturedSnippet ? <span className="rounded-md bg-lime/50 px-1.5 py-0.5 text-[9.5px] font-semibold text-ink">{t('Featured snippet')}</span> : null}
@@ -420,11 +420,11 @@ export function SerpOverviewTab({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2/40 px-5 py-3.5 text-[11px] leading-relaxed text-muted sm:px-6">
               <p className="max-w-[820px]">
-                <span className="font-medium text-ink-2">How to read this:</span> DR and PR are DataForSEO Rank scores on 0–100. Est. traffic uses DataForSEO&apos;s CTR curve and this query&apos;s search volume only — it is not the page&apos;s total organic traffic. Traffic value multiplies that estimate by the keyword&apos;s CPC.
+                {t("How to read this: DR and PR are DataForSEO Rank scores on 0–100. Est. traffic uses DataForSEO's CTR curve and this query's search volume only — it is not the page's total organic traffic. Traffic value multiplies that estimate by the keyword's CPC.")}
               </p>
               {rows.length ? (
                 <button type="button" onClick={handleExport} className="btn btn-ghost btn-sm">
-                  <Download size={14} /> Export CSV
+                  <Download size={14} /> {t('Export CSV')}
                 </button>
               ) : null}
             </div>

@@ -6,11 +6,13 @@ import {
   registerSharedRoutes,
   registerStatic,
 } from './app-core';
+import { registerLocalReportRoutes } from './local-reports';
 
 ensureDataDirs();
 
 const app = createBaseApp();
 registerSharedRoutes(app);
+registerLocalReportRoutes(app);
 registerErrorHandlers(app);
 registerStatic(app, process.env.QUERYFERN_STATIC_DIR || path.join(ROOT_DIR, 'dist'));
 

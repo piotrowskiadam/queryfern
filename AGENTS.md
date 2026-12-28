@@ -91,6 +91,7 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 | Release automation | Freelancer `.github/workflows/release.yml` (`v*`), Agency `.github/workflows/agency-release.yml` (`agency-v*`: GHCR multi-arch + compose bundle pre-release), `.github/workflows/ci.yml`, `package.json` |
 | Agency Docker/Compose deployment | `docker/Dockerfile`, `docker/docker-compose.yml`, `docker/docker-compose.self-proxy.yml`, `docker/Caddyfile`, `docker/.env.example`, `docker/README.md`, `scripts/agency-compose-bundle.sh`, `scripts/agency-backup.sh`, `scripts/agency-restore.sh`, `scripts/build-agency-server.mjs` |
 | Agency CLI/import/backup | `server/agency/cli.ts`, `server/agency/import.ts`, `server/agency/operations.ts` |
+| Freelancer local reports | `server/services/report-snapshot.ts`, `server/local-reports.ts`, `server/index.ts`, `src/components/ReportDocument.tsx`, `src/components/PublishLocalReportButton.tsx`, `src/pages/ReportsPage.tsx`, `src/pages/LocalReportPage.tsx`, `server/__tests__/local-reports.test.ts` |
 | Agency scheduled refresh (per project) | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 3 `project_refresh_schedules`), `server/agency/app.ts` (`/api/lists/:id/schedule*`), `server/agency/index.ts`, `src/agency/ProjectScheduleButton.tsx`, `src/agency/AgencyListDetailPage.tsx`, `server/__tests__/agency-scheduler.test.ts` |
 | Change/add UI copy or language support | `src/i18n/` (`config.ts`, `translations.ts`, `I18nProvider.tsx`, `LocaleSelect.tsx`, `locales/*.ts`), `src/lib/format.ts`, `docs/I18N.md` |
 | Forking/rebranding | `docs/FORKING.md` |
@@ -99,7 +100,7 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 
 - Run `npm run typecheck`, `npm test`, `npm run build` after changes; after Agency changes also `npm run build:agency` (and `npm run typecheck` covers server).
 - Server tests live in `server/__tests__/`. Agency integration tests use an in-memory SQLite DB and real HTTP requests through `createAgencyApp` (password/session/CSRF/workspace isolation/credentials/usage paths). Keep provider calls mocked/offline.
-- Test counts at time of writing: 78 tests across 19 files on `main` (53 Freelancer + 4 i18n + 21 Agency integration/CLI/scheduler/hardening tests). The Freelancer suite must stay green.
+- Test counts at time of writing: 79 tests across 20 files on `main` (54 Freelancer + 4 i18n + 21 Agency integration/CLI/scheduler/hardening tests). The Freelancer suite must stay green.
 - For UI changes, verify light and dark themes at desktop + narrow viewports, keyboard focus, `prefers-reduced-motion`, and the Reduce animation toggle. E2E is done with Playwright/Chrome against a temp data dir; do not leave test sessions/files in the user's `.data/`.
 - For Agency UI smoke tests: build with `npm run build:agency`, run `server/agency/index.ts` with a temp `QUERYFERN_DATA_DIR` + test `QUERYFERN_ENCRYPTION_KEY`, first-run `/setup`, admin creates editor → temp password → forced change → editor restrictions.
 

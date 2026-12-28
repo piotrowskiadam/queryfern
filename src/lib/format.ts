@@ -134,6 +134,29 @@ export function capitalize(value: string | null | undefined): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+const regionNamesCache = new Map<string, Intl.DisplayNames | null>();
+
+/** Localized country/region display name from an ISO 3166-1 alpha-2 code (e.g. PL → Polska). */
+export function regionName(isoCode: string | null | undefined): string {
+  const code = (isoCode || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return isoCode || '—';
+  const locale = getActiveLocale();
+  let display = regionNamesCache.get(locale);
+  if (display === undefined) {
+    try {
+      display = new Intl.DisplayNames([locale], { type: 'region' });
+    } catch {
+      display = null;
+    }
+    regionNamesCache.set(locale, display);
+  }
+  try {
+    return display?.of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
 export function kdInfo(kd: number | null | undefined): { label: string; color: string; soft: string; description: string } {
   const soft = (variable: string) => `color-mix(in srgb, var(${variable}) 15%, transparent)`;
   if (kd === null || kd === undefined) {

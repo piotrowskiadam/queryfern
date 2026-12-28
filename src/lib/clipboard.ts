@@ -1,4 +1,5 @@
 import type { KeywordRow } from '../../shared/types';
+import { t } from '../i18n/translations';
 
 export interface KeywordClipboardTable {
   rows: number;
@@ -74,5 +75,5 @@ export async function copyKeywordsTable(rows: KeywordRow[]): Promise<number> {
     }
   }
 
-  throw new Error('Clipboard is not available in this browser.');
+  throw new Error(t('Clipboard is not available in this browser.'));
 }

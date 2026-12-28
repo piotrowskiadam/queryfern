@@ -557,5 +557,6 @@ Completed in the security hardening + full merge pass:
 - **Security headers:** CSP (`default-src 'self'`; scripts/styles allow inline for the pre-paint theme script and React inline styles; `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`, and `Strict-Transport-Security` when HTTPS/public URL is configured.
 - **Tests:** `server/__tests__/agency-hardening.test.ts` (headers/HSTS, limiter unit behavior, setup 429).
 - **Full merge + release:** Agency branch fully merged into `main`; shared version `1.6.0`; Freelancer `v1.6.0` desktop/web/source release and Agency `agency-v1.6.0` Docker image + compose bundle pre-release.
+- **1.7.0:** Freelancer local report snapshots with Print / Save as PDF (`/reports`, `/reports/:id`), shared `server/services/report-snapshot.ts` builder, completed UI translation coverage across PL/ES/UK (metric legend, chart, hints, CSV headers, placeholders, report views).
 
 Follow-ups: automated browser E2E suite in CI, native review of PL/ES/UK translations, optional invite email/self-service reset, branding logo upload, historical position charts.

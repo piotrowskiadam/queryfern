@@ -15,6 +15,7 @@ import {
   Star,
 } from 'lucide-react';
 import { featureLabel, isNoteworthyFeature } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 function iconFor(key: string) {
   if (key.startsWith('ai_overview')) return Sparkles;
@@ -41,12 +42,13 @@ interface Props {
 }
 
 export function SerpFeatureChips({ features, max, size = 'sm', includeOrganic = false, className = '' }: Props) {
+  const { t } = useI18n();
   const unique: string[] = [];
   for (const feature of features) {
     if (!includeOrganic && !isNoteworthyFeature(feature)) continue;
     if (!unique.includes(feature)) unique.push(feature);
   }
-  if (!unique.length) return <span className="text-[12px] text-muted-2">None detected</span>;
+  if (!unique.length) return <span className="text-[12px] text-muted-2">{t('None detected')}</span>;
   const visible = typeof max === 'number' ? unique.slice(0, max) : unique;
   const hidden = unique.length - visible.length;
   return (

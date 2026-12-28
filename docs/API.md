@@ -7,7 +7,7 @@ All request and response bodies are JSON unless noted. JSON body limit is **2 MB
 - **Shared endpoints** exist on both editions (`main` Freelancer and `agency` Agency).
 - **Freelancer-only endpoints** (`/api/settings/*`) are not registered in Agency.
 - **Agency-only endpoints** are marked below and exist only on the `agency` branch.
-- **Agency reports endpoints** (`/api/reports*`, `/api/public/reports*`) are implemented on the `agency` branch; see the dedicated section below.
+- **Reports:** Freelancer exposes local report endpoints (`/api/reports*`, stored under `.data/reports.json`); Agency exposes workspace report management plus public tokenized routes (`/api/public/reports*`). See the two dedicated sections below.
 
 ## Conventions
 
@@ -71,7 +71,7 @@ Returns `StatusResponse`:
   },
   "cache": { "entries": 42, "bytes": 1234567 },
   "listsCount": 3,
-  "version": "1.6.0"
+  "version": "1.7.0"
 }
 ```
 
@@ -334,7 +334,7 @@ All routes below are implemented in `server/agency/app.ts`. Except for health, s
   "role": "admin",
   "csrfToken": "…",
   "mustChangePassword": false,
-  "version": "1.6.0"
+  "version": "1.7.0"
 }
 ```
 
@@ -401,6 +401,19 @@ All shared endpoints listed above are available with these differences:
 - All list routes operate only on the signed-in user's workspace; IDs from another workspace behave as not found.
 - Live DataForSEO usage is recorded against `workspace_id` and `user_id`; budget cap checks use workspace monthly spend.
 
+## Freelancer local reports endpoints
+
+Implemented in `server/local-reports.ts` and wired only in the Freelancer server (`server/index.ts`). No accounts, share tokens, passwords, or expiry; snapshots are immutable and stored in `.data/reports.json`.
+
+| Method & path | Body | Success response |
+|---|---|---|
+| `GET /api/reports` | — | `{ reports: LocalReportMetadata[] }` (newest first) |
+| `POST /api/reports` | `CreateLocalReportInput` | `201 { report: LocalReportMetadata, snapshot: ReportSnapshot }` |
+| `GET /api/reports/:id` | — | `{ report: LocalReportMetadata, snapshot: ReportSnapshot }` |
+| `DELETE /api/reports/:id` | — | `{ ok: true }` |
+
+`CreateLocalReportInput`: `{ projectId, title, location?, language?, sections?, keywordSelection?, notes?, branding?: { agencyName? }, refresh? }`. Validation and snapshot whitelist match Agency reports (`server/services/report-snapshot.ts`); `branding.agencyName` defaults to `Queryfern` (max 120 chars), `workspaceName` is `Freelancer`. `refresh: false` (default) is cache-only; `refresh: true` uses the regular budget-checked DataForSEO services and fails without creating a report if credentials/cap/network fail. `LocalReportMetadata`: `{ id, projectId, projectName, title, createdAt, dataAsOf, refreshed, sections, keywordCount, snapshotVersion }`. Missing IDs return `404 REPORT_NOT_FOUND`; snapshots are capped at the 200 newest entries. The SPA routes `/reports` (list), `/reports/:id` (standalone printable report) and the "Create report" action on `/lists/:id` use `src/components/ReportDocument.tsx` and Print / Save as PDF (`window.print()`).
+
 ## Agency reports endpoints (`agency` branch)
 
 Reports are implemented in `server/agency/reports.ts` and wired in `server/agency/app.ts`. Management routes require an authenticated session + CSRF header on mutations. Public routes are registered **before** the Agency auth middleware and require no session.
@@ -462,7 +475,6 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 - For password-protected reports, `GET` returns only `{ passwordRequired: true }` (no snapshot/metadata leak). `POST .../unlock` verifies the scrypt hash; wrong/missing password → `401 REPORT_PASSWORD_INVALID`; unprotected reports return the snapshot for any unlock body.
 - Every successful public snapshot response (direct GET for an unprotected report, or successful password unlock) records a `report_views` row and increments the management `viewCount`. `viewer_key` is a SHA-256 hash of report ID + UTC day + IP + user-agent; raw IPs are never stored. `Cache-Control: no-store` is set on all public report responses.
 - The browser SPA route `GET /r/:token` serves the Agency frontend, which renders the read-only report document (KPI summary, keyword table, optional positions/notes, branding, print/save-as-PDF button and `@media print` styles). It shows a compact language selector, never the workspace shell, credentials, costs, or edit controls.
-- Rate limiting for public unlock/view endpoints is still a planned hardening item (currently only scrypt verification cost and generic errors protect the endpoint).
 
 ## Error code reference
 
@@ -505,7 +517,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 | 400 | `LAST_ADMIN`, `CANNOT_DELETE_SELF` | Member safety guards. |
 | 401 | `UNAUTHENTICATED`, `SESSION_EXPIRED`, `INVALID_CREDENTIALS` | Missing/expired session or bad login. |
 | 403 | `CSRF_FAILED`, `ADMIN_ONLY`, `PASSWORD_CHANGE_REQUIRED`, `INVALID_SETUP_TOKEN`, `NO_WORKSPACE` | Authorization/guard failures. |
-| 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND`, `REPORT_NOT_FOUND` | Missing resource in the session's workspace (or unavailable public report token → `REPORT_UNAVAILABLE`). |
+| 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND`, `REPORT_NOT_FOUND` | Missing resource in the session's workspace (or local/Agency report ID missing, or unavailable public report token → `REPORT_UNAVAILABLE`). |
 | 400 | `INVALID_REPORT_TITLE`, `INVALID_REPORT_NOTES`, `INVALID_REPORT_EXPIRY`, `INVALID_REPORT_PASSWORD`, `INVALID_REPORT_SECTIONS`, `INVALID_KEYWORD_SELECTION`, `INVALID_PROJECT`, `INVALID_SUPERSEDES_REPORT` | Report create/update validation. |
 | 400 | `BAD_SCHEDULE` | Invalid scheduled-refresh field (runs per day must be 1 or 2; start hour 0–23; booleans must be true/false). |
 | 409 | `SCHEDULE_RUNNING` | A scheduled refresh is already running for this project (`POST /api/lists/:id/schedule/run`). |

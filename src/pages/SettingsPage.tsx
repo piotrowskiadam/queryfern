@@ -271,7 +271,7 @@ export function SettingsPage() {
                   </span>
                   <h3 className="mt-3.5 font-display text-[19px] font-semibold text-ink">{t('No DataForSEO key connected')}</h3>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-warn-text">
-                    Paste your API key to start fetching keyword overviews, ideas, SERPs, and global volume. You can find your credentials at app.dataforseo.com/api-access.
+                    {t('Paste your API key to start fetching keyword overviews, ideas, SERPs, and global volume. You can find your credentials at app.dataforseo.com/api-access.')}
                   </p>
                 </div>
               )}
@@ -318,7 +318,7 @@ export function SettingsPage() {
                     }}
                     className={`focus-ring rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition ${method === 'login' ? 'bg-contrast text-contrast-text' : 'text-muted hover:text-ink'}`}
                   >
-                    Login + password
+                    {t('Login + password')}
                   </button>
                 </div>
               </div>
@@ -326,7 +326,7 @@ export function SettingsPage() {
               {method === 'key' ? (
                 <div className="mt-4">
                   <label className="label" htmlFor="dfs-api-key">
-                    DataForSEO API key (Base64)
+                    {t('DataForSEO API key (Base64)')}
                   </label>
                   <div className="relative">
                     <input
@@ -334,7 +334,7 @@ export function SettingsPage() {
                       type={showSecret ? 'text' : 'password'}
                       value={apiKey}
                       onChange={(event) => setApiKey(event.target.value)}
-                      placeholder="Paste your Base64-encoded login:password key"
+                      placeholder={t('Paste your Base64-encoded login:password key')}
                       autoComplete="off"
                       spellCheck={false}
                       className="input pr-10 font-mono text-[12px]"
@@ -343,26 +343,26 @@ export function SettingsPage() {
                       type="button"
                       onClick={() => setShowSecret((value) => !value)}
                       className="focus-ring absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink"
-                      aria-label={showSecret ? 'Hide key' : 'Show key'}
+                      aria-label={showSecret ? t('Hide key') : t('Show key')}
                     >
                       {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                   <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                    On DataForSEO&apos;s API access page, your key is <span className="font-mono text-[10.5px]">Base64(login:password)</span>. You can paste either that Base64 string or the raw <span className="font-mono text-[10.5px]">login:password</span> pair.
+                    {t("On DataForSEO's API access page, your key is")} <span className="font-mono text-[10.5px]">Base64(login:password)</span>. {t('You can paste either that Base64 string or the raw')} <span className="font-mono text-[10.5px]">login:password</span> {t('pair.')}
                   </p>
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
                   <div>
                     <label className="label" htmlFor="dfs-login">
-                      API login
+                      {t('API login')}
                     </label>
                     <input
                       id="dfs-login"
                       value={login}
                       onChange={(event) => setLogin(event.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t('you@example.com')}
                       autoComplete="off"
                       spellCheck={false}
                       className="input"
@@ -370,7 +370,7 @@ export function SettingsPage() {
                   </div>
                   <div>
                     <label className="label" htmlFor="dfs-password">
-                      API password
+                      {t('API password')}
                     </label>
                     <div className="relative">
                       <input
@@ -378,7 +378,7 @@ export function SettingsPage() {
                         type={showSecret ? 'text' : 'password'}
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
-                        placeholder="Your DataForSEO API password"
+                        placeholder={t('Your DataForSEO API password')}
                         autoComplete="off"
                         className="input pr-10"
                       />
@@ -412,7 +412,7 @@ export function SettingsPage() {
                 </a>
               </div>
               <p className="mt-3 text-[11px] leading-relaxed text-muted-2">
-                Queryfern tests the credential against DataForSEO&apos;s account endpoint before saving it. Nothing is stored if the test fails.
+                {t("Queryfern tests the credential against DataForSEO's account endpoint before saving it. Nothing is stored if the test fails.")}
               </p>
             </form>
           </div>
@@ -460,7 +460,7 @@ export function SettingsPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="budget-cap">
-                    Monthly budget cap (USD)
+                    {t('Monthly budget cap (USD)')}
                   </label>
                   <input
                     id="budget-cap"
@@ -476,7 +476,7 @@ export function SettingsPage() {
                 </div>
                 <div>
                   <label className="label" htmlFor="cache-ttl">
-                    Cache lifetime (hours)
+                    {t('Cache lifetime (hours)')}
                   </label>
                   <input
                     id="cache-ttl"
@@ -488,7 +488,7 @@ export function SettingsPage() {
                     onChange={(event) => setTtl(event.target.value)}
                     className="input input-sm tnum"
                   />
-                  <p className="mt-1.5 text-[10.5px] text-muted-2">Keyword data &amp; ideas: 1–720 h. SERP: max 12 h.</p>
+                  <p className="mt-1.5 text-[10.5px] text-muted-2">{t('Keyword data & ideas: 1–720 h. SERP: max 12 h.')}</p>
                 </div>
               </div>
               {prefError ? (
@@ -547,7 +547,7 @@ export function SettingsPage() {
                 </div>
               )}
               <p className="mt-2.5 text-[10.5px] leading-relaxed text-muted-2">
-                Only requests made through Queryfern appear here. Cached responses cost $0 and are not added to the ledger.
+                {t('Only requests made through Queryfern appear here. Cached responses cost $0 and are not added to the ledger.')}
               </p>
             </div>
           </div>
@@ -566,17 +566,17 @@ export function SettingsPage() {
             <dl className="divide-y divide-line/80">
               {DATA_MAP.map(([label, description]) => (
                 <div key={label} className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[190px_minmax(0,1fr)] sm:gap-4">
-                  <dt className="text-[12.5px] font-semibold text-ink">{label}</dt>
-                  <dd className="text-[12px] leading-relaxed text-muted">{description}</dd>
+                  <dt className="text-[12.5px] font-semibold text-ink">{t(label)}</dt>
+                  <dd className="text-[12px] leading-relaxed text-muted">{t(description)}</dd>
                 </div>
               ))}
             </dl>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-2">
-            <span>Data is cached locally under <span className="font-mono text-[10.5px]">.data/cache</span>; credentials under <span className="font-mono text-[10.5px]">.data/settings.json</span>.</span>
+            <span>{t('Data is cached locally under')} <span className="font-mono text-[10.5px]">.data/cache</span>; {t('credentials under')} <span className="font-mono text-[10.5px]">.data/settings.json</span>.</span>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck size={12} /> DataForSEO API v3 · Queryfern {status.version}
-              <Hint text="API costs and balances are controlled by DataForSEO and may change. Queryfern displays the actual cost returned by each DataForSEO response." />
+              <Hint text={t('API costs and balances are controlled by DataForSEO and may change. Queryfern displays the actual cost returned by each DataForSEO response.')} />
             </span>
           </div>
         </Panel>

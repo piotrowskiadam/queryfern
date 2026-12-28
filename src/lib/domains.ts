@@ -1,4 +1,5 @@
 import type { TrackedDomain } from '../../shared/types';
+import { t } from '../i18n/translations';
 
 export function normalizeHost(host: string | null | undefined): string {
   return (host || '').trim().toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
@@ -22,21 +23,21 @@ export function positionBadgeStyle(position: number | null | undefined): { color
     return {
       color: 'var(--color-muted-2)',
       background: 'color-mix(in srgb, var(--color-muted-2) 12%, transparent)',
-      label: 'Not in the top 100',
+      label: t('Not in the top 100'),
     };
   }
-  if (position <= 3) return { color: 'var(--color-on-accent)', background: 'var(--color-lime)', label: `Top ${position} — excellent` };
+  if (position <= 3) return { color: 'var(--color-on-accent)', background: 'var(--color-lime)', label: t('Top {position} — excellent', { position }) };
   if (position <= 10) return { color: 'var(--color-contrast-text)', background: 'var(--color-contrast)', label: 'Top 10 — page one' };
   if (position <= 20) {
     return {
       color: 'var(--color-warn-text)',
       background: 'color-mix(in srgb, var(--color-amber) 22%, transparent)',
-      label: 'Positions 11–20',
+      label: t('Positions 11–20'),
     };
   }
   return {
     color: 'var(--color-muted)',
     background: 'color-mix(in srgb, var(--color-muted) 14%, transparent)',
-    label: `Position ${position}`,
+    label: t('Position {position}', { position }),
   };
 }

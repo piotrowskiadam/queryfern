@@ -1,26 +1,27 @@
 import type { KeywordRow, SerpRow } from '../../shared/types';
 import { downloadCsv, formatCompact, monthLabel } from './format';
 import { estimateKeywordTraffic } from '../../shared/metrics';
+import { t } from '../i18n/translations';
 
 export function exportKeywordsCsv(rows: KeywordRow[], filenameBase: string): void {
   const headers = [
-    'Keyword',
-    'Search volume',
-    'Keyword difficulty',
-    'CPC (USD)',
-    'Competition',
-    'Competition level',
-    'Intent',
-    'Secondary intents',
-    'Trend monthly %',
-    'Trend quarterly %',
-    'Trend yearly %',
-    'SERP features',
-    'Core keyword',
-    'Avg. referring domains',
-    'Avg. backlinks',
-    'Monthly history (last 12)',
-    'Data updated',
+    t('Keyword'),
+    t('Search volume'),
+    t('Keyword difficulty'),
+    t('CPC (USD)'),
+    t('Competition'),
+    t('Competition level'),
+    t('Intent'),
+    t('Secondary intents'),
+    t('Trend monthly %'),
+    t('Trend quarterly %'),
+    t('Trend yearly %'),
+    t('SERP features'),
+    t('Core keyword'),
+    t('Avg. referring domains'),
+    t('Avg. backlinks'),
+    t('Monthly history (last 12)'),
+    t('Data updated'),
   ];
   const data = rows.map((row) => [
     row.keyword,
@@ -49,15 +50,15 @@ export function exportKeywordsCsv(rows: KeywordRow[], filenameBase: string): voi
 
 export function exportSerpCsv(rows: SerpRow[], volume: number | null, cpc: number | null, hasPaid: boolean, filenameBase: string): void {
   const headers = [
-    'Position',
-    'Domain',
-    'URL',
-    'Title',
-    'Domain rank (0-100)',
-    'Page rank (0-100)',
-    'Backlinks',
-    'Est. traffic from this query',
-    'Est. traffic value (USD)',
+    t('Position'),
+    t('Domain'),
+    t('URL'),
+    t('Title'),
+    t('Domain rank (0-100)'),
+    t('Page rank (0-100)'),
+    t('Backlinks'),
+    t('Est. traffic from this query'),
+    t('Est. traffic value (USD)'),
   ];
   const data = rows.map((row) => {
     const estTraffic = estimateKeywordTraffic(volume, row.position, hasPaid);

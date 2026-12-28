@@ -406,7 +406,7 @@ export function KeywordTable({
                   ))}
                 </div>
                 <p className="mt-2 border-t border-line/70 px-1.5 pt-2 text-[10.5px] leading-relaxed text-muted-2">
-                  Drag the edge of any column header to change its width.
+                  {t('Drag the edge of any column header to change its width.')}
                 </p>
               </div>
             ) : null}

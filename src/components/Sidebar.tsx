@@ -13,13 +13,16 @@ export function Sidebar({
   onClose,
   accountEnabled = true,
   showReports = false,
+  reportsLabel = 'Client reports',
 }: {
   open: boolean;
   onClose: () => void;
   /** Admins can view the DataForSEO account balance; editors only see the connection state. */
   accountEnabled?: boolean;
-  /** Agency edition: show the client reports navigation entry. */
+  /** Show the reports navigation entry. */
   showReports?: boolean;
+  /** Navigation label for reports (Agency: "Client reports", Freelancer: "Reports"). */
+  reportsLabel?: string;
 }) {
   const { t } = useI18n();
   const location = useLocation();
@@ -86,7 +89,7 @@ export function Sidebar({
                 >
                   <FileText size={15} strokeWidth={2.1} />
                 </span>
-                {t('Client reports')}
+                {t(reportsLabel)}
               </Link>
             ) : null}
           </nav>

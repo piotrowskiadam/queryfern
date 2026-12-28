@@ -83,7 +83,7 @@ export function AgencyAppShell() {
               <div className="hidden items-center gap-2 border-l border-line pl-2 sm:flex">
                 <div className="text-right leading-tight">
                   <div className="max-w-[140px] truncate text-[11.5px] font-semibold text-ink">{me?.user.name || me?.user.email}</div>
-                  <div className="text-[10px] capitalize text-muted">{role}</div>
+                  <div className="text-[10px] capitalize text-muted">{t(role === 'admin' ? 'Admin' : 'Editor')}</div>
                 </div>
                 <button
                   type="button"

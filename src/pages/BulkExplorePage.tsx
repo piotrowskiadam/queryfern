@@ -299,9 +299,9 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
 
           <p className="px-1 text-[11px] leading-relaxed text-muted-2">
             {data.liveCount > 0
-              ? `${data.liveCount} keyword${data.liveCount === 1 ? '' : 's'} fetched live${data.cachedCount ? `, ${data.cachedCount} served from cache` : ''}. `
-              : `All ${data.cachedCount} keyword${data.cachedCount === 1 ? '' : 's'} served from local cache. `}
-            Volume is the 12-month average monthly search volume; KD is DataForSEO Keyword Difficulty (0–100). Traffic potential is shown when you open an individual keyword.
+              ? `${t('{count} keyword(s) fetched live', { count: data.liveCount })}${data.cachedCount ? `, ${t('{count} keyword(s) served from cache', { count: data.cachedCount })}` : ''}. `
+              : `${t('All {count} keyword(s) served from local cache.', { count: data.cachedCount })} `}
+            {t('Volume is the 12-month average monthly search volume; KD is DataForSEO Keyword Difficulty (0–100). Traffic potential is shown when you open an individual keyword.')}
           </p>
         </div>
       ) : null}

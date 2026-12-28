@@ -12,7 +12,7 @@ For:
 - small-business owners managing SEO for their own company;
 - people who want to explore the full feature set locally with their own DataForSEO key before deploying the team edition in their company.
 
-Properties: no accounts, no database, JSON `.data/`, local web app + Electron desktop packages for Linux, Windows, and macOS. Include a self-contained web/API archive for lightweight self-hosting.
+Properties: no accounts, no database, JSON `.data/`, local web app + Electron desktop packages for Linux, Windows, and macOS. Includes local report snapshots with print/save-as-PDF export and a self-contained web/API archive for lightweight self-hosting.
 
 ### Queryfern Agency (available now — self-hosted, Docker Compose)
 For small SEO agencies and teams who need shared projects and accountability without turning clients into users.
@@ -46,7 +46,7 @@ Properties:
 4. **Bulk overview** — up to 100 keywords in one sortable/filterable table.
 5. **Projects/lists** — save keywords, unified comparison table, quick add/edit/remove drawer, optional tracked domain with organic top-100 position column, refresh all/selected with cost estimate.
 6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap. On Agency, admins can schedule automatic 1×/2× daily refreshes **per project** (keywords, tracked positions, optional fast SERP snapshots; UTC, opt-in, budget-capped).
-7. **Agency reports** — publish immutable snapshots to tokenized read-only links (public `/r/<token>` page with password/expiry/revoke/views, print/PDF styling, and cache-only or optional live refresh).
+7. **Reports** — turn any keyword list into an immutable summarized snapshot (KPI cards, keyword table, optional positions, notes, branding, print/PDF). Freelancer stores snapshots locally (`Reports` navigation + `/reports/:id` printable page); Agency publishes them as tokenized read-only links (public `/r/<token>` page with password/expiry/revoke/views). Both use cache-only snapshots by default with optional live refresh.
 
 ## Product principles and constraints
 
@@ -62,14 +62,14 @@ Properties:
 - No public sign-up, billing/subscription system, or multi-tenant SaaS onboarding.
 - No client login/comment/approval workspace in the Agency MVP.
 - No historical position charts yet. Agency workspace **scheduled refresh** (1×/2× daily UTC for keyword overviews, tracked positions, and optional fast SERP snapshots, bounded by budget cap) is implemented; other background jobs are out of scope for now.
-- No server-side PDF rendering in report MVP (print stylesheet + browser Save as PDF first).
+- No server-side PDF rendering in report MVP (print stylesheet + browser Save as PDF first in both editions).
 - Not yet fully native-reviewed translations: interface languages are English (source/default), Polish, Spanish, and Ukrainian; the latter three are **machine translations, not verified** and are labelled as such in the UI (`docs/I18N.md`). Detailed technical explanations may still fall back to English.
 
 ## Current status snapshot
 
-- Freelancer v1.6.0 ships with Linux/Windows/macOS/web/source release assets; Agency v1.6.0 ships as a Docker image + Compose bundle pre-release with per-project scheduled refresh, reports, i18n and security hardening. Since v1.5.0 the full Agency edition, scheduled refresh and security hardening were merged into `main`.
+- Freelancer v1.7.0 ships with Linux/Windows/macOS/web/source release assets; Agency v1.7.0 ships as a Docker image + Compose bundle pre-release. v1.7.0 adds local report snapshots with Print / Save as PDF in Freelancer, completes UI translation coverage (including metric-mapping legend, charts, hints, CSV headers and placeholders), and shares the whitelisted report snapshot builder between editions. v1.6.0 added per-project scheduled refresh, reports, i18n and security hardening; since v1.5.0 the full Agency edition was merged into `main`.
 - Agency edition is fully integrated on `main`: SQLite auth/session/CSRF/RBAC, temporary-password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped research/lists/positions/refresh, client reports, per-project scheduled refresh, Docker/Compose + Caddy deployment, Freelancer `.data` import, SQLite backup/restore, CLI recovery, security hardening (CSP/headers/rate limits).
 
-- Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (and on Agency auth/public report pages).
+- Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (Agency auth/public report pages and Freelancer's standalone local report page). UI coverage audit completed for the DataForSEO metric legend, chart/tooltips, hints, CSV headers, placeholders, and report views; native review of PL/ES/UK remains a follow-up.
 - Agency delivery: Dockerfile + Compose/Caddy bundle + self-proxy compose file, GHCR multi-arch `agency-v*` pre-release workflow, Freelancer `.data` import CLI, SQLite online backup/restore scripts, and deployment guide (`docker/README.md`).
 - Next milestones: native review of PL/ES/UK translations, automated browser E2E suite in CI, and optional follow-ups (invite emails/self-service reset, logo upload, additional report sections).

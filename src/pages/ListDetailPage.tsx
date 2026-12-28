@@ -136,7 +136,7 @@ function EditListModal({
             autoComplete="off"
           />
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-            Enter a domain or full URL. Queryfern checks this domain&apos;s organic positions for the list (subdomains included) and highlights its results in SERP overview. Leave empty to stop tracking.
+            {t('Enter a domain or full URL. Queryfern checks this domain’s organic positions for the list (subdomains included) and highlights its results in SERP overview. Leave empty to stop tracking.')}
           </p>
         </div>
       </div>
@@ -277,8 +277,8 @@ export function ListDetailPage({
       setDomainError(null);
       toast(
         result.list.targetDomain
-          ? `Now tracking ${result.list.targetDomain} on “${result.list.name}”. Positions are checked automatically.`
-          : 'Domain tracking stopped for this list.',
+          ? t('Now tracking {domain} on “{name}”. Positions are checked automatically.', { domain: result.list.targetDomain, name: result.list.name })
+          : t('Domain tracking stopped for this list.'),
         'success',
       );
     },
@@ -421,14 +421,14 @@ export function ListDetailPage({
   const positionColumn = targetDomain
     ? {
         header: t('Position'),
-        headerTitle: `Your position: organic position of ${targetDomain} in the top 100 (subdomains included)`,
+        headerTitle: t('Your position: organic position of {domain} in the top 100 (subdomains included)', { domain: targetDomain }),
         render: (row: KeywordRow) => {
           if (positionsQ.isLoading && !positionsQ.data) {
             return <span className="skeleton inline-block h-5 w-9 rounded-md align-middle" />;
           }
           if (positionsQ.isError && !positionsQ.data) {
             return (
-              <span className="text-[12px] font-semibold text-muted-2" title="Could not check positions for this keyword">
+              <span className="text-[12px] font-semibold text-muted-2" title={t('Could not check positions for this keyword')}>
                 ?
               </span>
             );
@@ -440,7 +440,7 @@ export function ListDetailPage({
               <span
                 className="inline-flex h-6 min-w-[34px] items-center justify-center rounded-lg px-2 text-[12px] font-semibold"
                 style={{ color: style.color, background: style.background }}
-                title={`${targetDomain}: not in the top 100 organic results`}
+                title={t('{domain}: not in the top 100 organic results', { domain: targetDomain })}
               >
                 —
               </span>
@@ -450,7 +450,7 @@ export function ListDetailPage({
             <span
               className="inline-flex h-6 min-w-[34px] items-center justify-center rounded-lg px-2 text-[12px] font-bold tnum"
               style={{ color: style.color, background: style.background }}
-              title={`${targetDomain}: organic position #${position} · ${style.label}`}
+              title={`${targetDomain}: ${t('organic position #{position} · {label}', { position, label: style.label })}`}
             >
               #{position}
             </span>
@@ -491,7 +491,7 @@ export function ListDetailPage({
           <button type="button" onClick={handleExport} disabled={!keywords.length} className="btn btn-ghost btn-sm">
             <Download size={14} /> {t('Export CSV')}
           </button>
-          <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary btn-sm" title="Add, edit, or remove keywords in this list">
+          <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary btn-sm" title={t('Add, edit, or remove keywords in this list')}>
             <ListPlus size={15} strokeWidth={2.2} /> {t('Manage keywords')}
           </button>
         </div>
@@ -795,10 +795,12 @@ export function ListDetailPage({
 
             <p className="px-1 text-[11px] leading-relaxed text-muted-2">
               {data.liveCount > 0
-                ? `${data.liveCount} keyword${data.liveCount === 1 ? '' : 's'} fetched live${data.cachedCount ? `, ${data.cachedCount} served from cache` : ''}. `
-                : `All ${data.cachedCount} keyword${data.cachedCount === 1 ? '' : 's'} served from local cache. `}
-              Adding or removing keywords updates the table automatically: cached overviews are reused, and only new or missing keyword data is fetched from DataForSEO. Use Refresh metrics to bypass the cache on purpose.
-              {targetDomain ? ` Positions show where ${targetDomain} ranks organically in the top 100 for each keyword (subdomains included) and are checked against DataForSEO's SERP Competitors index.` : ''}
+                ? `${t('{count} keyword(s) fetched live', { count: data.liveCount })}${data.cachedCount ? `, ${t('{count} keyword(s) served from cache', { count: data.cachedCount })}` : ''}. `
+                : `${t('All {count} keyword(s) served from local cache.', { count: data.cachedCount })} `}
+              {t('Adding or removing keywords updates the table automatically: cached overviews are reused, and only new or missing keyword data is fetched from DataForSEO. Use Refresh metrics to bypass the cache on purpose.')}
+              {targetDomain
+                ? ` ${t("Positions show where {domain} ranks organically in the top 100 for each keyword (subdomains included) and are checked against DataForSEO's SERP Competitors index.", { domain: targetDomain })}`
+                : ''}
             </p>
           </>
         ) : null}

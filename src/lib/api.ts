@@ -9,7 +9,11 @@ import type {
   AgencyWorkspaceInfo,
   AgencyWorkspaceResponse,
   BulkOverviewResponse,
+  CreateLocalReportInput,
   CreateReportInput,
+  LocalReportCreateResponse,
+  LocalReportDetailResponse,
+  LocalReportListResponse,
   PublicReportResponse,
   ReportCreateResponse,
   ReportDetailResponse,
@@ -31,6 +35,7 @@ import type {
   TrackedDomain,
   TrafficPotentialResponse,
 } from '../../shared/types';
+import { t } from '../i18n/translations';
 
 export class ApiClientError extends Error {
   status: number;
@@ -80,7 +85,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', p
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiClientError('Could not reach the Queryfern server. Is it running?', { status: 0, code: 'NETWORK' });
+    throw new ApiClientError(t('Could not reach the Queryfern server. Is it running?'), { status: 0, code: 'NETWORK' });
   }
   const text = await response.text();
   let data: unknown = null;
@@ -102,7 +107,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', p
     ) {
       window.dispatchEvent(new Event('queryfern:unauthorized'));
     }
-    throw new ApiClientError(body.error || `Request failed (HTTP ${response.status}).`, {
+    throw new ApiClientError(body.error || t('Request failed (HTTP {status}).', { status: response.status }), {
       status: response.status,
       code: body.code,
       details: body.details,
@@ -202,6 +207,12 @@ export const api = {
   updateAgencyMember: (id: string, body: { role?: 'admin' | 'editor'; disabled?: boolean }) =>
     request<{ user: AgencyMember }>('PATCH', `/workspace/members/${encodeURIComponent(id)}`, { body }),
   deleteAgencyMember: (id: string) => request<{ ok: boolean }>('DELETE', `/workspace/members/${encodeURIComponent(id)}`),
+
+  /* --------------------------- Local reports (Freelancer) --------------------------- */
+  localReports: () => request<LocalReportListResponse>('GET', '/reports'),
+  localReport: (id: string) => request<LocalReportDetailResponse>('GET', `/reports/${encodeURIComponent(id)}`),
+  createLocalReport: (body: CreateLocalReportInput) => request<LocalReportCreateResponse>('POST', '/reports', { body }),
+  deleteLocalReport: (id: string) => request<{ ok: boolean }>('DELETE', `/reports/${encodeURIComponent(id)}`),
 
   /* --------------------------- Agency reports --------------------------- */
   agencyReports: (projectId?: string) =>

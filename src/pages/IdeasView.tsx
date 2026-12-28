@@ -310,8 +310,8 @@ export function IdeasView({
         {type === 'suggestions' ? (
           <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-2 text-[12px] text-muted">
             <Sparkles size={13} className="text-ink-3" />
-            Google Ads suggestions + DataForSEO KD &amp; intent
-            <Hint text="Top 100 Google Ads keyword suggestions for your seed, enriched with DataForSEO's Bulk Keyword Difficulty and Search Intent endpoints. Use Matching terms for phrases containing your seed, or Related terms for Google's 'searches related to' graph." />
+            {t('Google Ads suggestions + DataForSEO KD & intent')}
+            <Hint text={t("Top 100 Google Ads keyword suggestions for your seed, enriched with DataForSEO's Bulk Keyword Difficulty and Search Intent endpoints. Use Matching terms for phrases containing your seed, or Related terms for Google's 'searches related to' graph.")} />
           </div>
         ) : null}
 

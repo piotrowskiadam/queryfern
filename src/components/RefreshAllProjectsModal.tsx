@@ -293,7 +293,7 @@ export function RefreshAllProjectsModal({ open, onClose, listIds }: RefreshAllPr
 
           {result.failures.length > 0 ? (
             <div className="rounded-2xl border border-danger-border bg-danger-bg px-4 py-3.5 text-[12px] leading-relaxed text-danger-text">
-              <div className="flex items-center gap-1.5 font-semibold"><AlertTriangle size={14} className="text-bad" /> Some steps failed</div>
+              <div className="flex items-center gap-1.5 font-semibold"><AlertTriangle size={14} className="text-bad" /> {t('Some steps failed')}</div>
               <ul className="mt-2 space-y-1">
                 {result.failures.map((failure, index) => (
                   <li key={index}><span className="font-semibold">{failure.scope}:</span> {failure.message}</li>

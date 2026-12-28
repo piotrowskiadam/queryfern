@@ -1,3 +1,5 @@
+import { t } from '../i18n/translations';
+
 export function parseBulkInput(raw: string, max = 100): { keywords: string[]; error: string | null } {
   const seen = new Set<string>();
   const keywords: string[] = [];
@@ -9,11 +11,11 @@ export function parseBulkInput(raw: string, max = 100): { keywords: string[]; er
     seen.add(keyword);
     keywords.push(keyword);
   }
-  if (!keywords.length) return { keywords: [], error: 'Add at least one keyword.' };
+  if (!keywords.length) return { keywords: [], error: t('Add at least one keyword.') };
   if (keywords.length > max) {
     return {
       keywords: keywords.slice(0, max),
-      error: `That is ${keywords.length} keywords. Bulk overview handles up to ${max} at once — only the first ${max} are kept.`,
+      error: t('That is {count} keywords. Bulk overview handles up to {max} at once — only the first {max} are kept.', { count: keywords.length, max }),
     };
   }
   return { keywords, error: null };

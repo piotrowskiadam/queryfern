@@ -4,6 +4,7 @@ import type { MonthlyPoint } from '../../shared/types';
 import { formatCompact, formatNumber, monthLabel, monthLabelLong } from '../lib/format';
 import { cssColor, useTheme } from '../lib/ThemeProvider';
 import { usePrefersReducedMotion } from './AnimatedNumber';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface VolumeChartProps {
   monthly: MonthlyPoint[];
@@ -19,6 +20,7 @@ interface ChartPoint {
 }
 
 export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
+  const { t } = useI18n();
   const { activeTheme } = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -57,8 +59,8 @@ export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
   if (!monthly.length) {
     return (
       <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-surface-2/60 text-center">
-        <p className="text-[13px] font-medium text-ink">No monthly history returned</p>
-        <p className="max-w-xs text-[12px] leading-relaxed text-muted">DataForSEO did not include month-by-month search volumes for this keyword.</p>
+        <p className="text-[13px] font-medium text-ink">{t('No monthly history returned')}</p>
+        <p className="max-w-xs text-[12px] leading-relaxed text-muted">{t('DataForSEO did not include month-by-month search volumes for this keyword.')}</p>
       </div>
     );
   }
@@ -68,12 +70,12 @@ export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-3 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-ink" /> Monthly searches
+            <span className="h-2 w-2 rounded-full bg-ink" /> {t('Monthly searches')}
           </span>
-          <span className="hidden sm:inline">Hover a month for the exact volume</span>
+          <span className="hidden sm:inline">{t('Hover a month for the exact volume')}</span>
         </div>
         {monthly.length > 12 ? (
-          <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="group" aria-label="Chart range">
+          <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="group" aria-label={t('Chart range')}>
             {([12, 24] as const).map((option) => (
               <button
                 key={option}
@@ -83,7 +85,7 @@ export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
                   range === option ? 'bg-contrast text-contrast-text' : 'text-muted hover:text-ink'
                 }`}
               >
-                {option}M
+                {t('{count} mo', { count: option })}
               </button>
             ))}
           </div>
@@ -126,12 +128,12 @@ export function VolumeChart({ monthly, height = 292 }: VolumeChartProps) {
                     <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/55">{point.fullLabel}</div>
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className="font-display text-[21px] font-semibold leading-none tnum">{formatNumber(point.raw)}</span>
-                      <span className="text-[11px] text-white/60">searches / mo</span>
+                      <span className="text-[11px] text-white/60">{t('searches / mo')}</span>
                     </div>
                     {point.change !== null ? (
                       <div className={`mt-1.5 text-[11px] font-medium ${point.change >= 0 ? 'text-lime' : 'text-coral'}`}>
                         {point.change >= 0 ? '+' : ''}
-                        {point.change.toFixed(1)}% vs previous month
+                        {point.change.toFixed(1)}% {t('vs previous month')}
                       </div>
                     ) : null}
                   </div>

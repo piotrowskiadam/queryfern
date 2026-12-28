@@ -4,7 +4,7 @@ import { AlertTriangle, Eye, EyeOff, FileLock2, LockKeyhole, Printer, RefreshCw 
 import type { ReportSnapshot } from '../../shared/types';
 import { api, ApiClientError } from '../lib/api';
 import { LogoMark } from '../components/Logo';
-import { ReportDocument } from './ReportDocument';
+import { ReportDocument } from '../components/ReportDocument';
 import { useI18n } from '../i18n/I18nProvider';
 import { LocaleSelect } from '../i18n/LocaleSelect';
 

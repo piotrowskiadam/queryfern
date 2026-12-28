@@ -375,7 +375,7 @@ export function AgencySettingsPage() {
                 </div>
                 <div>
                   <label className="label" htmlFor="agency-brand-name">{t('Agency / brand name')} <span className="font-normal text-muted-2">({t('optional, for reports')})</span></label>
-                  <input id="agency-brand-name" className="input" value={agencyName} onChange={(event) => setAgencyName(event.target.value)} maxLength={120} placeholder="Example SEO Studio" />
+                  <input id="agency-brand-name" className="input" value={agencyName} onChange={(event) => setAgencyName(event.target.value)} maxLength={120} placeholder={t('Example SEO Studio')} />
                 </div>
                 <div>
                   <label className="label" htmlFor="agency-budget-cap">{t('Monthly budget cap (USD)')}</label>
@@ -430,7 +430,7 @@ export function AgencySettingsPage() {
                           disabled={refreshBalance.isPending}
                           className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted transition hover:text-ink disabled:opacity-40"
                           title={t('Refresh balance from DataForSEO')}
-                          aria-label="Refresh balance"
+                          aria-label={t('Refresh balance')}
                         >
                           <RefreshCw size={13} className={refreshBalance.isPending ? 'animate-spin' : ''} />
                         </button>
@@ -501,7 +501,7 @@ export function AgencySettingsPage() {
                     <div className="mt-4">
                       <label className="label" htmlFor="agency-dfs-key">{t('DataForSEO API key (Base64)')}</label>
                       <div className="relative">
-                        <input id="agency-dfs-key" type={showSecret ? 'text' : 'password'} value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="Paste Base64 or login:password" autoComplete="off" spellCheck={false} className="input pr-10 font-mono text-[12px]" />
+                        <input id="agency-dfs-key" type={showSecret ? 'text' : 'password'} value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={t('Paste Base64 or login:password')} autoComplete="off" spellCheck={false} className="input pr-10 font-mono text-[12px]" />
                         <button type="button" onClick={() => setShowSecret((value) => !value)} className="focus-ring absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink" aria-label={showSecret ? t('Hide key') : t('Show key')}>
                           {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
@@ -511,11 +511,11 @@ export function AgencySettingsPage() {
                     <div className="mt-4 space-y-3">
                       <div>
                         <label className="label" htmlFor="agency-dfs-login">{t('API login')}</label>
-                        <input id="agency-dfs-login" className="input" value={login} onChange={(event) => setLogin(event.target.value)} placeholder="you@example.com" autoComplete="off" spellCheck={false} />
+                        <input id="agency-dfs-login" className="input" value={login} onChange={(event) => setLogin(event.target.value)} placeholder={t('you@example.com')} autoComplete="off" spellCheck={false} />
                       </div>
                       <div>
                         <label className="label" htmlFor="agency-dfs-password">{t('API password')}</label>
-                        <input id="agency-dfs-password" type={showSecret ? 'text' : 'password'} className="input" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your DataForSEO API password" autoComplete="off" />
+                        <input id="agency-dfs-password" type={showSecret ? 'text' : 'password'} className="input" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t('Your DataForSEO API password')} autoComplete="off" />
                       </div>
                     </div>
                   )}
@@ -574,11 +574,11 @@ export function AgencySettingsPage() {
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div>
                       <label className="label" htmlFor="new-member-email">{t('Email')}</label>
-                      <input id="new-member-email" type="email" className="input" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="editor@agency.com" autoComplete="off" />
+                      <input id="new-member-email" type="email" className="input" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder={t('editor@agency.com')} autoComplete="off" />
                     </div>
                     <div>
                       <label className="label" htmlFor="new-member-name">{t('Name')}</label>
-                      <input id="new-member-name" className="input" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Editor Name" maxLength={80} autoComplete="off" />
+                      <input id="new-member-name" className="input" value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={t('Editor Name')} maxLength={80} autoComplete="off" />
                     </div>
                     <div>
                       <label className="label" htmlFor="new-member-role">{t('Role')}</label>

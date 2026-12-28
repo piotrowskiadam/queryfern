@@ -480,6 +480,49 @@ export interface UpdateReportInput {
 }
 
 /* ------------------------------------------------------------------ */
+/* Queryfern Freelancer — local reports                                */
+/* ------------------------------------------------------------------ */
+
+export interface LocalReportMetadata {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  createdAt: string;
+  dataAsOf: string | null;
+  refreshed: boolean;
+  sections: ReportSectionId[];
+  keywordCount: number;
+  snapshotVersion: number;
+}
+
+export interface LocalReportDetailResponse {
+  report: LocalReportMetadata;
+  snapshot: ReportSnapshot;
+}
+
+export interface LocalReportListResponse {
+  reports: LocalReportMetadata[];
+}
+
+export interface LocalReportCreateResponse {
+  report: LocalReportMetadata;
+  snapshot: ReportSnapshot;
+}
+
+export interface CreateLocalReportInput {
+  projectId: string;
+  title: string;
+  location?: number;
+  language?: string;
+  sections?: ReportSectionId[];
+  keywordSelection?: string[];
+  notes?: string;
+  branding?: { agencyName?: string };
+  refresh?: boolean;
+}
+
+/* ------------------------------------------------------------------ */
 /* Queryfern Agency — scheduled refresh                                */
 /* ------------------------------------------------------------------ */
 

@@ -23,7 +23,7 @@ import { Panel } from '../components/Panel';
 import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
 import { useAgencyAuth } from './AuthProvider';
-import { ReportDocument } from './ReportDocument';
+import { ReportDocument } from '../components/ReportDocument';
 import { useI18n } from '../i18n/I18nProvider';
 
 function errorText(error: unknown, fallback: string): string {
