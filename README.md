@@ -330,7 +330,7 @@ queryfern/
 - Stored in `.data/lists.json`; max 100 keywords per list; duplicates are ignored case-insensitively.
 - Adding keywords from a table does **not** fetch metrics — it just saves the strings.
 - Opening a list shows the keyword comparison table immediately: cached overview metrics (and tracked-domain positions) are reused for free, and only missing or uncached data is fetched from DataForSEO. There is no separate “load metrics” screen.
-- **Add keywords** opens a quick-add drawer so you can paste or type new keywords without leaving the list; duplicates are skipped and the table updates automatically. Removing a keyword updates the table immediately while reusing cached metrics for the remaining list.
+- **Manage keywords** opens a drawer where you can paste or type new keywords, rename existing ones inline, and remove them without leaving the list; duplicates are skipped and the table updates automatically. Removing or renaming a keyword updates the table immediately while reusing cached metrics where possible.
 
 #### Refresh all or selected projects
 

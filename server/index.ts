@@ -27,6 +27,7 @@ import {
   listTrackedDomainsForKeyword,
   addKeywordsToList,
   removeKeywordsFromList,
+  renameKeywordInList,
   updateKeywordList,
 } from './store';
 import { getListPositions } from './services/positions';
@@ -278,6 +279,12 @@ app.post('/api/lists/:id/keywords', (req, res) => {
 
 app.post('/api/lists/:id/keywords/remove', (req, res) => {
   const list = removeKeywordsFromList(String(req.params.id), req.body?.keywords);
+  res.json({ list, lists: listSummaries() });
+});
+
+app.patch('/api/lists/:id/keywords', (req, res) => {
+  const body = req.body || {};
+  const list = renameKeywordInList(String(req.params.id), body.from, body.to);
   res.json({ list, lists: listSummaries() });
 });
 

@@ -24,16 +24,16 @@ export const DEFAULT_COLUMN_ORDER: KeywordColumnId[] = [
 ];
 
 export const DEFAULT_COLUMN_WIDTHS: Record<KeywordColumnId, number> = {
-  keyword: 320,
-  extra: 96,
-  intent: 108,
-  volume: 74,
-  kd: 56,
-  cpc: 68,
-  competition: 70,
-  trend: 148,
-  serpFeatures: 220,
-  actions: 84,
+  keyword: 260,
+  extra: 80,
+  intent: 100,
+  volume: 66,
+  kd: 50,
+  cpc: 62,
+  competition: 64,
+  trend: 124,
+  serpFeatures: 160,
+  actions: 78,
 };
 
 export const COLUMN_MIN_WIDTHS: Record<KeywordColumnId, number> = {

@@ -246,6 +246,27 @@ export function removeKeywordsFromList(id: string, rawKeywords: unknown): Keywor
   return list;
 }
 
+export function renameKeywordInList(id: string, rawFrom: unknown, rawTo: unknown): KeywordList {
+  const lists = readLists();
+  const list = lists.find((entry) => entry.id === id);
+  if (!list) throw new AppError(404, 'Keyword list not found.', 'LIST_NOT_FOUND');
+  const from = typeof rawFrom === 'string' ? sanitizeKeyword(rawFrom) : '';
+  const to = typeof rawTo === 'string' ? sanitizeKeyword(rawTo) : '';
+  if (!from) throw new AppError(400, 'Choose a keyword to edit.', 'NO_KEYWORD');
+  if (!to) throw new AppError(400, 'Enter a new keyword.', 'INVALID_KEYWORD');
+  if (to.length > 120) throw new AppError(400, 'Keywords must be 120 characters or fewer.', 'INVALID_KEYWORD');
+  const index = list.keywords.findIndex((keyword) => keyword.toLowerCase() === from.toLowerCase());
+  if (index < 0) throw new AppError(404, 'Keyword not found in this list.', 'KEYWORD_NOT_FOUND');
+  if (list.keywords.some((keyword, position) => position !== index && keyword.toLowerCase() === to.toLowerCase())) {
+    throw new AppError(409, `“${to}” is already in this list.`, 'KEYWORD_EXISTS');
+  }
+  if (list.keywords[index] === to) return list;
+  list.keywords[index] = to;
+  list.updatedAt = new Date().toISOString();
+  writeLists(lists);
+  return list;
+}
+
 /* ------------------------------------------------------------------ */
 /* API usage ledger                                                    */
 /* ------------------------------------------------------------------ */

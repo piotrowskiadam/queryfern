@@ -122,6 +122,8 @@ export const api = {
     request<{ list: KeywordList; lists: KeywordListSummary[] }>('POST', `/lists/${encodeURIComponent(id)}/keywords`, { body: { keywords } }),
   removeFromList: (id: string, keywords: string[]) =>
     request<{ list: KeywordList; lists: KeywordListSummary[] }>('POST', `/lists/${encodeURIComponent(id)}/keywords/remove`, { body: { keywords } }),
+  renameKeyword: (id: string, from: string, to: string) =>
+    request<{ list: KeywordList; lists: KeywordListSummary[] }>('PATCH', `/lists/${encodeURIComponent(id)}/keywords`, { body: { from, to } }),
   listPositions: (id: string, params: { location: number; language: string; refresh?: boolean }) =>
     request<ListPositionsResponse>('GET', `/lists/${encodeURIComponent(id)}/positions`, { params }),
   trackedDomains: (keyword: string) => request<{ domains: TrackedDomain[] }>('GET', '/tracking/domains', { params: { keyword } }),

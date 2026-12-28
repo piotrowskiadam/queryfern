@@ -493,8 +493,8 @@ export function ListDetailPage() {
           <button type="button" onClick={handleExport} disabled={!keywords.length} className="btn btn-ghost btn-sm">
             <Download size={14} /> Export CSV
           </button>
-          <button type="button" onClick={() => setAddOpen(true)} disabled={list.keywords.length >= 100} className="btn btn-primary btn-sm" title={list.keywords.length >= 100 ? 'Lists can hold up to 100 keywords' : 'Add keywords to this list'}>
-            <Plus size={15} strokeWidth={2.4} /> Add keywords
+          <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary btn-sm" title="Add, edit, or remove keywords in this list">
+            <ListPlus size={15} strokeWidth={2.2} /> Manage keywords
           </button>
         </div>
       </div>

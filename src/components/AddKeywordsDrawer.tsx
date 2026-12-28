@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ListPlus, X } from 'lucide-react';
+import { AlertTriangle, Check, ListPlus, Pencil, Trash2, X } from 'lucide-react';
 import type { KeywordList } from '../../shared/types';
 import { api, ApiClientError } from '../lib/api';
 import { parseBulkInput } from '../lib/keywords';
@@ -17,7 +17,11 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [text, setText] = useState('');
+  const [editingKeyword, setEditingKeyword] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -25,7 +29,11 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
   }, [onClose]);
 
   useEffect(() => {
-    if (open) setText('');
+    if (!open) return;
+    setText('');
+    setEditingKeyword(null);
+    setEditText('');
+    setEditError(null);
   }, [open]);
 
   useEffect(() => {
@@ -56,24 +64,87 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
   const duplicateCount = parsed.keywords.length - newKeywords.length;
   const tooMany = newKeywords.length > remaining;
 
-  const mutation = useMutation({
+  const syncList = (nextList: KeywordList) => {
+    queryClient.setQueryData(['list', list.id], { list: nextList });
+    queryClient.invalidateQueries({ queryKey: ['lists'] });
+    queryClient.invalidateQueries({ queryKey: ['status'] });
+    queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
+  };
+
+  const addMutation = useMutation({
     mutationFn: (keywords: string[]) => api.addToList(list.id, keywords),
     onSuccess: (data, submitted) => {
-      queryClient.setQueryData(['list', list.id], { list: data.list });
-      queryClient.invalidateQueries({ queryKey: ['lists'] });
-      queryClient.invalidateQueries({ queryKey: ['status'] });
-      queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
+      syncList(data.list);
       toast(`Added ${submitted.length} keyword${submitted.length === 1 ? '' : 's'} to “${data.list.name}”.`, 'success');
       onClose();
     },
     onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not add keywords.', 'error'),
   });
 
+  const removeMutation = useMutation({
+    mutationFn: (keyword: string) => api.removeFromList(list.id, [keyword]),
+    onSuccess: (result, keyword) => {
+      syncList(result.list);
+      if (editingKeyword?.toLowerCase() === keyword.toLowerCase()) cancelEdit();
+      toast(`Removed “${keyword}” from the list.`, 'success');
+    },
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not remove the keyword.', 'error'),
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: (payload: { from: string; to: string }) => api.renameKeyword(list.id, payload.from, payload.to),
+    onSuccess: (result, payload) => {
+      syncList(result.list);
+      cancelEdit();
+      toast(`Renamed keyword to “${payload.to}”.`, 'success');
+    },
+    onError: (error) => {
+      const message = error instanceof ApiClientError ? error.message : 'Could not rename the keyword.';
+      setEditError(message);
+      toast(message, 'error');
+    },
+  });
+
+  function cancelEdit() {
+    setEditingKeyword(null);
+    setEditText('');
+    setEditError(null);
+  }
+
+  function startEdit(keyword: string) {
+    setEditingKeyword(keyword);
+    setEditText(keyword);
+    setEditError(null);
+    window.setTimeout(() => {
+      editInputRef.current?.focus();
+      editInputRef.current?.select();
+    }, 20);
+  }
+
+  function saveEdit() {
+    if (!editingKeyword) return;
+    const next = editText.replace(/\s+/g, ' ').trim();
+    if (!next) {
+      setEditError('Enter a new keyword.');
+      return;
+    }
+    if (next.length > 120) {
+      setEditError('Keywords must be 120 characters or fewer.');
+      return;
+    }
+    if (next === editingKeyword) {
+      cancelEdit();
+      return;
+    }
+    renameMutation.mutate({ from: editingKeyword, to: next });
+  }
+
   if (!open) return null;
 
-  const canSubmit = newKeywords.length > 0 && !tooMany && remaining > 0 && !mutation.isPending;
+  const busy = addMutation.isPending || removeMutation.isPending || renameMutation.isPending;
+  const canSubmit = newKeywords.length > 0 && !tooMany && remaining > 0 && !busy;
   const submit = () => {
-    if (canSubmit) mutation.mutate(newKeywords);
+    if (canSubmit) addMutation.mutate(newKeywords);
   };
 
   return createPortal(
@@ -81,28 +152,28 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
       <div
         className="animate-fade-in absolute inset-0 bg-black/55 backdrop-blur-[3px]"
         onClick={() => {
-          if (!mutation.isPending) onClose();
+          if (!busy) onClose();
         }}
         aria-hidden="true"
       />
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Quick add keywords"
+        aria-label="Quick add and edit keywords"
         className="animate-slide-in-right relative flex h-full w-full max-w-[470px] flex-col border-l border-line bg-surface shadow-[var(--shadow-pop)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 pb-4 pt-5 sm:px-6">
           <div className="min-w-0">
             <div className="eyebrow mb-1.5">Keyword list</div>
-            <h2 className="font-display text-[24px] font-semibold leading-tight text-ink">Quick add keywords</h2>
+            <h2 className="font-display text-[24px] font-semibold leading-tight text-ink">Quick add &amp; edit keywords</h2>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
-              Add keywords to <span className="font-semibold text-ink-2">“{list.name}”</span>. {remaining} slot{remaining === 1 ? '' : 's'} left.
+              Add or edit keywords in <span className="font-semibold text-ink-2">“{list.name}”</span>. {remaining} slot{remaining === 1 ? '' : 's'} left.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={mutation.isPending}
+            disabled={busy}
             className="focus-ring -mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-40"
             aria-label="Close quick add drawer"
           >
@@ -110,97 +181,183 @@ export function AddKeywordsDrawer({ open, onClose, list }: AddKeywordsDrawerProp
           </button>
         </header>
 
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <div className="scroll-thin flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-            <label htmlFor="quick-add-keywords" className="label">
-              Keywords
-            </label>
-            <textarea
-              id="quick-add-keywords"
-              ref={textareaRef}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-                  event.preventDefault();
-                  submit();
-                }
-              }}
-              rows={10}
-              spellCheck={false}
-              placeholder={'keyword research\nseo keyword research tool\nhow to do keyword research'}
-              className="scroll-thin w-full resize-y rounded-2xl border border-line bg-input-bg px-4 py-3.5 text-[14px] leading-relaxed text-ink outline-none transition placeholder:text-muted-2 focus:border-ink focus:ring-[3px] focus:ring-ink/8"
-            />
-            <p className="mt-2 text-[11.5px] leading-relaxed text-muted-2">
-              Paste one keyword per line or separate with commas. Duplicates are skipped automatically; metrics for the updated list load automatically.
+        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          <label htmlFor="quick-add-keywords" className="label">
+            Add new keywords
+          </label>
+          <textarea
+            id="quick-add-keywords"
+            ref={textareaRef}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                event.preventDefault();
+                submit();
+              }
+            }}
+            rows={5}
+            spellCheck={false}
+            placeholder={'keyword research\nseo keyword research tool\nhow to do keyword research'}
+            className="scroll-thin w-full resize-y rounded-2xl border border-line bg-input-bg px-4 py-3 text-[13.5px] leading-relaxed text-ink outline-none transition placeholder:text-muted-2 focus:border-ink focus:ring-[3px] focus:ring-ink/8"
+          />
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted-2">
+            Paste one keyword per line or separate with commas. Duplicates are skipped automatically; metrics for the updated list load automatically.
+          </p>
+
+          {text.trim() && parsed.error ? (
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber/35 bg-amber/10 px-3 py-2 text-[11.5px] leading-relaxed text-warn-text">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {parsed.error}
             </p>
+          ) : null}
 
-            {text.trim() && parsed.error ? (
-              <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber/35 bg-amber/10 px-3 py-2 text-[11.5px] leading-relaxed text-warn-text">
-                <AlertTriangle size={13} className="mt-0.5 shrink-0" /> {parsed.error}
-              </p>
-            ) : null}
-
-            {text.trim() ? (
-              <div className="mt-4 rounded-2xl border border-line bg-surface-2/60 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-                  <span className="font-semibold text-ink">
-                    {newKeywords.length} new keyword{newKeywords.length === 1 ? '' : 's'}
+          {text.trim() ? (
+            <div className="mt-4 rounded-2xl border border-line bg-surface-2/60 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                <span className="font-semibold text-ink">
+                  {newKeywords.length} new keyword{newKeywords.length === 1 ? '' : 's'}
+                </span>
+                {duplicateCount > 0 ? (
+                  <span className="text-muted-2">
+                    {duplicateCount} duplicate{duplicateCount === 1 ? '' : 's'} skipped
                   </span>
-                  {duplicateCount > 0 ? (
-                    <span className="text-muted-2">
-                      {duplicateCount} duplicate{duplicateCount === 1 ? '' : 's'} skipped
-                    </span>
-                  ) : null}
-                </div>
-                {newKeywords.length > 0 ? (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {newKeywords.slice(0, 16).map((keyword) => (
-                      <span
-                        key={keyword}
-                        className="max-w-full break-words rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-muted [overflow-wrap:anywhere]"
-                        title={keyword}
-                      >
-                        {keyword}
-                      </span>
-                    ))}
-                    {newKeywords.length > 16 ? (
-                      <span className="rounded-lg px-1.5 py-1 font-mono text-[10.5px] text-muted-2">+{newKeywords.length - 16} more</span>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className="mt-1.5 text-[11.5px] text-muted">All parsed keywords are already in this list.</p>
-                )}
-                {tooMany ? (
-                  <p className="mt-2.5 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-bad">
-                    <AlertTriangle size={13} className="mt-0.5 shrink-0" /> Only {remaining} slot{remaining === 1 ? '' : 's'} left — remove {newKeywords.length - remaining} keyword{newKeywords.length - remaining === 1 ? '' : 's'} or split them into batches.
-                  </p>
                 ) : null}
               </div>
-            ) : null}
-          </div>
-
-          <footer className="flex items-center justify-between gap-2.5 border-t border-line bg-surface-2/70 px-5 py-4 sm:px-6">
-            <span className="text-[11px] text-muted-2">
-              {remaining} slot{remaining === 1 ? '' : 's'} left
-            </span>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={mutation.isPending}>
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-primary btn-sm" disabled={!canSubmit}>
-                <ListPlus size={14} />
-                {mutation.isPending ? 'Adding…' : `Add ${newKeywords.length || ''} keyword${newKeywords.length === 1 ? '' : 's'}`}
-              </button>
+              {newKeywords.length > 0 ? (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {newKeywords.slice(0, 16).map((keyword) => (
+                    <span
+                      key={keyword}
+                      className="max-w-full break-words rounded-lg border border-line bg-surface px-2 py-1 text-[11px] text-muted [overflow-wrap:anywhere]"
+                      title={keyword}
+                    >
+                      {keyword}
+                    </span>
+                  ))}
+                  {newKeywords.length > 16 ? (
+                    <span className="rounded-lg px-1.5 py-1 font-mono text-[10.5px] text-muted-2">+{newKeywords.length - 16} more</span>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-[11.5px] text-muted">All parsed keywords are already in this list.</p>
+              )}
+              {tooMany ? (
+                <p className="mt-2.5 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-bad">
+                  <AlertTriangle size={13} className="mt-0.5 shrink-0" /> Only {remaining} slot{remaining === 1 ? '' : 's'} left — remove {newKeywords.length - remaining} keyword{newKeywords.length - remaining === 1 ? '' : 's'} or split them into batches.
+                </p>
+              ) : null}
             </div>
-          </footer>
-        </form>
+          ) : null}
+
+          <section className="mt-6 border-t border-line pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-semibold text-ink">In this list</h3>
+              <span className="text-[11px] text-muted-2">
+                {list.keywords.length} keyword{list.keywords.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            {list.keywords.length === 0 ? (
+              <p className="mt-2 text-[12px] text-muted">No keywords yet — add some above.</p>
+            ) : (
+              <div className="mt-2.5 space-y-1.5">
+                {list.keywords.map((keyword) => {
+                  const editing = editingKeyword === keyword;
+                  return (
+                    <div key={keyword} className="flex items-start gap-2 rounded-xl border border-line bg-surface-2/50 px-2.5 py-2">
+                      {editing ? (
+                        <>
+                          <input
+                            ref={editInputRef}
+                            value={editText}
+                            onChange={(event) => {
+                              setEditText(event.target.value);
+                              if (editError) setEditError(null);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                saveEdit();
+                              } else if (event.key === 'Escape') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                cancelEdit();
+                              }
+                            }}
+                            maxLength={120}
+                            aria-label={`Edit ${keyword}`}
+                            className="input input-sm min-w-0 flex-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={saveEdit}
+                            disabled={busy || !editText.trim()}
+                            className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lime text-on-accent transition hover:brightness-95 disabled:opacity-40"
+                            aria-label={`Save ${keyword}`}
+                            title="Save keyword"
+                          >
+                            <Check size={13} strokeWidth={2.4} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelEdit}
+                            disabled={renameMutation.isPending}
+                            className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
+                            aria-label="Cancel editing"
+                            title="Cancel"
+                          >
+                            <X size={13} strokeWidth={2.2} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="min-w-0 flex-1 break-words pt-1 text-[12.5px] font-medium text-ink-2 [overflow-wrap:anywhere]">
+                            {keyword}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(keyword)}
+                            disabled={busy}
+                            className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink disabled:opacity-40"
+                            aria-label={`Edit ${keyword}`}
+                            title="Edit keyword"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeMutation.mutate(keyword)}
+                            disabled={busy}
+                            className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad disabled:opacity-40"
+                            aria-label={`Remove ${keyword} from list`}
+                            title="Remove from list"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {editError ? <p className="mt-2 text-[11.5px] font-medium text-bad">{editError}</p> : null}
+          </section>
+        </div>
+
+        <footer className="flex items-center justify-between gap-2.5 border-t border-line bg-surface-2/70 px-5 py-4 sm:px-6">
+          <span className="text-[11px] text-muted-2">
+            {remaining} slot{remaining === 1 ? '' : 's'} left
+          </span>
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={!canSubmit} onClick={submit}>
+              <ListPlus size={14} />
+              {addMutation.isPending ? 'Adding…' : `Add ${newKeywords.length || ''} keyword${newKeywords.length === 1 ? '' : 's'}`}
+            </button>
+          </div>
+        </footer>
       </aside>
     </div>,
     document.body,
