@@ -94,4 +94,6 @@ Domain and codebase vocabulary used across the app, docs, issues, and commits. S
 - **Reduce animation** — explicit local preference (`queryfern.reduceMotion.v1`) or OS `prefers-reduced-motion` that disables/shortens motion; applied pre-paint via `data-reduce-motion`.
 - **Desktop shell** — Electron wrapper (`desktop/main.cjs`) that runs the bundled Express server in-process on a loopback port and opens a sandboxed BrowserWindow.
 - **Release channels** — Freelancer tags `v*` (GitHub releases with desktop packages/web archive/source zip); planned Agency releases use `agency-v*` tags (GHCR multi-arch image + Compose bundle).
-- **i18n** *(planned)* — future localization layer: English default, Polish, Spanish, and Ukrainian marked as machine translation not verified; not yet implemented.
+- **i18n** — interface localization: English (source/default), Polish (`pl`), Spanish (`es`), Ukrainian (`uk`). PL/ES/UK are currently `machine_translation_unverified` and labelled in the UI; locale is persisted in `localStorage` key `queryfern.locale.v1`; see `docs/I18N.md`.
+- **Machine translation (unverified)** — status of PL/ES/UK UI catalogs (generated translations without native-speaker review yet); the UI badges this status in the language selector. English source strings are the fallback when a key is missing.
+- **Source string key** — Queryfern's i18n uses the exact English UI string as the dictionary key (`t('Publish report')`); translation catalogs map those keys to localized text and must preserve `{placeholders}`.

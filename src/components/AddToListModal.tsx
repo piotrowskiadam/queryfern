@@ -5,6 +5,7 @@ import { api, ApiClientError } from '../lib/api';
 import { useLists } from '../lib/hooks';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface AddToListModalProps {
   open: boolean;
@@ -13,6 +14,7 @@ interface AddToListModalProps {
 }
 
 export function AddToListModal({ open, onClose, keywords }: AddToListModalProps) {
+  const { t } = useI18n();
   const listsQuery = useLists();
   const lists = listsQuery.data?.lists || [];
   const queryClient = useQueryClient();
@@ -49,11 +51,11 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
       queryClient.invalidateQueries({ queryKey: ['list', data.list.id] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
       queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
-      toast(`Added ${keywords.length} keyword${keywords.length === 1 ? '' : 's'} to “${data.list.name}”.`, 'success');
+      toast(t('Added {count} keyword(s) to “{name}”.', { count: keywords.length, name: data.list.name }), 'success');
       onClose();
     },
     onError: (error) => {
-      toast(error instanceof ApiClientError ? error.message : 'Could not add keywords to the list.', 'error');
+      toast(error instanceof ApiClientError ? error.message : t('Could not add keywords to the list.'), 'error');
     },
   });
 
@@ -63,28 +65,28 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
     <Modal
       open={open}
       onClose={onClose}
-      title={keywords.length === 1 ? 'Add keyword to a list' : `Add ${keywords.length} keywords to a list`}
+      title={keywords.length === 1 ? t('Add keyword to a list') : t('Add {count} keywords to a list', { count: keywords.length })}
       description={
         keywords.length <= 4
           ? keywords.map((keyword) => `“${keyword}”`).join(', ')
-          : `${keywords.slice(0, 3).map((keyword) => `“${keyword}”`).join(', ')} and ${keywords.length - 3} more`
+          : t('{list} and {count} more', { list: keywords.slice(0, 3).map((keyword) => `“${keyword}”`).join(', '), count: keywords.length - 3 })
       }
-      breadcrumb="Keyword lists"
+      breadcrumb={t('Keyword lists')}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="btn btn-primary" disabled={!canSubmit || mutation.isPending} onClick={() => mutation.mutate()}>
             {creating ? <FolderPlus size={16} /> : <ListPlus size={16} />}
-            {mutation.isPending ? 'Saving…' : creating ? 'Create list & add' : `Add to list`}
+            {mutation.isPending ? t('Saving…') : creating ? t('Create list & add') : t('Add to list')}
           </button>
         </>
       }
     >
       {lists.length > 0 && !creating ? (
         <div className="space-y-2">
-          <div className="label">Choose a list</div>
+          <div className="label">{t('Choose a list')}</div>
           <div className="scroll-thin max-h-[260px] space-y-2 overflow-y-auto pr-1">
             {lists.map((list) => {
               const active = selectedId === list.id;
@@ -103,7 +105,7 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-semibold text-ink">{list.name}</span>
                     <span className="mt-0.5 block truncate text-[11.5px] text-muted">
-                      {list.keywordCount} keyword{list.keywordCount === 1 ? '' : 's'}
+                      {list.keywordCount} {list.keywordCount === 1 ? t('keyword') : t('keywords')}
                       {list.description ? ` · ${list.description}` : ''}
                     </span>
                   </span>
@@ -116,21 +118,21 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
             onClick={() => setCreating(true)}
             className="focus-ring mt-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-[12.5px] font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink"
           >
-            <Plus size={14} /> Create a new list instead
+            <Plus size={14} /> {t('Create a new list instead')}
           </button>
         </div>
       ) : (
         <div className="space-y-4">
           <div>
             <label className="label" htmlFor="new-list-name">
-              List name
+              {t('List name')}
             </label>
             <input
               id="new-list-name"
               className="input"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Content sprint — March"
+              placeholder={t('e.g. Content sprint — March')}
               maxLength={80}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && canSubmit && !mutation.isPending) mutation.mutate();
@@ -139,19 +141,19 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
           </div>
           <div>
             <label className="label" htmlFor="new-list-description">
-              Description <span className="font-normal text-muted-2">(optional)</span>
+              {t('Description')} <span className="font-normal text-muted-2">({t('optional')})</span>
             </label>
             <input
               id="new-list-description"
               className="input"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What is this list for?"
+              placeholder={t('What is this list for?')}
               maxLength={240}
             />
           </div>
           <p className="rounded-xl border border-line bg-surface-2/70 px-3 py-2.5 text-[12px] leading-relaxed text-muted">
-            Lists are saved locally in Queryfern. Up to 100 keywords per list.
+            {t('Lists are saved locally in Queryfern. Up to 100 keywords per list.')}
           </p>
           {lists.length > 0 ? (
             <button
@@ -159,7 +161,7 @@ export function AddToListModal({ open, onClose, keywords }: AddToListModalProps)
               onClick={() => setCreating(false)}
               className="focus-ring text-[12.5px] font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink"
             >
-              Back to existing lists
+              {t('Back to existing lists')}
             </button>
           ) : null}
         </div>

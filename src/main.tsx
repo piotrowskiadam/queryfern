@@ -10,6 +10,7 @@ import App from './App';
 import { ToastProvider } from './components/Toast';
 import { MotionProvider } from './lib/motion';
 import { ThemeProvider } from './lib/ThemeProvider';
+import { I18nProvider } from './i18n/I18nProvider';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,9 +32,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <MotionProvider>
           <ThemeProvider>
-            <ToastProvider>
-              <App />
-            </ToastProvider>
+            <I18nProvider>
+              <ToastProvider>
+                <App />
+              </ToastProvider>
+            </I18nProvider>
           </ThemeProvider>
         </MotionProvider>
       </BrowserRouter>

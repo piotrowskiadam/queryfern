@@ -24,6 +24,7 @@ import { OverviewTab } from './OverviewTab';
 import { IdeasView, type MatchingControl } from './IdeasView';
 import { SerpOverviewTab } from './SerpOverviewTab';
 import { ChartSkeleton, ErrorPanel } from '../components/StateBlocks';
+import { useI18n } from '../i18n/I18nProvider';
 
 type TabId = 'overview' | 'matching' | 'related' | 'suggestions' | 'serp';
 
@@ -44,6 +45,7 @@ interface KeywordExplorerProps {
 }
 
 export function KeywordExplorer({ keyword, locationCode, languageCode }: KeywordExplorerProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
@@ -201,22 +203,22 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toast('Copied keyword to clipboard.', 'success');
+      toast(t('Copied keyword to clipboard.'), 'success');
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast('Clipboard access is not available in this browser.', 'error');
+      toast(t('Clipboard access is not available in this browser.'), 'error');
     }
   };
 
   const refreshOverview = () => {
     const ok = window.confirm(
-      'Refresh the keyword overview live from DataForSEO?\n\nThis bypasses the local cache and costs about $0.012 for this keyword.',
+      t('Refresh the keyword overview live from DataForSEO?\n\nThis bypasses the local cache and costs about $0.012 for this keyword.'),
     );
     if (!ok) return;
     overviewRefresh.refresh();
   };
 
-  const locationName = overview?.location.name || 'this market';
+  const locationName = overview?.location.name || t('this market');
   const languageName = overview?.language.name || languageCode.toUpperCase();
 
   /* ------------------------------ loading ------------------------------ */
@@ -229,7 +231,7 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
             <h1 className="font-display mt-3 break-words text-[34px] font-semibold leading-[1.03] tracking-[-0.04em] text-ink sm:text-[42px]">{keyword}</h1>
             <div className="mt-2 flex items-center gap-2 text-[12.5px] text-muted">
               <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-ink" />
-              Fetching live keyword data from DataForSEO…
+              {t('Fetching live keyword data from DataForSEO…')}
             </div>
           </div>
         </div>
@@ -237,7 +239,7 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
           {TABS.map((item) => (
             <div key={item.id} className={`flex items-center gap-2 px-3.5 py-3 text-[13px] font-semibold ${item.id === 'overview' ? 'text-ink' : 'text-muted-2'}`}>
               <item.icon size={15} />
-              {item.label}
+              {t(item.label)}
             </div>
           ))}
         </div>
@@ -283,18 +285,18 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
     const notFound = apiError?.code === 'KEYWORD_NOT_FOUND';
     return (
       <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="eyebrow">Keyword research</div>
+        <div className="eyebrow">{t('Keyword research')}</div>
         <h1 className="font-display mt-2 break-words text-[34px] font-semibold leading-[1.03] tracking-[-0.04em] text-ink sm:text-[42px]">{keyword}</h1>
         <div className="mt-6">
           <ErrorPanel
             error={overviewQ.error}
             onRetry={() => overviewQ.refetch()}
-            title={notFound ? 'No keyword data found' : 'Could not load this keyword'}
+            title={notFound ? t('No keyword data found') : t('Could not load this keyword')}
           />
         </div>
         {notFound ? (
           <div className="mt-6 rounded-2xl border border-line bg-surface px-5 py-4 text-[12.5px] leading-relaxed text-muted">
-            <span className="font-semibold text-ink">What to try next:</span> check the spelling, use a shorter seed phrase, or change the market in the search bar. Very new or extremely rare queries may not exist in DataForSEO&apos;s keyword database yet.
+            <span className="font-semibold text-ink">{t('What to try next:')}</span> {t('Check the spelling, use a shorter seed phrase, or change the market in the search bar. Very new or extremely rare queries may not exist in DataForSEO’s keyword database yet.')}
           </div>
         ) : null}
       </div>
@@ -323,14 +325,14 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
               <MapPin size={12} strokeWidth={2} className="text-ink-3" />
               {overview.location.name} · {overview.language.name}
             </span>
-            <span>Keyword overview</span>
+            <span>{t('Keyword overview')}</span>
             <span className="text-muted-2">·</span>
-            <span>Keyword data updated {formatDate(overview.row.lastUpdated)}</span>
+            <span>{t('Keyword data updated')} {formatDate(overview.row.lastUpdated)}</span>
             {overview.cached ? (
               <>
                 <span className="text-muted-2">·</span>
-                <span title={`Served from local cache · ${formatRelative(overview.cachedAt)}`} className="inline-flex items-center gap-1 text-muted-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-good" /> cached {formatRelative(overview.cachedAt)}
+                <span title={t('Served from local cache · {time}', { time: formatRelative(overview.cachedAt) })} className="inline-flex items-center gap-1 text-muted-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-good" /> {t('cached')} {formatRelative(overview.cachedAt)}
                 </span>
               </>
             ) : null}
@@ -341,8 +343,8 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
               type="button"
               onClick={copyKeyword}
               className="focus-ring mt-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink"
-              title="Copy keyword"
-              aria-label="Copy keyword"
+              title={t('Copy keyword')}
+              aria-label={t('Copy keyword')}
             >
               {copied ? <Check size={15} className="text-good" /> : <Copy size={15} />}
             </button>
@@ -350,17 +352,17 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setAddKeywords([overview.keyword])} className="btn btn-dark btn-sm">
-            <FolderPlus size={14} /> Add to list
+            <FolderPlus size={14} /> {t('Add to list')}
           </button>
           <button type="button" onClick={refreshOverview} disabled={overviewQ.isFetching} className="btn btn-ghost btn-sm">
             <RefreshCw size={14} className={overviewQ.isFetching ? 'animate-spin' : ''} />
-            {overviewQ.isFetching ? 'Refreshing…' : 'Refresh'}
+            {overviewQ.isFetching ? t('Refreshing…') : t('Refresh')}
           </button>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="scroll-thin mt-5 flex items-center gap-0.5 overflow-x-auto border-b border-line" role="tablist" aria-label="Keyword reports">
+      <div className="scroll-thin mt-5 flex items-center gap-0.5 overflow-x-auto border-b border-line" role="tablist" aria-label={t('Keyword reports')}>
         {TABS.map((item) => {
           const active = tab === item.id;
           const Icon = item.icon;
@@ -372,14 +374,14 @@ export function KeywordExplorer({ keyword, locationCode, languageCode }: Keyword
               id={`tab-${item.id}`}
               aria-selected={active}
               aria-controls={`tabpanel-${item.id}`}
-              title={item.title}
+              title={t(item.title)}
               onClick={() => changeTab(item.id)}
               className={`focus-ring relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-3 text-[13px] font-semibold transition ${
                 active ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >
               <Icon size={15} strokeWidth={2} className={active ? 'text-ink' : 'text-muted-2'} />
-              {item.label}
+              {t(item.label)}
               {active ? <span className="absolute inset-x-3 bottom-0 h-[2.5px] rounded-t-full bg-ink" aria-hidden="true" /> : null}
             </button>
           );

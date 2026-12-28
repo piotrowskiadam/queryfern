@@ -6,8 +6,10 @@ import { api, ApiClientError } from '../lib/api';
 import { parseBulkInput } from '../lib/keywords';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function CreateListModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [keywordsText, setKeywordsText] = useState('');
@@ -32,12 +34,12 @@ export function CreateListModal({ open, onClose }: { open: boolean; onClose: () 
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
       queryClient.invalidateQueries({ queryKey: ['tracked-domains'] });
-      toast(`Created “${data.list.name}”.`, 'success');
+      toast(t('Created “{name}”.', { name: data.list.name }), 'success');
       onClose();
       navigate(`/lists/${data.list.id}`);
     },
     onError: (error) => {
-      toast(error instanceof ApiClientError ? error.message : 'Could not create the list.', 'error');
+      toast(error instanceof ApiClientError ? error.message : t('Could not create the list.'), 'error');
     },
   });
 
@@ -47,17 +49,17 @@ export function CreateListModal({ open, onClose }: { open: boolean; onClose: () 
     <Modal
       open={open}
       onClose={onClose}
-      title="New keyword list"
-      description="Group keywords around a project, client, or content sprint. Metrics are not fetched until you ask for them."
-      breadcrumb="Keyword lists"
+      title={t('New keyword list')}
+      description={t('Group keywords around a project, client, or content sprint. Metrics are not fetched until you ask for them.')}
+      breadcrumb={t('Keyword lists')}
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="btn btn-primary" disabled={!canSubmit || mutation.isPending} onClick={() => mutation.mutate()}>
             <FolderPlus size={16} />
-            {mutation.isPending ? 'Creating…' : 'Create list'}
+            {mutation.isPending ? t('Creating…') : t('Create list')}
           </button>
         </>
       }
@@ -65,33 +67,33 @@ export function CreateListModal({ open, onClose }: { open: boolean; onClose: () 
       <div className="space-y-4">
         <div>
           <label className="label" htmlFor="create-list-name">
-            List name
+            {t('List name')}
           </label>
           <input
             id="create-list-name"
             className="input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Q1 content roadmap"
+            placeholder={t('e.g. Q1 content roadmap')}
             maxLength={80}
           />
         </div>
         <div>
           <label className="label" htmlFor="create-list-description">
-            Description <span className="font-normal text-muted-2">(optional)</span>
+            {t('Description')} <span className="font-normal text-muted-2">({t('optional')})</span>
           </label>
           <input
             id="create-list-description"
             className="input"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="A short note about this list"
+            placeholder={t('A short note about this list')}
             maxLength={240}
           />
         </div>
         <div>
           <label className="label" htmlFor="create-list-domain">
-            Your domain to track <span className="font-normal text-muted-2">(optional)</span>
+            {t('Your domain to track')} <span className="font-normal text-muted-2">({t('optional')})</span>
           </label>
           <input
             id="create-list-domain"
@@ -103,12 +105,12 @@ export function CreateListModal({ open, onClose }: { open: boolean; onClose: () 
             autoComplete="off"
           />
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-            We&apos;ll check this domain&apos;s organic positions for the list&apos;s keywords and highlight its results in SERP overview. Subdomains are included.
+            {t('We’ll check this domain’s organic positions for the list’s keywords and highlight its results in SERP overview. Subdomains are included.')}
           </p>
         </div>
         <div>
           <label className="label" htmlFor="create-list-keywords">
-            Seed keywords <span className="font-normal text-muted-2">(optional — one per line)</span>
+            {t('Seed keywords')} <span className="font-normal text-muted-2">({t('optional — one per line')})</span>
           </label>
           <textarea
             id="create-list-keywords"
@@ -120,7 +122,7 @@ export function CreateListModal({ open, onClose }: { open: boolean; onClose: () 
             className="scroll-thin w-full resize-y rounded-2xl border border-line bg-input-bg px-4 py-3 text-[13.5px] leading-relaxed outline-none transition placeholder:text-muted-2 focus:border-ink focus:ring-[3px] focus:ring-ink/8"
           />
           <p className="mt-2 text-[11.5px] text-muted">
-            {keywordsText.trim() ? `${parsed.keywords.length} valid keyword${parsed.keywords.length === 1 ? '' : 's'} · ` : ''}Up to 100 per list. You can add more later.
+            {keywordsText.trim() ? `${parsed.keywords.length} ${parsed.keywords.length === 1 ? t('valid keyword') : t('valid keywords')} · ` : ''}{t('Up to 100 per list. You can add more later.')}
           </p>
         </div>
       </div>

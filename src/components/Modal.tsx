@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider';
 
 interface ModalProps {
   open: boolean;
@@ -20,6 +21,7 @@ const SIZES: Record<NonNullable<ModalProps['size']>, string> = {
 };
 
 export function Modal({ open, onClose, title, description, children, footer, size = 'md', breadcrumb }: ModalProps) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             data-modal-close
             onClick={onClose}
             className="focus-ring -mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink"
-            aria-label="Close dialog"
+            aria-label={t('Close dialog')}
           >
             <X size={18} />
           </button>

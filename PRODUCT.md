@@ -61,10 +61,11 @@ Properties:
 - No client login/comment/approval workspace in the Agency MVP.
 - No scheduled background refreshes or historical position charts yet (later phase).
 - No server-side PDF rendering in report MVP (print stylesheet + browser Save as PDF first).
-- No i18n yet; planned locales: English (default), Polish, Spanish, Ukrainian (marked machine translation, not verified).
+- Not yet fully native-reviewed translations: interface languages are English (source/default), Polish, Spanish, and Ukrainian; the latter three are **machine translations, not verified** and are labelled as such in the UI (`docs/I18N.md`). Detailed technical explanations may still fall back to English.
 
 ## Current status snapshot
 
 - Freelancer v1.4.0 shipped with Linux/Windows/macOS/web/source release assets.
 - Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset) plus frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target).
-- Next Agency milestones: report snapshot backend + public report page, Dockerfile/Compose + GHCR release workflow, Freelancer `.data` import, backups, full E2E, then i18n.
+- Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (and on Agency auth/public report pages).
+- Next milestones: Agency Dockerfile/Compose + GHCR release workflow, Freelancer `.data` import, backups, full E2E, and native review of PL/ES/UK translations.

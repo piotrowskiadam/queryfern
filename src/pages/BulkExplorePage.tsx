@@ -18,6 +18,7 @@ import { CostChip } from '../components/Panel';
 import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
 import { AddToListModal } from '../components/AddToListModal';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n/I18nProvider';
 import { exportKeywordsCsv, summarizeCsv } from '../lib/exportRows';
 import { formatCompact, formatCost, formatCurrency, formatNumber, kdInfo } from '../lib/format';
 
@@ -28,6 +29,7 @@ interface BulkExplorePageProps {
 }
 
 export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkExplorePageProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { toast } = useToast();
   const refreshCtl = useRefreshControl();
@@ -93,13 +95,13 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
     const exportRows = selectedVisible.length ? selectedVisible : filtered;
     if (!exportRows.length) return;
     exportKeywordsCsv(exportRows, `bulk-overview-${locationCode}-${keywords.length}kw`);
-    toast(`Exported ${exportRows.length} keyword${exportRows.length === 1 ? '' : 's'} to CSV.`, 'success');
+    toast(t('Exported {count} keywords to CSV.', { count: exportRows.length }), 'success');
   };
 
   const handleRefresh = () => {
     const maxCost = keywords.length * 0.01212;
     const ok = window.confirm(
-      `Refresh all ${keywords.length} keyword overviews live from DataForSEO?\n\nCached keywords are free; uncached keywords cost about $0.012 each (up to ${formatCost(maxCost)} for this batch).`,
+      t('Refresh all {count} keyword overviews live from DataForSEO?\n\nCached keywords are free; uncached keywords cost about $0.012 each (up to {cost} for this batch).', { count: keywords.length, cost: formatCost(maxCost) }),
     );
     if (!ok) return;
     refreshCtl.refresh();
@@ -118,17 +120,17 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
   const emptyState =
     rows.length === 0 ? (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-        <h3 className="font-display text-[18px] font-semibold text-ink">No keyword data returned</h3>
+        <h3 className="font-display text-[18px] font-semibold text-ink">{t('No keyword data returned')}</h3>
         <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-muted">
-          DataForSEO did not return overview metrics for these keywords. Check the spelling or try a different market.
+          {t('DataForSEO did not return overview metrics for these keywords. Check the spelling or try a different market.')}
         </p>
       </div>
     ) : (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-surface/60 px-6 py-12 text-center">
-        <h3 className="font-display text-[18px] font-semibold text-ink">No keywords match these filters</h3>
-        <p className="mt-1.5 text-[12.5px] text-muted">Reset the filters to see all {formatNumber(rows.length)} keywords.</p>
+        <h3 className="font-display text-[18px] font-semibold text-ink">{t('No keywords match these filters')}</h3>
+        <p className="mt-1.5 text-[12.5px] text-muted">{t('Reset the filters to see all {count} keywords.', { count: formatNumber(rows.length) })}</p>
         <button type="button" onClick={() => setFilters(DEFAULT_KEYWORD_FILTERS)} className="btn btn-dark btn-sm mt-4">
-          Clear all filters
+          {t('Clear all filters')}
         </button>
       </div>
     );
@@ -137,17 +139,17 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="eyebrow">Bulk overview</div>
+          <div className="eyebrow">{t('Bulk overview')}</div>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[40px]">
-              {data ? rows.length : keywords.length} keyword{(data ? rows.length : keywords.length) === 1 ? '' : 's'} at a glance
+              {data ? rows.length : keywords.length} {((data ? rows.length : keywords.length) === 1 ? t('keyword') : t('keywords'))} {t('at a glance')}
             </h1>
             <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-muted">
               {locationName} · {languageName}
             </span>
           </div>
           <p className="mt-2 max-w-[720px] text-[13px] leading-relaxed text-muted">
-            Sort, filter, and compare the same core metrics as a single keyword overview. Overviews are fetched together in one DataForSEO Labs request.
+            {t('Sort, filter, and compare the same core metrics as a single keyword overview. Overviews are fetched together in one DataForSEO Labs request.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -183,7 +185,7 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
         </div>
       ) : query.isError && !data ? (
         <div className="mt-6">
-          <ErrorPanel error={query.error} onRetry={() => query.refetch()} title="Could not load the bulk overview" />
+          <ErrorPanel error={query.error} onRetry={() => query.refetch()} title={t('Could not load the bulk overview')} />
         </div>
       ) : data ? (
         <div className="mt-6 space-y-5">
@@ -200,14 +202,14 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="card flex min-h-[136px] flex-col p-5">
-              <div className="text-[12px] font-medium text-muted">Combined monthly volume</div>
+              <div className="text-[12px] font-medium text-muted">{t('Combined monthly volume')}</div>
               <div className="mt-3 font-display text-[34px] font-semibold leading-none tracking-[-0.04em] text-ink tnum" title={formatNumber(summary.totalVolume)}>
                 {formatCompact(summary.totalVolume)}
               </div>
               <div className="mt-auto pt-3 text-[11.5px] text-muted">Sum across {rows.length} keyword{rows.length === 1 ? '' : 's'} in {data.location.name}</div>
             </div>
             <div className="card flex min-h-[136px] flex-col p-5">
-              <div className="text-[12px] font-medium text-muted">Median keyword difficulty</div>
+              <div className="text-[12px] font-medium text-muted">{t('Median keyword difficulty')}</div>
               <div className="mt-3 flex items-baseline gap-2.5">
                 <span className="font-display text-[34px] font-semibold leading-none tracking-[-0.04em] text-ink tnum">{summary.medianKd === null ? '—' : Math.round(summary.medianKd)}</span>
                 {summary.medianKd !== null ? (
@@ -216,17 +218,17 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
                   </span>
                 ) : null}
               </div>
-              <div className="mt-auto pt-3 text-[11.5px] text-muted">Half of the keywords are easier, half are harder</div>
+              <div className="mt-auto pt-3 text-[11.5px] text-muted">{t('Half of the keywords are easier, half are harder')}</div>
             </div>
             <div className="card flex min-h-[136px] flex-col p-5">
-              <div className="text-[12px] font-medium text-muted">Average CPC</div>
+              <div className="text-[12px] font-medium text-muted">{t('Average CPC')}</div>
               <div className="mt-3 font-display text-[34px] font-semibold leading-none tracking-[-0.04em] text-ink tnum">
                 {summary.avgCpc === null ? '—' : formatCurrency(summary.avgCpc, { cents: true })}
               </div>
-              <div className="mt-auto pt-3 text-[11.5px] text-muted">Mean paid cost per click across keywords with CPC data</div>
+              <div className="mt-auto pt-3 text-[11.5px] text-muted">{t('Mean paid cost per click across keywords with CPC data')}</div>
             </div>
             <div className="card flex min-h-[136px] flex-col p-5">
-              <div className="text-[12px] font-medium text-muted">Easiest keyword in this set</div>
+              <div className="text-[12px] font-medium text-muted">{t('Easiest keyword in this set')}</div>
               {cheapest ? (
                 <>
                   <button
@@ -245,7 +247,7 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
                   </div>
                 </>
               ) : (
-                <div className="mt-3 text-[14px] text-muted-2">No KD data</div>
+                <div className="mt-3 text-[14px] text-muted-2">{t('No KD data')}</div>
               )}
             </div>
           </div>
@@ -257,16 +259,16 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
             featureOptions={featureOptions}
             resultCount={filtered.length}
             totalCount={rows.length}
-            labels={{ search: 'Search keywords', volume: 'Min volume', kd: 'Max KD' }}
+            labels={{ search: t('Search keywords'), volume: t('Min volume'), kd: t('Max KD') }}
           />
 
           {selectedVisible.length > 0 ? (
             <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-contrast px-4 py-2.5 text-contrast-text">
               <div className="flex items-center gap-2 text-[12.5px] font-medium">
                 <span key={selectedVisible.length} className="grid h-5 min-w-5 animate-pop-badge place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-on-accent">{selectedVisible.length}</span>
-                selected
+                {t('selected')}
                 <button type="button" onClick={() => setSelected(new Set())} className="focus-ring ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] text-white/55 transition hover:bg-white/10 hover:text-white">
-                  <X size={12} /> Clear
+                  <X size={12} /> {t('Clear')}
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -275,7 +277,7 @@ export function BulkExplorePage({ keywords, locationCode, languageCode }: BulkEx
                 </button>
                 <CopyTableButton rows={selectedVisible.length ? selectedVisible : filtered} />
                 <button type="button" onClick={() => setAddKeywords(selectedVisible.map((row) => row.keyword))} className="btn btn-primary btn-xs">
-                  <FolderPlus size={13} /> Add to list
+                  <FolderPlus size={13} /> {t('Add to list')}
                 </button>
               </div>
             </div>

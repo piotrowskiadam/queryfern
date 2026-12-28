@@ -25,6 +25,7 @@ import { CopyTableButton } from '../components/CopyTableButton';
 import { KeywordTable, type KeywordSortState } from '../components/KeywordTable';
 import { CostChip, Hint } from '../components/Panel';
 import { ErrorPanel, TableSkeleton } from '../components/StateBlocks';
+import { useI18n } from '../i18n/I18nProvider';
 import { useToast } from '../components/Toast';
 import { exportKeywordsCsv } from '../lib/exportRows';
 import { formatNumber, formatRelative } from '../lib/format';
@@ -86,6 +87,7 @@ export function IdeasView({
   controlledMatching,
 }: IdeasViewProps) {
   const isMatching = type === 'matching';
+  const { t } = useI18n();
   const copy = REPORT_COPY[type];
   const ReportIcon = copy.icon;
   const { toast } = useToast();
@@ -164,13 +166,13 @@ export function IdeasView({
     const exportRows = selectedVisible.length ? selectedVisible : filtered;
     if (!exportRows.length) return;
     exportKeywordsCsv(exportRows, `${type}-${keyword}-${locationCode}`);
-    toast(`Exported ${exportRows.length} keyword${exportRows.length === 1 ? '' : 's'} to CSV.`, 'success');
+    toast(t('Exported {count} keywords to CSV.', { count: exportRows.length }), 'success');
   };
 
   const handleRefresh = () => {
     const estimate = isMatching ? '$0.02–$0.08' : type === 'related' ? '$0.02–$0.04' : '$0.12–$0.20';
     const ok = window.confirm(
-      `Refresh “${copy.title}” live from DataForSEO?\n\nThis bypasses the local cache and may charge your API account (roughly ${estimate}, depending on how many ideas are returned).`,
+      t('Refresh “{title}” live from DataForSEO?\n\nThis bypasses the local cache and may charge your API account (roughly {estimate}, depending on how many ideas are returned).', { title: t(copy.title), estimate }),
     );
     if (!ok) return;
     if (isMatching) controlledMatching?.onRefresh();
@@ -187,9 +189,9 @@ export function IdeasView({
       <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-2 text-muted">
         <Sparkles size={19} />
       </span>
-      <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">No ideas returned for this seed</h3>
+      <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">{t('No ideas returned for this seed')}</h3>
       <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-muted">
-        DataForSEO has no {copy.title.toLowerCase()} for “{keyword}” in {locationName}. Try a broader seed, a different match mode or depth, or another market.
+        {t('DataForSEO has no ideas for “{keyword}” in {location}. Try a broader seed, a different match mode or depth, or another market.', { keyword, location: locationName })}
       </p>
     </div>
   ) : (
@@ -197,10 +199,10 @@ export function IdeasView({
       <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-2 text-muted">
         <ListFilter size={19} />
       </span>
-      <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">No keywords match these filters</h3>
-      <p className="mt-1.5 text-[12.5px] text-muted">Relax a filter or reset them to see all {formatNumber(rows.length)} loaded ideas.</p>
+      <h3 className="mt-3 font-display text-[18px] font-semibold text-ink">{t('No keywords match these filters')}</h3>
+      <p className="mt-1.5 text-[12.5px] text-muted">{t('Relax a filter or reset them to see all {count} loaded ideas.', { count: formatNumber(rows.length) })}</p>
       <button type="button" onClick={() => setFilters(DEFAULT_KEYWORD_FILTERS)} className="btn btn-dark btn-sm mt-4">
-        Clear all filters
+        {t('Clear all filters')}
       </button>
     </div>
   );
@@ -214,14 +216,14 @@ export function IdeasView({
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">{copy.title}</h2>
+              <h2 className="font-display text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">{t(copy.title)}</h2>
               {data ? (
                 <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted">
-                  {formatNumber(data.itemsCount)} loaded of {formatNumber(data.totalAvailable)} available
+                  {formatNumber(data.itemsCount)} {t('loaded of')} {formatNumber(data.totalAvailable)} {t('available')}
                 </span>
               ) : null}
             </div>
-            <p className="mt-1.5 max-w-[760px] text-[12.5px] leading-relaxed text-muted">{copy.description}</p>
+            <p className="mt-1.5 max-w-[760px] text-[12.5px] leading-relaxed text-muted">{t(copy.description)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -231,8 +233,8 @@ export function IdeasView({
             onClick={handleRefresh}
             disabled={isFetching || isLoading}
             className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-muted transition hover:border-ink/30 hover:text-ink disabled:opacity-45"
-            title="Refresh live from DataForSEO (bypasses cache)"
-            aria-label="Refresh live from DataForSEO"
+            title={t('Refresh live from DataForSEO (bypasses cache)')}
+            aria-label={t('Refresh live from DataForSEO')}
           >
             <RefreshCw size={14} className={isFetching && data ? 'animate-spin' : ''} />
           </button>
@@ -243,11 +245,11 @@ export function IdeasView({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         {isMatching ? (
           <>
-            <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Match mode">
+            <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label={t('Match mode')}>
               {(
                 [
-                  { value: 'terms', label: 'Terms match' },
-                  { value: 'phrase', label: 'Phrase match' },
+                  { value: 'terms', label: t('Terms match') },
+                  { value: 'phrase', label: t('Phrase match') },
                 ] as const
               ).map((option) => {
                 const active = matchingMatch === option.value;
@@ -263,23 +265,23 @@ export function IdeasView({
                       active ? 'bg-contrast text-contrast-text shadow-sm' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    {option.label}
+                    {t(option.label)}
                   </button>
                 );
               })}
             </div>
             <span className="text-[12px] text-muted">
               {matchingMatch === 'terms'
-                ? 'All seed words, any order.'
-                : 'Exact phrase, in the order written.'}
+                ? t('All seed words, any order.')
+                : t('Exact phrase, in the order written.')}
             </span>
           </>
         ) : null}
 
         {type === 'related' ? (
           <>
-            <span className="text-[12px] font-medium text-muted">Depth</span>
-            <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label="Related keywords depth">
+            <span className="text-[12px] font-medium text-muted">{t('Depth')}</span>
+            <div className="inline-flex rounded-full border border-line bg-surface p-1" role="group" aria-label={t('Related keywords depth')}>
               {DEPTH_OPTIONS.map((option) => {
                 const active = relatedDepth === option.value;
                 return (
@@ -287,7 +289,7 @@ export function IdeasView({
                     key={option.value}
                     type="button"
                     aria-pressed={active}
-                    title={option.hint}
+                    title={t(option.hint)}
                     onClick={() => {
                       if (!active) setRelatedDepth(option.value);
                     }}
@@ -295,13 +297,13 @@ export function IdeasView({
                       active ? 'bg-contrast text-contrast-text shadow-sm' : 'text-muted hover:text-ink'
                     }`}
                   >
-                    {option.label}
+                    {t(option.label)}
                     <span className={`ml-1.5 font-mono text-[10px] font-medium ${active ? 'text-lime' : 'text-muted-2'}`}>{option.value}</span>
                   </button>
                 );
               })}
             </div>
-            <span className="hidden text-[12px] text-muted md:inline">{DEPTH_OPTIONS.find((option) => option.value === relatedDepth)?.hint}</span>
+            <span className="hidden text-[12px] text-muted md:inline">{t(DEPTH_OPTIONS.find((option) => option.value === relatedDepth)?.hint || '')}</span>
           </>
         ) : null}
 
@@ -326,7 +328,7 @@ export function IdeasView({
         <ErrorPanel
           error={error}
           onRetry={onRetry}
-          title={`Could not load ${copy.title.toLowerCase()}`}
+          title={t('Could not load {report}', { report: t(copy.title).toLowerCase() })}
         />
       ) : data ? (
         <>
@@ -343,18 +345,18 @@ export function IdeasView({
             <div className="animate-fade-in flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-contrast px-4 py-2.5 text-contrast-text">
               <div className="flex items-center gap-2 text-[12.5px] font-medium">
                 <span key={selectedVisible.length} className="grid h-5 min-w-5 animate-pop-badge place-items-center rounded-full bg-lime px-1.5 font-mono text-[10px] font-semibold text-on-accent">{selectedVisible.length}</span>
-                selected
+                {t('selected')}
                 <button type="button" onClick={() => setSelected(new Set())} className="focus-ring ml-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] text-white/55 transition hover:bg-white/10 hover:text-white">
-                  <X size={12} /> Clear
+                  <X size={12} /> {t('Clear')}
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleExport} className="btn btn-xs border border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.14]">
-                  <Download size={13} /> Export CSV
+                  <Download size={13} /> {t('Export CSV')}
                 </button>
                 <CopyTableButton rows={selectedVisible.length ? selectedVisible : filtered} />
                 <button type="button" onClick={() => onAddKeywords(selectedVisible.map((row) => row.keyword))} className="btn btn-primary btn-xs">
-                  <FolderPlus size={13} /> Add to list
+                  <FolderPlus size={13} /> {t('Add to list')}
                 </button>
               </div>
             </div>
@@ -363,7 +365,7 @@ export function IdeasView({
           {isFetching && data ? (
             <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[11.5px] text-muted">
               <span className="h-1.5 w-1.5 animate-gentle-pulse rounded-full bg-sky" />
-              Fetching fresh ideas from DataForSEO…
+              {t('Fetching fresh ideas from DataForSEO…')}
             </div>
           ) : null}
 
@@ -382,8 +384,8 @@ export function IdeasView({
           />
 
           <p className="px-1 text-[11px] leading-relaxed text-muted-2">
-            {activeFilters > 0 ? `${activeFilters} filter${activeFilters === 1 ? '' : 's'} active · ` : ''}
-            Volume is the 12-month average monthly search volume in {locationName}. KD is DataForSEO Keyword Difficulty (0–100). Figures are estimates.
+            {activeFilters > 0 ? `${activeFilters} ${activeFilters === 1 ? t('filter') : t('filters')} ${t('active')} · ` : ''}
+            {t('Volume is the 12-month average monthly search volume in {location}. KD is DataForSEO Keyword Difficulty (0–100). Figures are estimates.', { location: locationName })}
           </p>
         </>
       ) : null}

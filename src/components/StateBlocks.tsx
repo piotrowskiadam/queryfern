@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, LoaderCircle, RefreshCw, Settings2 } from 'lucide-react';
 import { ApiClientError } from '../lib/api';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function InlineLoader({ size = 15, className = '' }: { size?: number; className?: string }) {
   return <LoaderCircle size={size} className={`animate-spin ${className}`} strokeWidth={2.2} aria-hidden="true" />;
@@ -10,7 +11,7 @@ export function InlineLoader({ size = 15, className = '' }: { size?: number; cla
 export function ErrorPanel({
   error,
   onRetry,
-  title = 'We could not load this data',
+  title,
   compact = false,
   className = '',
 }: {
@@ -20,8 +21,10 @@ export function ErrorPanel({
   compact?: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
+  const resolvedTitle = title || t('We could not load this data');
   const apiError = error instanceof ApiClientError ? error : null;
-  const message = error instanceof Error ? error.message : 'Something went wrong.';
+  const message = error instanceof Error ? error.message : t('Something went wrong.');
   const needsCredentials = apiError?.needsCredentials || apiError?.status === 401;
   return (
     <div className={`rounded-2xl border border-danger-border bg-danger-bg ${compact ? 'px-4 py-3.5' : 'px-5 py-6 sm:px-6'} ${className}`} role="alert">
@@ -30,7 +33,7 @@ export function ErrorPanel({
           <AlertTriangle size={16} strokeWidth={2.1} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[13.5px] font-semibold text-ink">{needsCredentials ? 'Connect your DataForSEO API key' : title}</h3>
+          <h3 className="text-[13.5px] font-semibold text-ink">{needsCredentials ? t('Connect your DataForSEO API key') : resolvedTitle}</h3>
           <p className="mt-1 text-[12.5px] leading-relaxed text-danger-muted">{message}</p>
           {apiError?.details && !needsCredentials && apiError.status >= 500 ? (
             <p className="mt-1.5 break-words font-mono text-[10.5px] leading-relaxed text-danger-muted">{apiError.details}</p>
@@ -38,12 +41,12 @@ export function ErrorPanel({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {needsCredentials || apiError?.code === 'BUDGET_CAP' ? (
               <Link to="/settings" className="btn btn-dark btn-sm">
-                <Settings2 size={14} /> {apiError?.code === 'BUDGET_CAP' ? 'Open spending controls' : 'Open settings'} <ArrowRight size={13} />
+                <Settings2 size={14} /> {apiError?.code === 'BUDGET_CAP' ? t('Open spending controls') : t('Open settings')} <ArrowRight size={13} />
               </Link>
             ) : null}
             {onRetry ? (
               <button type="button" onClick={onRetry} className="btn btn-sm border border-danger-border bg-elevated text-danger-text hover:bg-elevated">
-                <RefreshCw size={13} /> Try again
+                <RefreshCw size={13} /> {t('Try again')}
               </button>
             ) : null}
           </div>

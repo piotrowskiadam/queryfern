@@ -10,10 +10,12 @@ import { Favicon } from '../components/Favicon';
 import { RefreshAllProjectsModal } from '../components/RefreshAllProjectsModal';
 import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
+import { useI18n } from '../i18n/I18nProvider';
 
 const FOLDER_COLORS = ['#d8f45b', '#ffe0a8', '#c8e7ff', '#ffd1c4', '#e7dcff', '#cdeee9'];
 
 export function ListsPage() {
+  const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -85,13 +87,13 @@ export function ListsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lists'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
-      toast('Keyword list deleted.', 'success');
+      toast(t('Keyword list deleted.'), 'success');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not delete the list.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not delete the list.'), 'error'),
   });
 
   const confirmDelete = (id: string, name: string, count: number) => {
-    const ok = window.confirm(`Delete “${name}”?\n\nThis removes the list and its ${count} saved keyword${count === 1 ? '' : 's'} from Queryfern. Cached metrics stay in the local cache.`);
+    const ok = window.confirm(t('Delete “{name}”?\n\nThis removes the list and its {count} saved keyword(s) from Queryfern. Cached metrics stay in the local cache.', { name, count }));
     if (ok) deleteMutation.mutate(id);
   };
 
@@ -101,10 +103,10 @@ export function ListsPage() {
     <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="eyebrow">Keyword lists</div>
-          <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[46px]">Keep the keywords worth acting on.</h1>
+          <div className="eyebrow">{t('Keyword lists')}</div>
+          <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[46px]">{t('Keep the keywords worth acting on.')}</h1>
           <p className="mt-3 max-w-[600px] text-[14px] leading-relaxed text-muted">
-            Group keywords around a project, client, or content sprint. Lists are stored locally in Queryfern; metrics load automatically from cache and refresh on demand.
+            {t('Group keywords around a project, client, or content sprint. Lists are stored locally in Queryfern; metrics load automatically from cache and refresh on demand.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -113,9 +115,9 @@ export function ListsPage() {
               type="button"
               onClick={() => setRefreshSelectedOpen(true)}
               className="btn btn-primary"
-              title={`Fetch fresh keyword metrics and domain positions for ${selectedListIds.length} selected list${selectedListIds.length === 1 ? '' : 's'}`}
+              title={t('Fetch fresh keyword metrics and domain positions for {count} selected lists', { count: selectedListIds.length })}
             >
-              <RefreshCw size={15} /> Refresh selected
+              <RefreshCw size={15} /> {t('Refresh selected')}
               <span key={selectedListIds.length} className="animate-pop-badge rounded-full bg-black/10 px-1.5 py-0.5 font-mono text-[10px] leading-none">{selectedListIds.length}</span>
             </button>
           ) : null}
@@ -123,15 +125,15 @@ export function ListsPage() {
             type="button"
             onClick={() => setRefreshAllOpen(true)}
             className="btn btn-ghost"
-            title="Fetch fresh keyword metrics and domain positions for every list"
+            title={t('Fetch fresh keyword metrics and domain positions for every list')}
           >
-            <RefreshCw size={15} /> Refresh all projects
+            <RefreshCw size={15} /> {t('Refresh all projects')}
           </button>
           <Link to="/" className="btn btn-ghost">
-            <Search size={15} /> Explore a keyword
+            <Search size={15} /> {t('Explore a keyword')}
           </Link>
           <button type="button" onClick={() => setCreateOpen(true)} className="btn btn-primary">
-            <Plus size={16} strokeWidth={2.4} /> New list
+            <Plus size={16} strokeWidth={2.4} /> {t('New list')}
           </button>
         </div>
       </div>
@@ -139,14 +141,14 @@ export function ListsPage() {
       {lists.length > 0 ? (
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-muted">
           <span>
-            <span className="font-semibold text-ink tnum">{lists.length}</span> list{lists.length === 1 ? '' : 's'}
+            <span className="font-semibold text-ink tnum">{lists.length}</span> {lists.length === 1 ? t('list') : t('lists')}
           </span>
           <span className="text-muted-2">·</span>
           <span>
-            <span className="font-semibold text-ink tnum">{totalKeywords}</span> saved keyword{totalKeywords === 1 ? '' : 's'}
+            <span className="font-semibold text-ink tnum">{totalKeywords}</span> {totalKeywords === 1 ? t('saved keyword') : t('saved keywords')}
           </span>
           <span className="text-muted-2">·</span>
-          <span>Up to 100 keywords per list</span>
+          <span>{t('Up to 100 keywords per list')}</span>
         </div>
       ) : null}
 
@@ -165,7 +167,7 @@ export function ListsPage() {
             ))}
           </div>
         ) : listsQuery.isError ? (
-          <ErrorPanel error={listsQuery.error} onRetry={() => listsQuery.refetch()} title="Could not load your keyword lists" />
+          <ErrorPanel error={listsQuery.error} onRetry={() => listsQuery.refetch()} title={t('Could not load your keyword lists')} />
         ) : lists.length === 0 ? (
           <div className="card relative overflow-hidden px-6 py-14 text-center sm:py-20">
             <div className="dot-grid pointer-events-none absolute inset-0 opacity-35 [mask-image:radial-gradient(circle_at_center,black,transparent_72%)]" aria-hidden="true" />
@@ -173,16 +175,16 @@ export function ListsPage() {
               <span className="mx-auto grid h-14 w-14 place-items-center rounded-[20px] bg-contrast text-lime shadow-[0_18px_40px_-18px_rgba(14,27,26,0.5)]">
                 <FolderPlus size={24} strokeWidth={1.9} />
               </span>
-              <h2 className="font-display mt-5 text-[26px] font-semibold tracking-[-0.03em] text-ink">No keyword lists yet</h2>
+              <h2 className="font-display mt-5 text-[26px] font-semibold tracking-[-0.03em] text-ink">{t('No keyword lists yet')}</h2>
               <p className="mt-2 text-[13px] leading-relaxed text-muted">
-                Start with a name, then add keywords from any ideas table or the bulk overview. You can also paste a list of seed keywords to begin.
+                {t('Start with a name, then add keywords from any ideas table or the bulk overview. You can also paste a list of seed keywords to begin.')}
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                 <button type="button" onClick={() => setCreateOpen(true)} className="btn btn-primary">
-                  <Plus size={16} /> Create your first list
+                  <Plus size={16} /> {t('Create your first list')}
                 </button>
                 <Link to="/" className="btn btn-ghost">
-                  <Search size={15} /> Explore a keyword
+                  <Search size={15} /> {t('Explore a keyword')}
                 </Link>
               </div>
               <div className="mt-8 grid gap-2 text-left">
@@ -196,7 +198,7 @@ export function ListsPage() {
                       <ArrowRight size={11} strokeWidth={2.6} />
                     </span>
                     <p className="text-[12px] leading-relaxed text-muted">
-                      <span className="font-semibold text-ink">{title}.</span> {text}
+                      <span className="font-semibold text-ink">{t(title)}.</span> {t(text)}
                     </p>
                   </div>
                 ))}
@@ -210,17 +212,17 @@ export function ListsPage() {
                 <input
                   ref={selectAllRef}
                   type="checkbox"
-                  aria-label="Select all lists"
+                  aria-label={t('Select all lists')}
                   checked={allSelected}
                   onChange={(event) => toggleAllSelected(event.target.checked)}
                   className="h-3.5 w-3.5 cursor-pointer rounded border-line-strong accent-[var(--color-lime)]"
                 />
-                List
+                {t('List')}
               </span>
-              <span>Saved keywords</span>
-              <span>Keywords</span>
-              <span>Updated</span>
-              <span className="text-right">Actions</span>
+              <span>{t('Saved keywords')}</span>
+              <span>{t('Keywords')}</span>
+              <span>{t('Updated')}</span>
+              <span className="text-right">{t('Actions')}</span>
             </div>
             <div className="divide-y divide-line/80">
               {lists.map((list, index) => (
@@ -231,7 +233,7 @@ export function ListsPage() {
                   <div className="flex min-w-0 items-center gap-3.5">
                     <input
                       type="checkbox"
-                      aria-label={`Select ${list.name}`}
+                      aria-label={t('Select {name}', { name: list.name })}
                       checked={selectedIds.has(list.id)}
                       onChange={(event) => toggleSelected(list.id, event.target.checked)}
                       className="h-4 w-4 shrink-0 cursor-pointer rounded border-line-strong accent-[var(--color-lime)]"
@@ -247,11 +249,11 @@ export function ListsPage() {
                       <Link to={`/lists/${list.id}`} className="focus-ring block truncate rounded font-display text-[18px] font-semibold leading-tight tracking-[-0.02em] text-ink decoration-line-strong underline-offset-4 hover:underline">
                         {list.name}
                       </Link>
-                      <p className="mt-1 line-clamp-1 text-[12px] text-muted">{list.description || 'No description'}</p>
+                      <p className="mt-1 line-clamp-1 text-[12px] text-muted">{list.description || t('No description')}</p>
                       {list.targetDomain ? (
                         <span className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full border border-lime-2/60 bg-lime/20 px-2 py-0.5 text-[10.5px] font-semibold text-ink-2">
                           <Target size={10} strokeWidth={2.2} className="shrink-0" />
-                          Tracking <span className="truncate font-mono font-medium">{list.targetDomain}</span>
+                          {t('Tracking')} <span className="truncate font-mono font-medium">{list.targetDomain}</span>
                         </span>
                       ) : null}
                     </div>
@@ -269,15 +271,15 @@ export function ListsPage() {
                         ) : null}
                       </>
                     ) : (
-                      <span className="text-[12px] italic text-muted-2">No keywords yet</span>
+                      <span className="text-[12px] italic text-muted-2">{t('No keywords yet')}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink tnum md:block">
-                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">KEYWORDS</span>
+                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">{t('KEYWORDS')}</span>
                     {list.keywordCount}
                   </div>
                   <div className="flex items-center gap-1.5 text-[12px] text-muted md:block">
-                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">UPDATED</span>
+                    <span className="font-mono text-[10px] font-medium text-muted-2 md:hidden">{t('UPDATED')}</span>
                     {formatRelative(list.updatedAt)}
                   </div>
                   <div className="flex items-center gap-1.5 md:justify-end">
@@ -285,15 +287,15 @@ export function ListsPage() {
                       to={`/lists/${list.id}`}
                       className="focus-ring inline-flex h-8 items-center gap-1 rounded-full bg-contrast px-3 text-[12px] font-semibold text-contrast-text transition hover:bg-contrast-2"
                     >
-                      Open <ArrowUpRight size={13} />
+                      {t('Open')} <ArrowUpRight size={13} />
                     </Link>
                     <button
                       type="button"
                       onClick={() => confirmDelete(list.id, list.name, list.keywordCount)}
                       disabled={deleteMutation.isPending}
                       className="focus-ring grid h-8 w-8 place-items-center rounded-full text-muted transition hover:bg-danger-hover hover:text-bad disabled:opacity-40"
-                      title={`Delete ${list.name}`}
-                      aria-label={`Delete ${list.name}`}
+                      title={t('Delete {name}', { name: list.name })}
+                      aria-label={t('Delete {name}', { name: list.name })}
                     >
                       <Trash2 size={14} />
                     </button>

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nProvider';
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -20,6 +21,7 @@ export function useToast(): ToastContextValue {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<ToastItem[]>([]);
   const counter = useRef(0);
 
@@ -58,7 +60,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 }`}
               />
               <span className="flex-1">{item.message}</span>
-              <button onClick={() => dismiss(item.id)} className="focus-ring mt-0.5 rounded-md p-0.5 text-white/55 transition hover:text-white" aria-label="Dismiss notification">
+              <button onClick={() => dismiss(item.id)} className="focus-ring mt-0.5 rounded-md p-0.5 text-white/55 transition hover:text-white" aria-label={t('Dismiss notification')}>
                 <X size={15} />
               </button>
               <span

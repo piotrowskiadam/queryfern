@@ -6,6 +6,7 @@ import { getMarketPrefs, saveMarketPrefs } from '../lib/recent';
 import { LocationSelect } from './LocationSelect';
 import { BulkSearchModal } from './BulkSearchModal';
 import type { LocationOption } from '../../shared/types';
+import { useI18n } from '../i18n/I18nProvider';
 
 const FALLBACK_US: LocationOption = {
   code: 2840,
@@ -18,6 +19,7 @@ const FALLBACK_US: LocationOption = {
 };
 
 export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -144,8 +146,8 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
                 ref={inputRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
-                placeholder="Enter a keyword — e.g. project management software"
-                aria-label="Keyword to explore"
+                placeholder={t('Enter a keyword — e.g. project management software')}
+                aria-label={t('Keyword to explore')}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={80}
@@ -153,7 +155,7 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
               />
             </div>
             <button type="submit" className="btn btn-primary h-12 shrink-0 px-6 text-[14px] sm:mr-1 sm:h-[52px] sm:px-7">
-              Explore keyword
+              {t('Explore keyword')}
               <ArrowUpRight size={17} strokeWidth={2.4} />
             </button>
           </div>
@@ -174,11 +176,11 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
                 className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-ink-2 transition hover:bg-surface-2"
               >
                 <ListPlus size={15} strokeWidth={2} className="text-ink-3" />
-                Bulk keywords
+                {t('Bulk keywords')}
               </button>
             </div>
             <div className="hidden items-center gap-2 pr-2 text-[11.5px] text-muted-2 lg:flex">
-              <span>Quick focus</span>
+              <span>{t('Quick focus')}</span>
               <span className="kbd">/</span>
               <span className="kbd">⌘K</span>
             </div>
@@ -188,7 +190,7 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
         {apiConfigured === false ? (
           <div className="mt-3 flex items-center gap-2 rounded-2xl border border-amber/30 bg-amber/10 px-4 py-2.5 text-[12.5px] text-warn-text">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
-            DataForSEO is not connected yet. You can enter a keyword, then add your API key when prompted.
+            {t('DataForSEO is not connected yet. You can enter a keyword, then add your API key when prompted.')}
           </div>
         ) : null}
       </>
@@ -209,8 +211,8 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
           ref={inputRef}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder={isBulk ? 'Search another keyword…' : 'Search a keyword…'}
-          aria-label="Search a keyword"
+          placeholder={isBulk ? t('Search another keyword…') : t('Search a keyword…')}
+          aria-label={t('Search a keyword')}
           autoComplete="off"
           spellCheck={false}
           maxLength={80}
@@ -233,13 +235,13 @@ export function SearchBar({ variant }: { variant: 'compact' | 'hero' }) {
           type="button"
           onClick={() => setBulkOpen(true)}
           className="focus-ring hidden h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink md:grid"
-          title="Bulk keyword research"
-          aria-label="Bulk keyword research"
+          title={t('Bulk keyword research')}
+          aria-label={t('Bulk keyword research')}
         >
           <Layers size={15} strokeWidth={2} />
         </button>
         <button type="submit" className="btn btn-dark btn-sm h-8 shrink-0 px-3.5">
-          <span className="hidden sm:inline">Explore</span>
+          <span className="hidden sm:inline">{t('Explore')}</span>
           <ArrowUpRight size={15} strokeWidth={2.4} className="sm:hidden" />
         </button>
       </form>

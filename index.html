@@ -26,6 +26,13 @@
           root.style.colorScheme = mode;
         } catch (error) {}
         try {
+          var storedLocale = localStorage.getItem('queryfern.locale.v1');
+          if (storedLocale === 'pl' || storedLocale === 'es' || storedLocale === 'uk' || storedLocale === 'en') {
+            document.documentElement.lang = storedLocale;
+            document.documentElement.dataset.locale = storedLocale;
+          }
+        } catch (error) {}
+        try {
           var storedMotion = localStorage.getItem('queryfern.reduceMotion.v1');
           var systemReduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           var reduceMotion = storedMotion === 'true' || (storedMotion !== 'false' && systemReduced);

@@ -110,7 +110,7 @@ Temporary-password reset CLI writes directly to the SQLite DB in `QUERYFERN_DATA
 .
 ├── AGENTS.md, ARCHITECTURE.md, PRODUCT.md, DESIGN.md, GLOSSARY.md
 ├── README.md, CONTRIBUTING.md, SECURITY.md, LICENSE
-├── docs/                      # API.md, DEVELOPMENT.md, FORKING.md, AGENCY_PLAN.md (agency), screenshots/themes
+├── docs/                      # API.md, DEVELOPMENT.md, FORKING.md, I18N.md, AGENCY_PLAN.md (agency), screenshots/themes
 ├── shared/                    # types.ts, metrics.ts (shared server + client)
 ├── server/
 │   ├── index.ts               # Freelancer entry
@@ -149,8 +149,8 @@ npm run build:agency   # on agency branch
 
 `npm run docs:check` validates relative Markdown links/images in tracked docs (fenced code blocks and external URLs are skipped). It is also part of CI.
 
-- **Current counts:** `main` has **53 tests in 13 files**. `agency` adds `server/__tests__/agency.test.ts` (8 integration tests) for **61 tests in 14 files**. All tests are offline (DataForSEO mocked or bypassed; no real credentials).
-- Test files cover: normalization, monthly ordering, idea extraction, PAA/related searches, URL/domain helpers, CTR/ETV math (`shared/metrics.ts`), keyword filtering, bulk parsing, CSV summaries, credential normalization/masking, query flags, favicon validation/sniffing, tracked-domain matching, position extraction, refresh planning/orchestration, clipboard table builder, keyword table layout, motion preference helpers. Agency tests cover setup/token, temporary-password flow, CSRF, admin reset/last-admin, lockout, workspace list CRUD, cross-workspace isolation, encrypted credentials/usage.
+- **Current counts:** `main` has **56 tests in 14 files** (53 Freelancer + 3 i18n). `agency` also adds `server/__tests__/agency.test.ts` (8 integration tests) and `server/__tests__/agency-reports.test.ts` (4 report tests) for **68 tests in 16 files** after merging i18n and reports. All tests are offline (DataForSEO mocked or bypassed; no real credentials).
+- Test files cover: normalization, monthly ordering, idea extraction, PAA/related searches, URL/domain helpers, CTR/ETV math (`shared/metrics.ts`), keyword filtering, bulk parsing, CSV summaries, credential normalization/masking, query flags, favicon validation/sniffing, tracked-domain matching, position extraction, refresh planning/orchestration, clipboard table builder, keyword table layout, motion preference helpers, and i18n locale/fallback/placeholder consistency. Agency tests cover setup/token, temporary-password flow, CSRF, admin reset/last-admin, lockout, workspace list CRUD, cross-workspace isolation, encrypted credentials/usage, report snapshots/whitelisting, public report password/unlock/views/revocation/expiry, report permissions, and workspace isolation.
 - **Mocking rule:** tests must never call the live DataForSEO API. `server/__tests__/projects-refresh.test.ts` shows module mocking patterns for services/config/store.
 - **Temp data:** tests that touch storage use temp directories or in-memory SQLite (`openAgencyDatabase(':memory:')`). Agency tests set `QUERYFERN_ENCRYPTION_KEY` to a test-only 32-byte base64 value. Never point tests at the developer's `.data/`.
 - **Agency integration test pattern:** `createAgencyApp({ db })` with an in-memory DB, listen on an ephemeral port or use `fetch` against `app.listen(0)`, manage cookies/CSRF headers manually or via helper. Tests live in `server/__tests__/agency.test.ts`.
@@ -209,7 +209,7 @@ npm run build:agency   # on agency branch
 - Use semantic tokens only (`bg-surface`, `text-ink`, `border-line`, `bg-contrast`, `text-lime`, etc.); never hardcode palette colors — all 10 themes must work. See `DESIGN.md` and `src/index.css`.
 - Check light + dark, desktop + narrow widths, keyboard focus, and `prefers-reduced-motion`. Motion is optional; essential feedback must not depend on animation.
 - Tables: keyword text wraps fully; keep resizable/reorderable column helpers (`src/lib/tableLayout.ts`) and `queryfern.keywordTable.v1` persistence intact. Test clipboard/CSV outputs if touched (`server/__tests__/clipboard.test.ts`, filters tests).
-- Keep UI copy English and JSX-extractable for future i18n (no concatenation-based grammar, avoid hidden planted text in shared logic).
+- Internationalize UI copy with `t('English source', vars?)` from `useI18n()` and add translations to `src/i18n/locales/{pl,es,uk}.ts` (EN is the source/default; PL/ES/UK are marked machine-translated-unverified). Use `src/lib/format.ts` for locale-aware numbers/dates/currency. See `docs/I18N.md`.
 - Agency frontend entry lives in `src/agency/`; shared pages remain edition-agnostic. Pass capabilities via context/props rather than checking edition inside shared components where practical.
 - After shared/Freelancer UI changes, rebuild and reinstall the local desktop app if you use it (`npm run desktop:prepare` or `npm run desktop:install`).
 
@@ -260,6 +260,7 @@ When you change behavior, update the doc that owns it:
 | Tokens/themes/motion/UI conventions | `DESIGN.md` (and `README.md` theme table for shipped themes) |
 | Commands/env/testing/packaging | `docs/DEVELOPMENT.md` (+ `README.md` user-facing sections) |
 | Domain term | `GLOSSARY.md` |
+| Interface languages/translations | `docs/I18N.md`, `src/i18n/` |
 | Fork/rebrand/customization guidance | `docs/FORKING.md` |
 | Agent guardrails/routing | `AGENTS.md` |
 | Agency design/rollout decisions | `docs/AGENCY_PLAN.md` (`agency` branch) |

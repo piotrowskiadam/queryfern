@@ -22,6 +22,7 @@ import { ErrorPanel } from '../components/StateBlocks';
 import { AppearancePanel } from '../components/AppearancePanel';
 import { useToast } from '../components/Toast';
 import { formatCost, formatCurrency, formatDate, formatRelative } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 const DATA_MAP: Array<[string, string]> = [
   ['Search volume', 'Keyword Overview → keyword_info.search_volume — 12-month average monthly searches from Google Ads, for the selected market.'],
@@ -40,6 +41,7 @@ const DATA_MAP: Array<[string, string]> = [
 ];
 
 export function SettingsPage() {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const statusQuery = useStatus();
@@ -75,9 +77,9 @@ export function SettingsPage() {
     mutationFn: () => api.account(true),
     onSuccess: (data) => {
       queryClient.setQueryData(['account'], { account: data.account });
-      toast('Balance refreshed from DataForSEO.', 'success');
+      toast(t('Balance refreshed from DataForSEO.'), 'success');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not refresh the balance.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not refresh the balance.'), 'error'),
   });
 
   const saveCredentials = useMutation({
@@ -90,10 +92,10 @@ export function SettingsPage() {
       setPassword('');
       setCredError(null);
       setShowSecret(false);
-      toast(`Connected to DataForSEO as ${data.account.loginMasked}.`, 'success');
+      toast(t('Connected to DataForSEO as {login}.', { login: data.account.loginMasked }), 'success');
     },
     onError: (error) => {
-      setCredError(error instanceof ApiClientError ? error.message : 'Could not save credentials.');
+      setCredError(error instanceof ApiClientError ? error.message : t('Could not save credentials.'));
     },
   });
 
@@ -103,29 +105,29 @@ export function SettingsPage() {
       queryClient.removeQueries({ queryKey: ['account'] });
       queryClient.invalidateQueries({ queryKey: ['status'] });
       if (data.status.auth.configured) {
-        toast('Saved key removed. Queryfern is now using the environment credentials.', 'success');
+        toast(t('Saved key removed. Queryfern is now using the environment credentials.'), 'success');
       } else {
-        toast('Saved DataForSEO key disconnected.', 'success');
+        toast(t('Saved DataForSEO key disconnected.'), 'success');
       }
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not disconnect the key.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not disconnect the key.'), 'error'),
   });
 
   const savePreferences = useMutation({
     mutationFn: () => {
       const capNumber = cap.trim() === '' ? 0 : Number(cap);
       const ttlNumber = ttl.trim() === '' ? 168 : Number(ttl);
-      if (!Number.isFinite(capNumber) || capNumber < 0) throw new Error('Budget cap must be $0 or a positive amount.');
-      if (!Number.isFinite(ttlNumber) || ttlNumber < 1 || ttlNumber > 720) throw new Error('Cache lifetime must be between 1 and 720 hours.');
+      if (!Number.isFinite(capNumber) || capNumber < 0) throw new Error(t('Budget cap must be $0 or a positive amount.'));
+      if (!Number.isFinite(ttlNumber) || ttlNumber < 1 || ttlNumber > 720) throw new Error(t('Cache lifetime must be between 1 and 720 hours.'));
       return api.updatePreferences({ budgetCap: capNumber, cacheTtlHours: Math.round(ttlNumber) });
     },
     onSuccess: () => {
       setPrefError(null);
       queryClient.invalidateQueries({ queryKey: ['status'] });
-      toast('Spending and cache preferences saved.', 'success');
+      toast(t('Spending and cache preferences saved.'), 'success');
     },
     onError: (error) => {
-      const message = error instanceof ApiClientError || error instanceof Error ? error.message : 'Could not save preferences.';
+      const message = error instanceof ApiClientError || error instanceof Error ? error.message : t('Could not save preferences.');
       setPrefError(message);
     },
   });
@@ -134,20 +136,20 @@ export function SettingsPage() {
     mutationFn: () => api.clearCache(),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['status'] });
-      toast(`Cleared ${data.removed} cached response${data.removed === 1 ? '' : 's'}.`, 'success');
+      toast(t('Cleared {count} cached responses.', { count: data.removed }), 'success');
     },
-    onError: (error) => toast(error instanceof ApiClientError ? error.message : 'Could not clear the cache.', 'error'),
+    onError: (error) => toast(error instanceof ApiClientError ? error.message : t('Could not clear the cache.'), 'error'),
   });
 
   const submitCredentials = (event: React.FormEvent) => {
     event.preventDefault();
     setCredError(null);
     if (method === 'key' && !apiKey.trim()) {
-      setCredError('Paste your Base64 DataForSEO API key.');
+      setCredError(t('Paste your Base64 DataForSEO API key.'));
       return;
     }
     if (method === 'login' && (!login.trim() || !password)) {
-      setCredError('Enter both your API login and password.');
+      setCredError(t('Enter both your API login and password.'));
       return;
     }
     saveCredentials.mutate();
@@ -155,7 +157,7 @@ export function SettingsPage() {
 
   const confirmClearCache = () => {
     if (!status) return;
-    const ok = window.confirm(`Clear ${status.cache.entries} cached API response${status.cache.entries === 1 ? '' : 's'}?\n\nFuture requests for the same data will be fetched live from DataForSEO and charged again. Saved keyword lists and recent searches are not affected.`);
+    const ok = window.confirm(t('Clear {count} cached API responses?\n\nFuture requests for the same data will be fetched live from DataForSEO and charged again. Saved keyword lists and recent searches are not affected.', { count: status.cache.entries }));
     if (ok) clearCache.mutate();
   };
 
@@ -176,19 +178,19 @@ export function SettingsPage() {
   if (statusQuery.isError) {
     return (
       <div className="mx-auto max-w-[900px] px-4 py-8 sm:px-6 lg:px-8">
-        <ErrorPanel error={statusQuery.error} onRetry={() => statusQuery.refetch()} title="Could not load settings" />
+        <ErrorPanel error={statusQuery.error} onRetry={() => statusQuery.refetch()} title={t('Could not load settings')} />
       </div>
     );
   }
 
-  const sourceLabel = status.auth.source === 'settings' ? 'Saved in Queryfern' : status.auth.source === 'env' ? 'Environment variables' : 'Not connected';
+  const sourceLabel = status.auth.source === 'settings' ? t('Saved in Queryfern') : status.auth.source === 'env' ? t('Environment variables') : t('Not connected');
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="eyebrow">Settings</div>
-      <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[44px]">Appearance, connection &amp; usage</h1>
+      <div className="eyebrow">{t('Settings')}</div>
+      <h1 className="font-display mt-2 text-[36px] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[44px]">{t('Appearance, connection & usage')}</h1>
       <p className="mt-3 max-w-[680px] text-[14px] leading-relaxed text-muted">
-        Personalize how Queryfern looks, connect DataForSEO, set spending guardrails, and see exactly how each keyword-research metric is sourced.
+        {t('Personalize how Queryfern looks, connect DataForSEO, set spending guardrails, and see exactly how each keyword-research metric is sourced.')}
       </p>
 
       <div className="mt-8 space-y-5">
@@ -196,12 +198,12 @@ export function SettingsPage() {
 
         {/* Connection */}
         <Panel
-          title="DataForSEO connection"
-          subtitle="Credentials stay on the Queryfern server and are sent only to DataForSEO over HTTPS. They are never returned to the browser."
+          title={t('DataForSEO connection')}
+          subtitle={t('Credentials stay on the Queryfern server and are sent only to DataForSEO over HTTPS. They are never returned to the browser.')}
           action={
             <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${configured ? 'border-good/25 bg-good/10 text-good' : 'border-amber/35 bg-amber/10 text-warn-text'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${configured ? 'bg-good' : 'bg-amber'}`} />
-              {configured ? 'Connected' : 'Not connected'}
+              {configured ? t('Connected') : t('Not connected')}
             </span>
           }
         >
@@ -224,8 +226,8 @@ export function SettingsPage() {
                       onClick={() => refreshBalance.mutate()}
                       disabled={refreshBalance.isPending}
                       className="focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-muted transition hover:text-ink disabled:opacity-40"
-                      title="Refresh balance from DataForSEO"
-                      aria-label="Refresh balance"
+                      title={t('Refresh balance from DataForSEO')}
+                      aria-label={t('Refresh balance')}
                     >
                       <RefreshCw size={13} className={refreshBalance.isPending ? 'animate-spin' : ''} />
                     </button>
@@ -240,17 +242,17 @@ export function SettingsPage() {
                       </div>
                     </div>
                     <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-                      <div className="text-[10.5px] font-medium text-muted">Total deposited</div>
+                      <div className="text-[10.5px] font-medium text-muted">{t('Total deposited')}</div>
                       <div className="mt-1.5 text-[21px] font-semibold leading-none tracking-[-0.02em] text-ink tnum">
                         {accountQuery.isLoading ? '•••' : account ? formatCurrency(account.totalDeposited, { cents: false }) : '—'}
                       </div>
                     </div>
                     <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-                      <div className="text-[10.5px] font-medium text-muted">Daily request cap</div>
+                      <div className="text-[10.5px] font-medium text-muted">{t('Daily request cap')}</div>
                       <div className="mt-1 text-[15px] font-semibold text-ink tnum">{account?.dailyLimit != null ? account.dailyLimit.toLocaleString() : '—'}</div>
                     </div>
                     <div className="rounded-xl border border-line bg-surface px-3.5 py-3">
-                      <div className="text-[10.5px] font-medium text-muted">Account spend today</div>
+                      <div className="text-[10.5px] font-medium text-muted">{t('Account spend today')}</div>
                       <div className="mt-1 text-[15px] font-semibold text-ink tnum">{account?.dailyUsed != null ? formatCurrency(account.dailyUsed, { cents: true }) : '—'}</div>
                     </div>
                   </div>
@@ -267,7 +269,7 @@ export function SettingsPage() {
                   <span className="grid h-10 w-10 place-items-center rounded-2xl bg-amber/20 text-warn-text">
                     <KeyRound size={18} strokeWidth={1.9} />
                   </span>
-                  <h3 className="mt-3.5 font-display text-[19px] font-semibold text-ink">No DataForSEO key connected</h3>
+                  <h3 className="mt-3.5 font-display text-[19px] font-semibold text-ink">{t('No DataForSEO key connected')}</h3>
                   <p className="mt-1.5 text-[12.5px] leading-relaxed text-warn-text">
                     Paste your API key to start fetching keyword overviews, ideas, SERPs, and global volume. You can find your credentials at app.dataforseo.com/api-access.
                   </p>
@@ -275,7 +277,7 @@ export function SettingsPage() {
               )}
               {status.auth.source === 'env' ? (
                 <p className="mt-3 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-muted">
-                  Queryfern is using <span className="font-mono text-[10.5px] text-ink-2">DATAFORSEO_API_KEY</span> (or login/password) from its environment. Saving a key below overrides the environment value until you disconnect it.
+                  {t('Queryfern is using DATAFORSEO_API_KEY (or login/password) from its environment. Saving a key below overrides the environment value until you disconnect it.')}
                 </p>
               ) : null}
               {status.auth.source === 'settings' ? (
@@ -285,15 +287,15 @@ export function SettingsPage() {
                   disabled={disconnect.isPending}
                   className="btn btn-ghost btn-sm mt-3 text-bad hover:border-bad/30 hover:bg-danger-hover"
                 >
-                  <Unplug size={14} /> {disconnect.isPending ? 'Disconnecting…' : 'Disconnect saved key'}
+                  <Unplug size={14} /> {disconnect.isPending ? t('Disconnecting…') : t('Disconnect saved key')}
                 </button>
               ) : null}
             </div>
 
             <form onSubmit={submitCredentials} className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[13.5px] font-semibold text-ink">{configured ? 'Use different credentials' : 'Connect your account'}</h3>
-                <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="tablist" aria-label="Credential method">
+                <h3 className="text-[13.5px] font-semibold text-ink">{configured ? t('Use different credentials') : t('Connect your account')}</h3>
+                <div className="inline-flex rounded-full border border-line bg-surface-2 p-0.5" role="tablist" aria-label={t('Credential method')}>
                   <button
                     type="button"
                     role="tab"
@@ -384,7 +386,7 @@ export function SettingsPage() {
                         type="button"
                         onClick={() => setShowSecret((value) => !value)}
                         className="focus-ring absolute right-2.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink"
-                        aria-label={showSecret ? 'Hide password' : 'Show password'}
+                        aria-label={showSecret ? t('Hide password') : t('Show password')}
                       >
                         {showSecret ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
@@ -403,7 +405,7 @@ export function SettingsPage() {
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <button type="submit" disabled={saveCredentials.isPending} className="btn btn-dark btn-sm">
                   <ShieldCheck size={14} />
-                  {saveCredentials.isPending ? 'Testing connection…' : 'Test & save key'}
+                  {saveCredentials.isPending ? t('Testing connection…') : t('Test & save key')}
                 </button>
                 <a href="https://app.dataforseo.com/api-access" target="_blank" rel="noopener noreferrer" className="focus-ring rounded text-[12px] font-semibold text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink">
                   Open DataForSEO API access ↗
@@ -418,8 +420,8 @@ export function SettingsPage() {
 
         {/* Usage & spending */}
         <Panel
-          title="Usage & spending controls"
-          subtitle="Every live DataForSEO request Queryfern makes is logged with the actual cost DataForSEO reports. Balance comes from your DataForSEO account."
+          title={t('Usage & spending controls')}
+          subtitle={t('Every live DataForSEO request Queryfern makes is logged with the actual cost DataForSEO reports. Balance comes from your DataForSEO account.')}
           action={
             configured ? (
               <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted">
@@ -430,22 +432,22 @@ export function SettingsPage() {
         >
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-              <div className="text-[11.5px] font-medium text-muted">Tracked spend today</div>
+              <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend today')}</div>
               <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status.usage.today)}</div>
-              <div className="mt-2 text-[11px] text-muted-2">Reset at 00:00 UTC</div>
+              <div className="mt-2 text-[11px] text-muted-2">{t('Reset at 00:00 UTC')}</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-              <div className="text-[11.5px] font-medium text-muted">Tracked spend this month</div>
+              <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend this month')}</div>
               <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status.usage.month)}</div>
               <div className="mt-2 text-[11px] text-muted-2">{status.usage.monthCalls} live request{status.usage.monthCalls === 1 ? '' : 's'} this month</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-              <div className="text-[11.5px] font-medium text-muted">Tracked spend all time</div>
+              <div className="text-[11.5px] font-medium text-muted">{t('Tracked spend all time')}</div>
               <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{formatCost(status.usage.total)}</div>
               <div className="mt-2 text-[11px] text-muted-2">{status.usage.calls} request{status.usage.calls === 1 ? '' : 's'} recorded</div>
             </div>
             <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
-              <div className="text-[11.5px] font-medium text-muted">Local cache</div>
+              <div className="text-[11.5px] font-medium text-muted">{t('Local cache')}</div>
               <div className="mt-2 font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{status.cache.entries}</div>
               <div className="mt-2 text-[11px] text-muted-2">responses · {(status.cache.bytes / 1024 / 1024).toFixed(2)} MB</div>
             </div>
@@ -453,8 +455,8 @@ export function SettingsPage() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <div>
-              <h3 className="text-[13.5px] font-semibold text-ink">Spending guardrails</h3>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted">The monthly cap blocks new live requests once tracked spend for the current UTC month reaches it. Cached responses remain available.</p>
+              <h3 className="text-[13.5px] font-semibold text-ink">{t('Spending guardrails')}</h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">{t('The monthly cap blocks new live requests once tracked spend for the current UTC month reaches it. Cached responses remain available.')}</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="budget-cap">
@@ -467,10 +469,10 @@ export function SettingsPage() {
                     step={0.5}
                     value={cap}
                     onChange={(event) => setCap(event.target.value)}
-                    placeholder="No cap"
+                    placeholder={t('No cap')}
                     className="input input-sm tnum"
                   />
-                  <p className="mt-1.5 text-[10.5px] text-muted-2">Leave empty or 0 for no cap.</p>
+                  <p className="mt-1.5 text-[10.5px] text-muted-2">{t('Leave empty or 0 for no cap.')}</p>
                 </div>
                 <div>
                   <label className="label" htmlFor="cache-ttl">
@@ -496,17 +498,17 @@ export function SettingsPage() {
               ) : null}
               <div className="mt-3.5 flex flex-wrap gap-2.5">
                 <button type="button" onClick={() => savePreferences.mutate()} disabled={savePreferences.isPending} className="btn btn-dark btn-sm">
-                  <Save size={14} /> {savePreferences.isPending ? 'Saving…' : 'Save preferences'}
+                  <Save size={14} /> {savePreferences.isPending ? t('Saving…') : t('Save preferences')}
                 </button>
                 <button type="button" onClick={confirmClearCache} disabled={clearCache.isPending || status.cache.entries === 0} className="btn btn-ghost btn-sm">
-                  <Database size={14} /> {clearCache.isPending ? 'Clearing…' : 'Clear local cache'}
+                  <Database size={14} /> {clearCache.isPending ? t('Clearing…') : t('Clear local cache')}
                 </button>
               </div>
             </div>
 
             <div className="rounded-2xl border border-line bg-surface-2/50 p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[13.5px] font-semibold text-ink">Recent live requests</h3>
+                <h3 className="text-[13.5px] font-semibold text-ink">{t('Recent live requests')}</h3>
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-2">last {Math.min(status.usage.recent.length, 10)}</span>
               </div>
               {status.usage.recent.length === 0 ? (
@@ -514,16 +516,16 @@ export function SettingsPage() {
                   <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface text-muted">
                     <CheckCircle2 size={18} />
                   </span>
-                  <p className="mt-3 text-[12.5px] font-medium text-ink">No live requests yet</p>
-                  <p className="mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-muted">Search for a keyword and Queryfern will log each DataForSEO request and its exact cost here.</p>
+                  <p className="mt-3 text-[12.5px] font-medium text-ink">{t('No live requests yet')}</p>
+                  <p className="mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-muted">{t('Search for a keyword and Queryfern will log each DataForSEO request and its exact cost here.')}</p>
                 </div>
               ) : (
                 <div className="scroll-thin mt-3 max-h-[264px] overflow-y-auto rounded-xl border border-line bg-surface">
                   <table className="w-full text-left text-[11.5px]">
                     <thead className="sticky top-0 border-b border-line bg-surface-2 text-[10.5px] font-semibold text-muted">
                       <tr>
-                        <th className="px-3 py-2">Request</th>
-                        <th className="px-3 py-2 text-right">Cost</th>
+                        <th className="px-3 py-2">{t('Request')}</th>
+                        <th className="px-3 py-2 text-right">{t('Cost')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -553,13 +555,13 @@ export function SettingsPage() {
 
         {/* Metric mapping */}
         <Panel
-          title="How metrics map to DataForSEO"
-          subtitle="Queryfern is an independent workspace powered by DataForSEO. Here is exactly which DataForSEO field powers each keyword-research metric."
+          title={t('How metrics map to DataForSEO')}
+          subtitle={t('Queryfern is an independent workspace powered by DataForSEO. Here is exactly which DataForSEO field powers each keyword-research metric.')}
         >
           <div className="overflow-hidden rounded-2xl border border-line">
             <div className="hidden grid-cols-[190px_minmax(0,1fr)] gap-4 border-b border-line bg-surface-2/70 px-4 py-3 text-[11.5px] font-semibold text-muted sm:grid">
-              <span>Metric</span>
-              <span>DataForSEO source &amp; notes</span>
+              <span>{t('Metric')}</span>
+              <span>{t('DataForSEO source & notes')}</span>
             </div>
             <dl className="divide-y divide-line/80">
               {DATA_MAP.map(([label, description]) => (

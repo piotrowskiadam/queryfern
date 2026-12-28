@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown, Filter, RotateCcw, Search, X } from 'lucide-react';
 import type { KeywordRow } from '../../shared/types';
 import { featureLabel } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 export interface KeywordFiltersState {
   search: string;
@@ -99,6 +100,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ filters, onChange, onReset, featureOptions, resultCount, totalCount, labels }: FilterBarProps) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const active = countActiveFilters(filters);
   const extraActive = [filters.include, filters.exclude, filters.minCpc, filters.feature, filters.questionsOnly].filter(Boolean).length;
@@ -108,7 +110,7 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
       <div className="flex flex-wrap items-end gap-2.5">
         <div className="min-w-[190px] flex-1">
           <label className="label" htmlFor="kw-filter-search">
-            {labels?.search || 'Search in results'}
+            {labels?.search || t('Search in results')}
           </label>
           <div className="relative">
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-2" />
@@ -116,7 +118,7 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
               id="kw-filter-search"
               value={filters.search}
               onChange={(event) => onChange({ search: event.target.value })}
-              placeholder="Contains…"
+              placeholder={t('Contains…')}
               className="input input-sm pl-8 pr-8"
             />
             {filters.search ? (
@@ -124,7 +126,7 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
                 type="button"
                 onClick={() => onChange({ search: '' })}
                 className="focus-ring absolute right-2 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full text-muted-2 hover:text-ink"
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
               >
                 <X size={12} />
               </button>
@@ -133,7 +135,7 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
         </div>
         <div className="w-[112px]">
           <label className="label" htmlFor="kw-filter-volume">
-            {labels?.volume || 'Min volume'}
+            {labels?.volume || t('Min volume')}
           </label>
           <input
             id="kw-filter-volume"
@@ -148,7 +150,7 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
         </div>
         <div className="w-[102px]">
           <label className="label" htmlFor="kw-filter-kd">
-            {labels?.kd || 'Max KD'}
+            {labels?.kd || t('Max KD')}
           </label>
           <input
             id="kw-filter-kd"
@@ -164,14 +166,14 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
         </div>
         <div className="w-[144px]">
           <label className="label" htmlFor="kw-filter-intent">
-            Search intent
+            {t('Search intent')}
           </label>
           <select id="kw-filter-intent" value={filters.intent} onChange={(event) => onChange({ intent: event.target.value })} className="input input-sm pr-7">
-            <option value="">Any intent</option>
-            <option value="informational">Informational</option>
-            <option value="commercial">Commercial</option>
-            <option value="transactional">Transactional</option>
-            <option value="navigational">Navigational</option>
+            <option value="">{t('Any intent')}</option>
+            <option value="informational">{t('Informational')}</option>
+            <option value="commercial">{t('Commercial')}</option>
+            <option value="transactional">{t('Transactional')}</option>
+            <option value="navigational">{t('Navigational')}</option>
           </select>
         </div>
         <button
@@ -181,14 +183,14 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
           aria-expanded={expanded}
         >
           <Filter size={14} />
-          More filters
+          {t('More filters')}
           {extraActive ? <span className="grid h-4 min-w-4 place-items-center rounded-full bg-contrast px-1 font-mono text-[9.5px] text-lime">{extraActive}</span> : null}
           <ChevronDown size={13} className={`transition ${expanded ? 'rotate-180' : ''}`} />
         </button>
         {active > 0 ? (
-          <button type="button" onClick={onReset} className="btn btn-ghost btn-sm h-9 px-2.5 text-muted hover:text-ink" title="Clear all filters">
+          <button type="button" onClick={onReset} className="btn btn-ghost btn-sm h-9 px-2.5 text-muted hover:text-ink" title={t('Clear all filters')}>
             <RotateCcw size={13} />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">{t('Reset')}</span>
           </button>
         ) : null}
       </div>
@@ -197,31 +199,31 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
         <div className="mt-3 grid gap-2.5 border-t border-line/80 pt-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label" htmlFor="kw-filter-include">
-              Must include terms
+              {t('Must include terms')}
             </label>
             <input
               id="kw-filter-include"
               value={filters.include}
               onChange={(event) => onChange({ include: event.target.value })}
-              placeholder="e.g. free, template"
+              placeholder={t('e.g. free, template')}
               className="input input-sm"
             />
           </div>
           <div>
             <label className="label" htmlFor="kw-filter-exclude">
-              Exclude terms
+              {t('Exclude terms')}
             </label>
             <input
               id="kw-filter-exclude"
               value={filters.exclude}
               onChange={(event) => onChange({ exclude: event.target.value })}
-              placeholder="e.g. jobs, course"
+              placeholder={t('e.g. jobs, course')}
               className="input input-sm"
             />
           </div>
           <div>
             <label className="label" htmlFor="kw-filter-cpc">
-              Min CPC (USD)
+              {t('Min CPC (USD)')}
             </label>
             <input
               id="kw-filter-cpc"
@@ -238,10 +240,10 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
           {featureOptions.length > 0 ? (
             <div>
               <label className="label" htmlFor="kw-filter-feature">
-                SERP feature
+                {t('SERP feature')}
               </label>
               <select id="kw-filter-feature" value={filters.feature} onChange={(event) => onChange({ feature: event.target.value })} className="input input-sm pr-7">
-                <option value="">Any feature</option>
+                <option value="">{t('Any feature')}</option>
                 {featureOptions.map((feature) => (
                   <option key={feature} value={feature}>
                     {featureLabel(feature)}
@@ -261,11 +263,11 @@ export function FilterBar({ filters, onChange, onReset, featureOptions, resultCo
               >
                 <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-contrast-text shadow-sm transition ${filters.questionsOnly ? 'left-[18px]' : 'left-0.5'}`} />
               </button>
-              Questions only
-              <span className="font-normal text-muted-2">(what, how, why, can…)</span>
+              {t('Questions only')}
+              <span className="font-normal text-muted-2">({t('what, how, why, can…')})</span>
             </label>
             <span className="text-[11.5px] text-muted">
-              Showing <span className="font-semibold text-ink tnum">{resultCount.toLocaleString()}</span> of {totalCount.toLocaleString()} loaded ideas
+              {t('Showing')} <span className="font-semibold text-ink tnum">{resultCount.toLocaleString()}</span> {t('of')} {totalCount.toLocaleString()} {t('loaded ideas')}
             </span>
           </div>
         </div>
