@@ -323,7 +323,7 @@ Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and ap
 - **Linux installer:** `desktop/install-local.sh` copies the packaged app to `~/.local/share/queryfern-app`, installs app-grid + desktop shortcuts, and points `QUERYFERN_DATA_DIR`/`QUERYFERN_ENV_FILE` at the project's `.data`/`.env` by default.
 - **Release scripts:** `scripts/build-release-artifacts.sh` builds the web/server tarball (`server.cjs` + `dist/`), Linux desktop tarball, deb/rpm/AppImage via `scripts/package-linux.sh`, and a source zip via `git archive`. `scripts/package-windows.ps1` and `scripts/package-macos.sh` build platform packages.
 - **CI/release workflows:** `.github/workflows/ci.yml` runs `npm ci`, typecheck, tests, build on every push/PR. `.github/workflows/release.yml` triggers on `v*` tags: Linux, Windows, and macOS (`macos-15-intel`) jobs build artifacts; `publish` uploads them to the GitHub release (creating it with generated notes or clobbering assets on an existing release). Agency Docker/GHCR workflow (`agency-v*` tag convention) is planned, not yet implemented.
-- **Versioning:** single package version (`package.json`, currently `1.4.0`); runtime version comes from `QUERYFERN_APP_VERSION` (desktop sets it from Electron app version) or `package.json`, exposed via `/api/status` and Agency auth/me responses.
+- **Versioning:** single package version (`package.json`, currently `1.5.0`); runtime version comes from `QUERYFERN_APP_VERSION` (desktop sets it from Electron app version) or `package.json`, exposed via `/api/status` and Agency auth/me responses.
 
 ## Extension points (summary)
 

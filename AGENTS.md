@@ -53,7 +53,7 @@ Desktop/packaging commands are documented in `README.md` and `docs/DEVELOPMENT.m
 
 ## Non-negotiable invariants
 
-- **Never commit secrets or user data.** `.env`, `.env.*` (other than `.env.example`), `.data/`, `dist/`, `dist-agency/`, `release/`, `release-artifacts/`, and `desktop/server.cjs` are ignored. Never copy real DataForSEO keys, real client keyword lists, or cache files into tests, docs, screenshots, or commit history.
+- **Never commit secrets or user data.** `.env`, `.env.*` (other than `.env.example`), `.data/`, `dist/`, `dist-agency/`, `dist-server/`, `release/`, `release-artifacts/`, and `desktop/server.cjs` are ignored. Never copy real DataForSEO keys, real client keyword lists, or cache files into tests, docs, screenshots, or commit history.
 - **Do not touch the user's live `.data/` or `.env` during development/tests.** Use a temporary copy and override `QUERYFERN_DATA_DIR` / `QUERYFERN_ENV_FILE` (and for Agency set a test database path or `:memory:`).
 - **All external API spend is explicit and attributed.** Every live DataForSEO request goes through `server/dataforseo.ts` so costs are recorded in the usage ledger (`server/store.ts` facade → JSON or Agency SQL) and monthly budget caps apply. Cached responses must return `cost: 0`.
 - **Credentials stay server-side.** DataForSEO credentials are never returned to the browser (only masked login + balance). In Agency they are encrypted at rest with AES-256-GCM (`QUERYFERN_ENCRYPTION_KEY`) and only admins can manage them.
