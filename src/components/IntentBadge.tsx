@@ -1,7 +1,9 @@
 import React from 'react';
-import { capitalize, intentColor } from '../lib/format';
+import { intentColor, intentLabel } from '../lib/format';
+import { useI18n } from '../i18n/I18nProvider';
 
 export function IntentBadge({ intent, foreign, size = 'md' }: { intent: string | null | undefined; foreign?: string[]; size?: 'sm' | 'md' }) {
+  const { t } = useI18n();
   if (!intent) {
     return <span className="text-[12px] text-muted-2">—</span>;
   }
@@ -14,12 +16,12 @@ export function IntentBadge({ intent, foreign, size = 'md' }: { intent: string |
         style={{ color: palette.color, background: palette.bg }}
       >
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: palette.color }} />
-        {capitalize(intent)}
+        {intentLabel(intent)}
       </span>
       {foreign && foreign.length > 0 ? (
         <span
           className="text-[11px] text-muted-2"
-          title={`Also shows ${foreign.map((item) => capitalize(item)).join(', ')} intent`}
+          title={t('Also shows {intents} intent', { intents: foreign.map(intentLabel).join(', ') })}
         >
           +{foreign.length}
         </span>

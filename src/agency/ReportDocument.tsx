@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ArrowUpRight, Globe2, Target, TrendingUp } from 'lucide-react';
 import type { ReportSnapshot, ReportSnapshotKeyword } from '../../shared/types';
-import { capitalize, formatCompact, formatDate, formatNumber, formatPercent, kdInfo } from '../lib/format';
+import { formatCompact, formatDate, formatNumber, formatPercent, intentLabel, kdInfo } from '../lib/format';
 import { countryFlag } from '../lib/flags';
 import { positionBadgeStyle } from '../lib/domains';
 import { useI18n } from '../i18n/I18nProvider';
@@ -255,7 +255,7 @@ function ReportKeywordRow({ row }: { row: ReportSnapshotKeyword }) {
         )}
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-right text-ink-2 tnum">{row.cpc === null ? '—' : `$${row.cpc.toFixed(2)}`}</td>
-      <td className="whitespace-nowrap px-3 py-3 text-ink-2">{row.intent ? capitalize(row.intent) : '—'}</td>
+      <td className="whitespace-nowrap px-3 py-3 text-ink-2">{row.intent ? intentLabel(row.intent) : '—'}</td>
       <td
         className={`whitespace-nowrap px-3 py-3 text-right font-medium tnum ${
           row.trendMonthly === null ? 'text-muted-2' : row.trendMonthly > 0 ? 'text-good' : row.trendMonthly < 0 ? 'text-bad' : 'text-ink-2'
