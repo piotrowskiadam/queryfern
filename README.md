@@ -7,6 +7,17 @@
 
 Queryfern is a local keyword research workspace powered by your **DataForSEO** API credentials. Search a keyword to see its volume, difficulty, traffic potential, and 12-month trend, inspect the live Google SERP, explore hundreds of keyword ideas, save the winners to lists, and export everything to CSV. Everything runs on your machine — there is no database, no account, and no external service between you and DataForSEO.
 
+## Editions
+
+Queryfern is available in two editions that share the same keyword research workspace:
+
+| Edition | Who it's for | Where it runs |
+| --- | --- | --- |
+| **Freelancer** (available now) | Solo SEO freelancers, small-business owners managing SEO for their own company, and anyone who wants to explore the full feature set locally with their own DataForSEO key before deploying Agency in their company. | Your desktop or a local web server — no accounts or database, data stays in local `.data/`. |
+| **Agency** (in development on the `agency` branch) | Small SEO agencies and teams. | Self-hosted on a VPS with Docker Compose (similar to installing n8n). Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, audit log, and shareable read-only client reports — no client accounts required. |
+
+See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan.
+
 <p align="center">
   <a href="https://github.com/piotrowskiadam/queryfern/releases/latest"><strong>Download</strong></a>
   &nbsp;·&nbsp;

@@ -26,6 +26,29 @@ The two editions share the React UI, `shared/` domain helpers, DataForSEO servic
 - No scheduled refreshes or position history yet (Phase 2).
 - No Postgres requirement for the first release; SQLite is the supported default, with the data layer kept portable.
 
+### Positioning and README messaging
+
+**Freelancer** is the entry point for:
+- solo SEO freelancers;
+- small-business owners managing SEO for their own company;
+- anyone who wants to learn the full Queryfern feature set locally with their own DataForSEO key before deploying the team edition in their company.
+
+**Agency** is the self-hosted team edition for small agencies and teams:
+- it has the same research workspace and features as Freelancer;
+- it adds a server-side user layer: accounts, admin/editor roles, admin-managed users and passwords, encrypted workspace credentials, audit log;
+- clients do **not** get accounts — they receive read-only report links;
+- it is deployed on a VPS with Docker Compose, with a first-run owner setup like n8n.
+
+Draft README structure (kept on the `agency` branch until the edition ships):
+
+```markdown
+## Editions
+
+| Edition | Who it's for | Where it runs |
+| Freelancer (available now) | Solo freelancers, small-business owners managing their own SEO, and people exploring the full feature set locally before deploying Agency | Local desktop app or local web server. No account, no database; data stays in `.data/`. |
+| Agency (in development on the `agency` branch) | Small SEO agencies and teams | Self-hosted on a VPS with Docker Compose. Same research features plus accounts, admin/editor roles, encrypted workspace credentials and shareable read-only client reports (no client accounts). |
+```
+
 ## 2. Roles and permissions
 
 | Capability | Admin | Editor | Public report link |
@@ -45,6 +68,21 @@ Rules:
 - Clients **never** receive an account and cannot trigger paid actions; a report link only serves an immutable snapshot.
 - Expensive actions remain protected by the existing cost-estimate/confirmation flow, now scoped to the workspace budget.
 - All repository queries include `workspace_id`; cross-workspace access must return `404` (not `403`) to avoid leaking existence.
+
+### User lifecycle and admin troubleshooting
+
+The admin is the workspace owner and troubleshooter. Password handling follows the standard temporary-credential pattern:
+
+1. **First-run owner setup** — when the database has no users, the browser shows a one-time `/setup` wizard (email, name, password) that creates the workspace + first admin atomically. The endpoint refuses once a user exists. Optionally require `QUERYFERN_SETUP_TOKEN` from `.env` if the instance is reachable before setup completes; setup is rate-limited.
+2. **Admin creates an editor** — in **Settings → Team**, the admin enters name, email, role, and either types an initial password or clicks **Generate password** (strong random value). The password is shown **once** with a copy button; the server stores only its Argon2id hash and sets `must_change_password = 1`. It should be treated as a temporary credential and shared through a secure channel (in-person, password manager, temporary message that is deleted afterwards).
+3. **First login forces a change** — after login with a temporary password the UI redirects to `/change-password` and the API only allows `/api/auth/me`, logout, and password change until the user sets their own password. The new password is hashed, `must_change_password` becomes `0`, and all other sessions for that user are revoked.
+4. **Admin password reset / troubleshooting** — an admin can reset any user’s password (set a new temporary password or generate one). The server hashes it, sets `must_change_password = 1`, **revokes all of that user’s sessions**, and writes an audit entry. The admin can never read an existing password; the old password stops working immediately.
+5. **Enable / disable / role change** — disabling a user or changing their role revokes sessions immediately. An admin cannot disable, delete, or demote the last active admin, preventing accidental lockout.
+6. **Self-service credentials** — users can change their own password (requires current password) and sign out of all sessions. Password policy: minimum 12 characters, Argon2id hashing, generic login errors, login rate limiting and temporary lockout after repeated failures.
+7. **Emergency admin recovery** — a CLI command for locked-out owners: `docker compose exec app node server/cli.js reset-password <email>` generates a temporary admin password with `must_change_password = 1` and revokes sessions. This is the fallback when no admin can log in.
+8. **Audit trail** — log `auth.login.success`, `auth.login.failed` (rate-limited summary), `auth.password.changed`, `user.created`, `user.password_reset`, `user.disabled`, `user.role_changed`, `report.published`, `report.revoked`, `credentials.updated` with actor, target and timestamp — never passwords or tokens.
+
+Future option (not required for MVP): email invite links / self-service forgot-password using SMTP instead of admin-shared temporary passwords.
 
 ## 3. Data model (SQLite / SQL-ready)
 
@@ -72,6 +110,10 @@ CREATE TABLE users (
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,       -- Argon2id encoded hash
+  must_change_password INTEGER NOT NULL DEFAULT 0,
+  password_changed_at TEXT,
+  failed_login_count INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   disabled_at TEXT,
@@ -248,17 +290,22 @@ CREATE TABLE audit_log (
 All `/api/*` routes are authenticated except `/api/health` and `/api/public/*`; mutations require a CSRF token header + same-origin `Origin` check.
 
 ### Auth and bootstrap
-- `POST /api/setup` — first-run only, requires one-time `QUERYFERN_BOOTSTRAP_TOKEN` (or create admin via CLI); creates workspace + first admin; refuses once any user exists.
-- `POST /api/auth/login` — rate-limited per IP+email; sets session cookie; generic error messages.
+- `POST /api/setup` — first-run only; creates workspace + first admin atomically; accepts optional `QUERYFERN_SETUP_TOKEN`; returns `409` once any user exists; rate-limited.
+- `POST /api/auth/login` — rate-limited per IP+email with temporary lockout; sets session cookie; generic error messages; response includes `mustChangePassword` flag.
 - `POST /api/auth/logout` — deletes session + clears cookie.
-- `GET /api/auth/me` — current user, memberships, workspace, CSRF token, edition capabilities.
-- `POST /api/auth/change-password` — requires current password.
+- `GET /api/auth/me` — current user, memberships, workspace, CSRF token, `mustChangePassword`, edition capabilities.
+- `POST /api/auth/change-password` — requires current password; clears `must_change_password`; revokes other sessions.
+- `POST /api/auth/logout-all` — revokes all sessions for the current user.
 
 ### Workspace and members (admin)
 - `GET/PATCH /api/workspace` — name, agency branding name, budget cap, cache TTL.
 - `PUT/DELETE /api/workspace/credentials` — test against DataForSEO then store encrypted / disconnect.
 - `GET /api/workspace/usage` — balance, monthly/total spend, recent entries.
-- `GET/POST /api/workspace/members`, `PATCH/DELETE /api/workspace/members/:id` — create/disable editors, change roles (cannot remove the last admin).
+- `GET /api/workspace/members` — user list with status (`must_change_password`, disabled, last login), never password hashes.
+- `POST /api/workspace/members` — create admin/editor with optional initial password (or server-generated temporary password); returns temporary password **once** with `Cache-Control: no-store`; sets `must_change_password = 1`.
+- `POST /api/workspace/members/:id/reset-password` — admin sets/generates a new temporary password; sets `must_change_password = 1`; revokes target sessions; returns temporary password once; audit-logged.
+- `PATCH /api/workspace/members/:id` — change role or enable/disable; revokes sessions; refuses removing/disabling/demoting the last active admin.
+- `DELETE /api/workspace/members/:id` — delete non-last-admin user; revokes sessions; audit-logged.
 
 ### Projects/lists (shared with current UI)
 - Keep existing shapes/routes as workspace-scoped equivalents:
@@ -343,36 +390,81 @@ Build/scripts:
 - Shared routes/services are injected with repositories; no `allKeywordLists()` globals in Agency paths.
 - Prefer explicit edition entry points over scattered runtime `if (agency)` checks; shared components receive capability/auth context.
 
-## 7. Agency deployment (Docker Compose)
+## 7. Agency deployment (Docker Compose, n8n-style)
 
+Goal: installing Queryfern Agency on a VPS should feel like installing n8n — create a folder, edit `.env`, run `docker compose up -d`, open the URL, create the owner account in the browser, invite/create the team, done.
+
+### Quick-start experience
+
+```bash
+# On the VPS with Docker + Docker Compose installed
+mkdir queryfern && cd queryfern
+# copy docker-compose.yml, Caddyfile, .env.example from the release bundle
+cp .env.example .env
+# set QUERYFERN_PUBLIC_URL, QUERYFERN_ENCRYPTION_KEY, optional QUERYFERN_SETUP_TOKEN
+docker compose up -d
+# open https://seo.example.com → first-run /setup creates the owner account
 ```
+
+- Ship a **compose bundle** in the GitHub release (`queryfern-agency-<version>-compose.tar.gz`) with `docker-compose.yml`, `Caddyfile`, `.env.example`, `README` and backup script. No repo clone or Node.js install on the VPS required.
+- Multi-stage Dockerfile: build Agency frontend + server, runtime `node:22-slim`, non-root user, migrations run automatically on startup before listening.
+- Prebuilt multi-arch image on GHCR: `ghcr.io/piotrowskiadam/queryfern-agency:<version>` (`linux/amd64`, `linux/arm64`).
+- First-run `/setup` creates the workspace and owner account atomically (like n8n's owner account screen); once an admin exists the endpoint returns `409` and `/setup` redirects to `/login`.
+- Optional HTTPS profile with bundled **Caddy** (automatic Let's Encrypt certificates); advanced users can put their own Nginx/Traefik in front and disable the profile.
+- Persistent named volume `queryfern-data` at `/var/lib/queryfern` contains SQLite DB, global cache, favicons, branding files. All state survives `docker compose pull && docker compose up -d`.
+- Healthcheck `GET /api/health` (unauthenticated, returns only `{ ok: true }`).
+- Logs to stdout/stderr (`docker compose logs -f app`); container runs as non-root; graceful shutdown on SIGTERM.
+
+### Compose shape
+
+```yaml
 services:
   app:
     image: ghcr.io/piotrowskiadam/queryfern-agency:1.x.y
+    restart: unless-stopped
     environment:
       QUERYFERN_EDITION: agency
       QUERYFERN_DATA_DIR: /var/lib/queryfern
-      QUERYFERN_PUBLIC_URL: https://seo.example.com
-      QUERYFERN_ENCRYPTION_KEY: <32-byte base64>
-      QUERYFERN_BOOTSTRAP_TOKEN: <one-time setup token>
+      QUERYFERN_PUBLIC_URL: ${QUERYFERN_PUBLIC_URL}
+      QUERYFERN_ENCRYPTION_KEY: ${QUERYFERN_ENCRYPTION_KEY}
+      QUERYFERN_SETUP_TOKEN: ${QUERYFERN_SETUP_TOKEN:-}
       TRUST_PROXY: "1"
     volumes:
       - queryfern-data:/var/lib/queryfern
-    healthcheck: /api/health
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   caddy:
     image: caddy:2
+    restart: unless-stopped
     ports: ["80:80", "443:443"]
-    volumes: caddy data/config
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  queryfern-data:
+  caddy-data:
+  caddy-config:
 ```
 
-- Multi-stage Dockerfile: build frontend (Agency entry) + server, runtime `node:22-slim`, non-root user, migrations run on start (`drizzle-kit`/SQL migration runner) before listening.
-- Volume contains SQLite DB, global keyword/SERP cache, favicons, uploaded branding assets.
-- Backup/restore documented: `sqlite3 .backup` + archive of the data volume; verify restore in a test container.
-- Release workflow addition (separate `release-agency.yml` or job in existing release workflow):
-  - build and push `ghcr.io/piotrowskiadam/queryfern-agency:<version>` (`linux/amd64`, `linux/arm64`),
-  - attach `queryfern-agency-<version>-compose.tar.gz` (compose file + `.env.example` + Caddyfile + migration notes) to the GitHub release,
-  - Freelancer release pipeline remains untouched.
-- Deployment guide: VPS prerequisites, DNS, firewall (80/443), generating encryption/bootstrap secrets, first admin setup, updating, backup/restore, logs.
+`.env.example` documents every required/optional value:
+- `QUERYFERN_PUBLIC_URL` — public HTTPS URL used in report links, cookies and origin checks;
+- `QUERYFERN_ENCRYPTION_KEY` — 32 random bytes base64 (`openssl rand -base64 32`); required to encrypt DataForSEO credentials; losing it means re-entering credentials;
+- `QUERYFERN_SETUP_TOKEN` — optional one-time guard for `/setup` before the first owner exists;
+- `QUERYFERN_SESSION_DAYS` — optional session lifetime (default 14);
+- `TRUST_PROXY=1` when running behind Caddy/Nginx.
+
+### Operations and troubleshooting
+
+- **Upgrade:** `docker compose pull && docker compose up -d`; migrations run automatically; document backup-first step.
+- **Backup/restore:** provide `scripts/agency-backup.sh` (SQLite online backup + archive data volume) and a documented restore procedure; test restore in CI or release checklist.
+- **Password recovery:** `docker compose exec app node server/cli.js reset-password <email>` generates a temporary password with `must_change_password = 1`, revokes target sessions, prints it once to the terminal (never logs into app logs).
+- **Health/readiness:** `/api/health` for Docker/Kubernetes healthchecks.
+- **Release workflow:** extend release automation to build/push the multi-arch GHCR image and attach the compose bundle to the Agency release. Use a separate tag convention (`agency-v*`) or a dedicated job so Freelancer desktop releases on `main` are untouched.
+- **Deployment guide:** VPS prerequisites, DNS, firewall (80/443), generating secrets, first-run setup, team management, reports, updating, backups, logs, troubleshooting (ports, DNS, Caddy, volume permissions).
 
 ## 8. Migration and import from Freelancer
 
@@ -385,15 +477,16 @@ services:
 
 ## 9. Testing plan
 
-- **Unit:** password hashing/verification, token generation/hashing, AES-GCM encrypt/decrypt, report snapshot whitelist/versioning, role guard helpers, expiry/password rules.
+- **Unit:** password hashing/verification, temporary-password generation, token generation/hashing, AES-GCM encrypt/decrypt, report snapshot whitelist/versioning, role guard helpers, expiry/password rules.
 - **Integration (temp SQLite + Supertest/fetch against app):**
-  - setup/bootstrap one-time guard, login/logout/session expiry, CSRF rejection, rate limit;
+  - setup/bootstrap one-time guard, login/logout/session expiry, CSRF rejection, rate limit/lockout;
+  - admin lifecycle: create user with temporary password → first login must-change → password change clears flag → admin reset revokes sessions → cannot remove/demote last admin; admin never sees password hashes;
   - admin/editor permission matrix;
   - cross-workspace isolation on every project/keyword/usage/report query;
   - budget cap enforcement and per-workspace usage attribution;
   - report publish → public fetch → password unlock → revoke/expiry → 404/401; verify no sensitive fields in snapshot;
   - import from a Freelancer `.data` fixture.
-- **E2E (Playwright):** first-run setup → login → invite/create editor → project research flow → publish report → open public `/r/<token>` logged out → verify read-only, no costs/keys → print view check → revoke link.
+- **E2E (Playwright):** first-run setup owner → create editor with temporary password → forced password change on first login → admin password reset/session revocation → project research flow → publish report → open public `/r/<token>` logged out → verify read-only, no costs/keys → print view check → revoke link.
 - **Freelancer regression:** existing 53 unit tests, build, desktop packaging and existing E2E paths remain unchanged.
 
 ## 10. Delivery order (PR-sized)
@@ -401,7 +494,7 @@ services:
 1. **PR 1 — foundation refactor:** storage interfaces; wrap current JSON stores behind Freelancer implementations; inject dependencies into Express app factory; no behaviour change; existing tests green.
 2. **PR 2 — Agency persistence:** Drizzle/SQLite schema + migrations + repositories; credential encryption; unit/integration tests.
 3. **PR 3 — Agency auth & server:** setup/login/session/CSRF/RBAC middleware, workspace/members/usage/credentials routes, `server/editions/agency.ts`, Dockerfile/compose skeleton, health endpoint.
-4. **PR 4 — Agency frontend shell:** separate `agency-main.tsx` build, AuthProvider, login/setup, workspace switcher, team + credentials + budget settings, shared research UI wired to context.
+4. **PR 4 — Agency frontend shell:** separate `agency-main.tsx` build, AuthProvider, first-run `/setup`, login/forced password change, workspace switcher, team management (create user with temporary password, reset password, disable/role changes), credentials + budget settings, shared research UI wired to context.
 5. **PR 5 — Reports backend:** snapshot builder, report create/list/revoke/password/expiry, public token API, view tracking, rate limits.
 6. **PR 6 — Reports frontend:** report builder in project page, reports management list, public report page + print stylesheet.
 7. **PR 7 — release & docs:** Agency Docker image workflow, compose bundle asset, deploy/backup/import docs, security hardening pass (headers, CSP, audit log review), optional invite emails/2FA later.
