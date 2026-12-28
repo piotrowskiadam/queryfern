@@ -5,7 +5,7 @@
 <h1 align="center">Queryfern</h1>
 <p align="center"><strong>Find the keywords worth winning.</strong></p>
 
-Queryfern is a local keyword research workspace powered by your **DataForSEO** API credentials. Search a keyword to see its volume, difficulty, traffic potential, and 12-month trend, inspect the live Google SERP, explore hundreds of keyword ideas, save the winners to lists, and export everything to CSV. Everything runs on your machine — there is no database, no account, and no external service between you and DataForSEO.
+Queryfern is a keyword research workspace powered by your **DataForSEO** API credentials. Search a keyword to see its volume, difficulty, traffic potential, and 12-month trend, inspect the live Google SERP, explore hundreds of keyword ideas, save the winners to lists, and export everything to CSV. It runs as a local-first **Freelancer** app (no database, no account) or as the self-hosted **Agency** team edition with Docker Compose, accounts, encrypted workspace credentials and read-only client reports.
 
 ## Editions
 
@@ -14,9 +14,9 @@ Queryfern is available in two editions that share the same keyword research work
 | Edition | Who it's for | Where it runs |
 | --- | --- | --- |
 | **Freelancer** (available now) | Solo SEO freelancers, small-business owners managing SEO for their own company, and anyone who wants to explore the full feature set locally with their own DataForSEO key before deploying Agency in their company. | Your desktop or a local web server — no accounts or database, data stays in local `.data/`. |
-| **Agency** (in development on the `agency` branch) | Small SEO agencies and teams. | Self-hosted on a VPS with Docker Compose. Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, audit log, and shareable read-only client reports — no client accounts required. |
+| **Agency** (available now — Docker Compose) | Small SEO agencies and teams. | Self-hosted on a VPS with Docker Compose (multi-arch Docker image + compose bundle). Same research features plus login/user accounts (admin/editor), admin-managed temporary passwords, encrypted workspace credentials, audit log, per-project scheduled refresh, and shareable read-only client reports — no client accounts required. |
 
-See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan, and [`docker/README.md`](docker/README.md) for the Docker Compose deployment, backup/restore and upgrade guide.
+See [docs/AGENCY_PLAN.md](docs/AGENCY_PLAN.md) for the Agency architecture and delivery plan, and [`docker/README.md`](docker/README.md) for the Docker Compose deployment, backup/restore, upgrade and scheduled-refresh operations guide.
 
 <p align="center">
   <a href="https://github.com/piotrowskiadam/queryfern/releases/latest"><strong>Download</strong></a>
@@ -240,7 +240,7 @@ The README covers installation and features; deeper references live in the repos
 | [`docs/I18N.md`](docs/I18N.md) | Interface languages, translation workflow, locale-aware formatting, and machine-translation policy. |
 | [`docker/README.md`](docker/README.md) | Agency VPS deployment: Docker Compose + Caddy or self-proxy, environment variables, upgrades, backups/restores, CLI recovery. |
 | [`docs/README.md`](docs/README.md) | Documentation index and ownership map. |
-| [`docs/AGENCY_PLAN.md`](https://github.com/piotrowskiadam/queryfern/blob/agency/docs/AGENCY_PLAN.md) | Queryfern Agency design and delivery plan (on the `agency` branch). |
+| [`docs/AGENCY_PLAN.md`](docs/AGENCY_PLAN.md) | Queryfern Agency design, delivery plan, and implementation progress. |
 
 `CLAUDE.md` and `.github/copilot-instructions.md` point to `AGENTS.md` so different AI coding harnesses pick up the same context.
 
@@ -405,7 +405,7 @@ npm test
 npm run build
 ```
 
-75 Vitest tests (53 Freelancer unit tests + 4 i18n tests + 18 Agency integration/CLI tests on the `agency` branch) cover:
+78 Vitest tests (53 Freelancer unit tests + 4 i18n tests + 21 Agency integration/CLI tests) cover:
 
 - DataForSEO keyword payload normalisation, null tolerance, monthly ordering/deduplication
 - related-keyword unwrapping, question detection, PAA/related-search extraction
@@ -422,7 +422,8 @@ npm run build
 - Agency integration tests through `createAgencyApp` with in-memory SQLite: one-time setup/setup token, temporary-password lifecycle and forced password change, CSRF rejection, admin password reset and last-admin protection, login lockout, workspace-scoped list CRUD, cross-workspace isolation, encrypted workspace credentials and usage attribution
 - Agency report tests: immutable cached snapshots and public data whitelist, password unlock, view counting, update/clear password, revoke/expiry, permissions, keyword selection/section validation, and workspace isolation
 - Agency import and operations tests: Freelancer `.data` import (timestamps/target domains/credentials/audit/idempotency), SQLite online backup with cache/favicons, restore with previous-DB preservation, and invalid-backup validation
-- Agency scheduled refresh tests: UTC slot/due calculation for 1×/2× daily schedules, admin API validation and skip-without-credentials behavior, and a mocked full run (overviews + positions + fast SERP snapshots, cost summary, audit, and no duplicate runs in the same slot)
+- Agency scheduled refresh tests: UTC slot/due calculation for 1×/2× daily schedules, per-project admin API validation and skip-without-credentials behavior, mocked project-scoped run (overviews + positions + fast SERP snapshots, cost summary, audit, no duplicate runs, and isolation from other projects)
+- Agency security hardening tests: CSP/security headers + HSTS, rate-limiter window/retry behavior, and 429 `RATE_LIMITED` on repeated setup attempts
 
 Tests are offline: DataForSEO requests are mocked and no real credentials are needed. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributor workflow and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for setup, recipes, and testing details. Coding agents should start with [`AGENTS.md`](AGENTS.md).
 

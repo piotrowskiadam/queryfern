@@ -6,7 +6,7 @@ A local-first keyword research workspace powered by a user's own **DataForSEO** 
 
 ## Editions
 
-### Queryfern Freelancer (available now, `main`)
+### Queryfern Freelancer (available now)
 For:
 - solo SEO freelancers;
 - small-business owners managing SEO for their own company;
@@ -14,7 +14,7 @@ For:
 
 Properties: no accounts, no database, JSON `.data/`, local web app + Electron desktop packages for Linux, Windows, and macOS. Include a self-contained web/API archive for lightweight self-hosting.
 
-### Queryfern Agency (in development, `agency` branch)
+### Queryfern Agency (available now — self-hosted, Docker Compose)
 For small SEO agencies and teams who need shared projects and accountability without turning clients into users.
 
 Properties:
@@ -24,7 +24,9 @@ Properties:
 - admin manages the workspace, encrypted DataForSEO credentials, budget/cache settings, and members;
 - admin creates users with **temporary passwords** (typed or generated, shown once), users must change them at first sign-in; admin can reset any user's password (revokes sessions) for troubleshooting;
 - clients have **no accounts**: they receive read-only report links that serve immutable snapshots without costs, credentials, or internal workspace data;
-- audit log for auth/admin/report/credential events.
+- audit log for auth/admin/report/credential events;
+- per-project scheduled refresh (opt-in 1×/2× daily UTC; keyword overviews, tracked-domain positions, optional fast SERP snapshots; budget-capped);
+- hardening: CSP/security headers/HSTS, scrypt passwords, encrypted credentials, CSRF/session protections, per-IP rate limits for setup/login/public report endpoints.
 
 ## Personas and jobs to be done
 
@@ -44,7 +46,7 @@ Properties:
 4. **Bulk overview** — up to 100 keywords in one sortable/filterable table.
 5. **Projects/lists** — save keywords, unified comparison table, quick add/edit/remove drawer, optional tracked domain with organic top-100 position column, refresh all/selected with cost estimate.
 6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap. On Agency, admins can schedule automatic 1×/2× daily refreshes **per project** (keywords, tracked positions, optional fast SERP snapshots; UTC, opt-in, budget-capped).
-7. **Agency reports** — publish immutable snapshots to tokenized read-only links (implemented on `agency`; public `/r/<token>` page with password/expiry/revoke/views, print/PDF styling, and cache-only or optional live refresh; see `docs/AGENCY_PLAN.md` and `docs/API.md`).
+7. **Agency reports** — publish immutable snapshots to tokenized read-only links (public `/r/<token>` page with password/expiry/revoke/views, print/PDF styling, and cache-only or optional live refresh).
 
 ## Product principles and constraints
 
@@ -65,9 +67,9 @@ Properties:
 
 ## Current status snapshot
 
-- Freelancer v1.5.0 shipped with Linux/Windows/macOS/web/source release assets (adds the English/Polish/Spanish/Ukrainian interface and documentation suite since v1.4.0).
-- Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset), frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target), client reports (immutable snapshots, read-only `/r/<token>` public page, password/expiry/revoke/views, report management UI), per-project scheduled refreshes (1×/2× daily UTC with optional fast SERP snapshots), and Docker/Compose deployment, Freelancer import, and backup/restore operations.
+- Freelancer v1.6.0 ships with Linux/Windows/macOS/web/source release assets; Agency v1.6.0 ships as a Docker image + Compose bundle pre-release with per-project scheduled refresh, reports, i18n and security hardening. Since v1.5.0 the full Agency edition, scheduled refresh and security hardening were merged into `main`.
+- Agency edition is fully integrated on `main`: SQLite auth/session/CSRF/RBAC, temporary-password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped research/lists/positions/refresh, client reports, per-project scheduled refresh, Docker/Compose + Caddy deployment, Freelancer `.data` import, SQLite backup/restore, CLI recovery, security hardening (CSP/headers/rate limits).
 
 - Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (and on Agency auth/public report pages).
 - Agency delivery: Dockerfile + Compose/Caddy bundle + self-proxy compose file, GHCR multi-arch `agency-v*` pre-release workflow, Freelancer `.data` import CLI, SQLite online backup/restore scripts, and deployment guide (`docker/README.md`).
-- Next milestones: public-report rate limiting/CSP hardening, full automated E2E suite, and native review of PL/ES/UK translations.
+- Next milestones: native review of PL/ES/UK translations, automated browser E2E suite in CI, and optional follow-ups (invite emails/self-service reset, logo upload, additional report sections).

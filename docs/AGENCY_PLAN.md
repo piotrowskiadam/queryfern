@@ -1,6 +1,6 @@
 # Queryfern Agency — architecture and delivery plan
 
-Status: in progress — backend foundation, frontend shell, client reports, i18n, and Docker/Compose delivery + import + backups are implemented on the `agency` branch; public-report rate limiting/CSP hardening, full automated E2E, and native translation review remain planned. See §12 for current progress.  
+Status: MVP implemented and fully merged to `main` — backend/auth, frontend shell, client reports, i18n, per-project scheduled refresh, Docker/Compose delivery + GHCR workflow, Freelancer import, backups/restore, and security hardening (CSP/headers/rate limits) are done. Remaining follow-ups: automated browser E2E in CI and native review of PL/ES/UK translations. See §12 for current progress.  
 Related editions: **Queryfern Freelancer** (current local-first app) and **Queryfern Agency** (self-hosted team edition)
 
 ## 1. Product split
@@ -46,7 +46,7 @@ Draft README structure (kept on the `agency` branch until the edition ships):
 
 | Edition | Who it's for | Where it runs |
 | Freelancer (available now) | Solo freelancers, small-business owners managing their own SEO, and people exploring the full feature set locally before deploying Agency | Local desktop app or local web server. No account, no database; data stays in `.data/`. |
-| Agency (in development on the `agency` branch) | Small SEO agencies and teams | Self-hosted on a VPS with Docker Compose. Same research features plus accounts, admin/editor roles, encrypted workspace credentials and shareable read-only client reports (no client accounts). |
+| Agency (available now, Docker Compose) | Small SEO agencies and teams | Self-hosted on a VPS with Docker Compose. Same research features plus accounts, admin/editor roles, encrypted workspace credentials, per-project scheduled refresh, and shareable read-only client reports (no client accounts). |
 ```
 
 ## 2. Roles and permissions
@@ -551,4 +551,11 @@ Completed in the scheduled refresh pass:
 - **Admin API + UI:** `GET/PATCH /api/lists/:id/schedule`, `POST /api/lists/:id/schedule/run`; **Schedule** button on each keyword list/project (admin) opening a modal (enable toggle, 1×/2× per day, UTC start hour, market picker, include-SERP toggle, cost warning, last/next run status, summary metrics + failures, Run now). Removed the earlier workspace-wide schedule panel from Settings so schedules are strictly per project.
 - **Tests:** `server/__tests__/agency-scheduler.test.ts` (slot/due helpers, admin API/validation + skip without credentials, mocked successful run with 2 SERP snapshots + summary/cost/audit + due/no-rerun checks).
 
-Still to build next: public report rate limiting + CSP/security hardening pass, full automated E2E suite, and native review of PL/ES/UK translations.
+Completed in the security hardening + full merge pass:
+
+- **Rate limiting (`server/agency/app.ts`):** in-memory fixed-window limiter (`createRateLimiter`) with `Retry-After` and `429 RATE_LIMITED` on setup (10/15min/IP), login (40/15min/IP; per-account lockout remains), public report views (180/5min/IP), and public report unlock attempts (20/15min/IP). Single-node design; limiter resets on restart.
+- **Security headers:** CSP (`default-src 'self'`; scripts/styles allow inline for the pre-paint theme script and React inline styles; `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`, and `Strict-Transport-Security` when HTTPS/public URL is configured.
+- **Tests:** `server/__tests__/agency-hardening.test.ts` (headers/HSTS, limiter unit behavior, setup 429).
+- **Full merge + release:** Agency branch fully merged into `main`; shared version `1.6.0`; Freelancer `v1.6.0` desktop/web/source release and Agency `agency-v1.6.0` Docker image + compose bundle pre-release.
+
+Follow-ups: automated browser E2E suite in CI, native review of PL/ES/UK translations, optional invite email/self-service reset, branding logo upload, historical position charts.

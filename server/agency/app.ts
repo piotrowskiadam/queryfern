@@ -75,6 +75,46 @@ interface AgencyAppOptions {
   trustProxy?: boolean;
 }
 
+interface RateLimitResult {
+  allowed: boolean;
+  retryAfterSeconds: number;
+}
+
+/** Small in-memory fixed-window rate limiter (single-node Agency deployment). */
+export function createRateLimiter(windowMs: number, maxRequests: number) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  return {
+    consume(key: string, now = Date.now()): RateLimitResult {
+      let bucket = buckets.get(key);
+      if (!bucket || bucket.resetAt <= now) {
+        bucket = { count: 0, resetAt: now + windowMs };
+        buckets.set(key, bucket);
+      }
+      bucket.count += 1;
+      if (bucket.count > maxRequests) {
+        return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)) };
+      }
+      if (buckets.size > 5000) {
+        for (const [entryKey, entry] of buckets) {
+          if (entry.resetAt <= now) buckets.delete(entryKey);
+        }
+      }
+      return { allowed: true, retryAfterSeconds: 0 };
+    },
+    reset(): void {
+      buckets.clear();
+    },
+  };
+}
+
+function enforceRateLimit(res: Response, limiter: ReturnType<typeof createRateLimiter>, key: string): void {
+  const result = limiter.consume(key);
+  if (!result.allowed) {
+    res.setHeader('Retry-After', String(result.retryAfterSeconds));
+    throw new AppError(429, 'Too many requests. Please wait a moment and try again.', 'RATE_LIMITED');
+  }
+}
+
 function parseCookies(header: string | undefined): Record<string, string> {
   const result: Record<string, string> = {};
   if (!header) return result;
@@ -233,11 +273,25 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
     app.set('trust proxy', 1);
   }
 
-  app.use((_req, res, next) => {
+  const loginLimiter = createRateLimiter(15 * 60_000, 40);
+  const setupLimiter = createRateLimiter(15 * 60_000, 10);
+  const publicViewLimiter = createRateLimiter(5 * 60_000, 180);
+  const publicUnlockLimiter = createRateLimiter(15 * 60_000, 20);
+
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    );
+    const publicUrl = process.env.QUERYFERN_PUBLIC_URL || '';
+    const https = publicUrl.startsWith('https://') || (Boolean(req.app.get('trust proxy')) && req.secure);
+    if (https) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     next();
   });
 
@@ -253,6 +307,7 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
   });
 
   app.post('/api/setup', async (req, res) => {
+    enforceRateLimit(res, setupLimiter, req.ip || 'unknown');
     if (countUsers(db) > 0) {
       throw new AppError(409, 'Queryfern Agency is already set up. Sign in instead.', 'ALREADY_SETUP');
     }
@@ -286,6 +341,7 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
   });
 
   app.post('/api/auth/login', async (req, res) => {
+    enforceRateLimit(res, loginLimiter, req.ip || 'unknown');
     const body = req.body || {};
     const { user, membership } = await authenticateUser(db, { email: body.email, password: body.password });
     const session = createSession(db, user.id, {
@@ -307,6 +363,7 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
 
   app.get('/api/public/reports/:token', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    enforceRateLimit(res, publicViewLimiter, req.ip || 'unknown');
     const result = await getPublicReport(db, String(req.params.token));
     if (result.passwordProtected) {
       res.json({ passwordRequired: true });
@@ -322,6 +379,7 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
 
   app.post('/api/public/reports/:token/unlock', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    enforceRateLimit(res, publicUnlockLimiter, req.ip || 'unknown');
     const result = await unlockPublicReport(db, String(req.params.token), req.body?.password);
     recordReportView(db, {
       reportId: result.reportId,

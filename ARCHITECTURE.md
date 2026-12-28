@@ -62,25 +62,25 @@ There is no telemetry, analytics, remote logging, or cloud sync.
 
 | | Freelancer | Agency |
 |---|---|---|
-| Branch | `main` (stable) | `agency` (long-lived integration) |
+| Branch | `main` | `main` (same repository; originally developed on `agency`) |
 | Server entry | `server/index.ts` | `server/agency/index.ts` (`createAgencyApp`) |
 | Frontend entry | `src/main.tsx` → `src/freelancer-main.tsx` → `src/App.tsx` | `src/main.tsx` → `src/agency-main.tsx` → `src/agency/AgencyApp.tsx` |
 | Build output | `dist/` (`npm run build`) | `dist-agency/` (`npm run build:agency`) |
 | Storage | JSON files + file cache in `.data/` | SQLite (`agency.sqlite`) + shared file cache/favicons in data dir |
 | Accounts | None | `admin` / `editor`, session cookies, CSRF, lockout |
 | Credentials | `.env` or `.data/settings.json` (plaintext local file) | Encrypted per-workspace row (AES-256-GCM, `QUERYFERN_ENCRYPTION_KEY`) |
-| Client access | None | Planned immutable read-only report links `/r/<token>` (no client accounts) |
+| Client access | None | Immutable read-only report links `/r/<token>` (no client accounts) |
 | Packaging | Linux/Windows/macOS Electron, web/server archive, source zip | Multi-arch GHCR Docker image + Compose/Caddy bundle (`agency-v*` pre-releases) |
 
 The editions deliberately **do not fork the repository**. Agency builds on the shared research UI, shared services, `shared/` helpers, cache, and DataForSEO client. Edition-specific behavior is selected at build time and via server entry points/context, not through scattered runtime checks.
 
-> On `main`, the Agency files (`server/agency/*`, `server/app-core.ts`, `server/context.ts`, `server/storage/types.ts`, `src/agency/*`, edition entry files) do not exist. The shared refactor is present on `agency`. Docs in this suite describe both and mark Agency-only parts.
+> Both editions live together on `main` (the `agency` development branch was fully merged). Freelancer builds/desktop packages still use `server/index.ts` + `dist/`; Agency builds/Docker use `server/agency/index.ts` + `dist-agency/` + `dist-server/`. Neither edition forks the repository, and the local desktop build does not load database/auth modules.
 
-### Freelancer server entry (`main`)
+### Freelancer server entry
 
 `server/index.ts` creates an Express app, registers all routes directly, handles errors, serves `dist/` when `index.html` exists, and listens on `PORT` (default `8787`) / optional `QUERYFERN_HOST`. `ensureDataDirs()` runs at startup. `app` is exported; importing the module starts listening.
 
-### Agency server entry and shared route factory (`agency` branch)
+### Agency server entry and shared route factory
 
 The Agency branch refactors the server into reusable seams:
 
@@ -237,7 +237,7 @@ Implemented in `server/agency/reports.ts`, `server/agency/app.ts` routes, and th
 - Management routes: list workspace reports, create, detail/preview, patch title/expiry/password, revoke, delete (admin only). Editors can manage only reports they created; admins can manage all. Audit entries: `report.published`, `report.updated`, `report.revoked`, `report.deleted`.
 - Public routes before auth: `GET /api/public/reports/:token` (returns `{passwordRequired:true}` or the snapshot) and `POST /api/public/reports/:token/unlock` (scrypt password verify). Invalid/revoked/expired/malformed tokens return the same `404 REPORT_UNAVAILABLE`. Every successful public snapshot response inserts a `report_views` row with a hashed viewer key (report+UTC day+IP+user-agent, never raw IP) and increments the management view count; responses use `Cache-Control: no-store`.
 - SPA route `/r/:token` renders the read-only report page outside the Agency auth shell; it includes `ReportDocument` (KPI summary, keyword table, optional positions/notes, branding), print/Save-as-PDF button + `@media print` CSS, and a compact language selector. No workspace navigation, credentials, costs, or edit controls are exposed.
-- Public report rate limiting remains a planned hardening item; currently generic errors + scrypt cost apply. The `reports`, `report_views`, and `audit_log` tables are in migration 1.
+- Public report view/unlock endpoints are rate-limited per IP (fixed-window in-memory limiter; generic `429 RATE_LIMITED` + `Retry-After`), alongside `Cache-Control: no-store`, generic `404 REPORT_UNAVAILABLE`, and scrypt password verification. The `reports`, `report_views`, and `audit_log` tables are in migration 1.
 
 ## Persistence
 
@@ -324,7 +324,7 @@ Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and ap
 ## Security model
 
 - **Freelancer threat model:** local single-user app bound to localhost by default; the local server has no auth. Bind exposure beyond localhost is the operator's responsibility. `.env`/`.data` are gitignored; credentials never leave the server except to DataForSEO; the browser only sees masked login/balance.
-- **Agency:** session cookie (HttpOnly, SameSite=Lax, Secure/`__Host-` on HTTPS/public URL), CSRF header on authenticated mutations, scrypt password hashes, AES-256-GCM encrypted credentials with a required 32-byte key, login lockout, last-admin protection, role guard, workspace-scoped SQL queries (404 on cross-workspace access), one-time no-store temporary passwords, security headers (`X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`). Planned in the Agency plan but not yet implemented: Helmet/CSP, rate limiting beyond login lockout, report link protections, Origin checks. See `SECURITY.md` for reporting.
+- **Agency:** session cookie (HttpOnly, SameSite=Lax, Secure/`__Host-` on HTTPS/public URL), CSRF header on authenticated mutations, scrypt password hashes, AES-256-GCM encrypted credentials with a required 32-byte key, login lockout + per-IP rate limits (setup, login, public report view/unlock), last-admin protection, role guard, workspace-scoped SQL queries (404 on cross-workspace access), one-time no-store temporary passwords, security headers (`Content-Security-Policy` self-hosted default with `frame-ancestors 'none'`, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`, and `Strict-Transport-Security` when served over HTTPS/public URL). Rate limiting is in-memory per process (single-node design; reset on restart). See `SECURITY.md` for reporting.
 - **Input handling:** all keyword/list/workspace inputs are validated and length-bounded server-side; target domains reject bare IPs/malformed hosts; favicon hostnames are validated and image bytes sniffed by magic bytes; static SPA fallback only serves non-`/api` GET requests. No HTML from user input is rendered with `dangerouslySetInnerHTML`; report notes are rendered as plain text, not HTML/markdown.
 
 ## Build, packaging, and release
@@ -334,7 +334,7 @@ Migrations are defined in the `MIGRATIONS` array in `server/agency/db.ts` and ap
 - **Release scripts:** `scripts/build-release-artifacts.sh` builds the web/server tarball (`server.cjs` + `dist/`), Linux desktop tarball, deb/rpm/AppImage via `scripts/package-linux.sh`, and a source zip via `git archive`. `scripts/package-windows.ps1` and `scripts/package-macos.sh` build platform packages.
 - **CI/release workflows:** `.github/workflows/ci.yml` runs `npm ci`, typecheck, docs check, tests, Freelancer + Agency builds, compose config validation, and an amd64 Agency Docker image build on every push/PR. `.github/workflows/release.yml` triggers on `v*` tags: Linux, Windows, and macOS (`macos-15-intel`) jobs build Freelancer artifacts; `publish` uploads them to the GitHub release (creating it with generated notes or clobbering assets on an existing release). `.github/workflows/agency-release.yml` triggers on `agency-v*` tags: buildx pushes multi-arch (`linux/amd64`, `linux/arm64`) `ghcr.io/piotrowskiadam/queryfern-agency:<version>` + `:latest`, builds `queryfern-agency-<version>-compose.tar.gz` via `scripts/agency-compose-bundle.sh` (`docker/` compose, Caddyfile, `.env.example`, deployment README, backup/restore scripts), and publishes a GitHub **pre-release** so `/releases/latest` stays on Freelancer desktop downloads.
 - **Agency runtime bundle:** `npm run agency:build-server` (esbuild, ESM, external packages) outputs `dist-server/agency.mjs`, `dist-server/cli.mjs`, and `dist-server/data/locations-fallback.json`; `docker/Dockerfile` builds frontend + bundle in a Node 22 build stage and runs `node dist-server/agency.mjs` as non-root `node` with a `/var/lib/queryfern` volume and `/api/health` healthcheck. `docker/docker-compose.yml` runs app + Caddy; `docker/docker-compose.self-proxy.yml` runs app only on loopback for external Nginx/Traefik. Deployment/backup/restore/import CLI guide: `docker/README.md`.
-- **Versioning:** single package version (`package.json`, currently `1.5.0`); runtime version comes from `QUERYFERN_APP_VERSION` (desktop sets it from Electron app version) or `package.json`, exposed via `/api/status` and Agency auth/me responses.
+- **Versioning:** single package version (`package.json`, currently `1.6.0`); runtime version comes from `QUERYFERN_APP_VERSION` (desktop sets it from Electron app version) or `package.json`, exposed via `/api/status` and Agency auth/me responses.
 
 
 ## Extension points (summary)

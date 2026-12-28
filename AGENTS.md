@@ -99,7 +99,7 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 
 - Run `npm run typecheck`, `npm test`, `npm run build` after changes; after Agency changes also `npm run build:agency` (and `npm run typecheck` covers server).
 - Server tests live in `server/__tests__/`. Agency integration tests use an in-memory SQLite DB and real HTTP requests through `createAgencyApp` (password/session/CSRF/workspace isolation/credentials/usage paths). Keep provider calls mocked/offline.
-- Test counts at time of writing: `main` has 57 tests across 14 files (53 Freelancer + 4 i18n); `agency` also adds Agency auth/report/import/operations/scheduler tests (75 tests across 18 files after merging i18n and reports). The Freelancer suite must stay green on both branches.
+- Test counts at time of writing: 78 tests across 19 files on `main` (53 Freelancer + 4 i18n + 21 Agency integration/CLI/scheduler/hardening tests). The Freelancer suite must stay green.
 - For UI changes, verify light and dark themes at desktop + narrow viewports, keyboard focus, `prefers-reduced-motion`, and the Reduce animation toggle. E2E is done with Playwright/Chrome against a temp data dir; do not leave test sessions/files in the user's `.data/`.
 - For Agency UI smoke tests: build with `npm run build:agency`, run `server/agency/index.ts` with a temp `QUERYFERN_DATA_DIR` + test `QUERYFERN_ENCRYPTION_KEY`, first-run `/setup`, admin creates editor → temp password → forced change → editor restrictions.
 

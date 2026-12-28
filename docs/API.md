@@ -71,7 +71,7 @@ Returns `StatusResponse`:
   },
   "cache": { "entries": 42, "bytes": 1234567 },
   "listsCount": 3,
-  "version": "1.5.0"
+  "version": "1.6.0"
 }
 ```
 
@@ -307,6 +307,11 @@ Errors: `400 NO_LISTS`, `400 NO_KEYWORDS`, `400 NO_SELECTED_LISTS`. Partial fail
 
 All routes below are implemented in `server/agency/app.ts`. Except for health, setup-status, setup, and login, they require a session cookie + CSRF header for mutations as described above.
 
+### Security headers and rate limits (Agency)
+
+- Responses include `Content-Security-Policy` (`default-src 'self'`; inline scripts/styles allowed for the pre-paint script and React inline styles; `frame-ancestors 'none'`, `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `X-Permitted-Cross-Domain-Policies: none`; `Strict-Transport-Security` is sent when `QUERYFERN_PUBLIC_URL` is HTTPS or the request is secure behind a trusted proxy.
+- In-memory per-IP fixed-window limits (single-node; reset on restart) return `429 RATE_LIMITED` with `Retry-After`: setup `POST /api/setup` 10 per 15 min; login `POST /api/auth/login` 40 per 15 min (account lockout after 5 failures remains); public report `GET /api/public/reports/:token` 180 per 5 min; public report `POST .../unlock` 20 per 15 min.
+
 ### Bootstrap and auth
 
 | Method & path | Auth | Body / params | Success response | Notable errors |
@@ -329,7 +334,7 @@ All routes below are implemented in `server/agency/app.ts`. Except for health, s
   "role": "admin",
   "csrfToken": "…",
   "mustChangePassword": false,
-  "version": "1.5.0"
+  "version": "1.6.0"
 }
 ```
 
@@ -507,6 +512,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 | 400/401 | `REPORT_PASSWORD_INVALID` (401), `REPORT_UNAVAILABLE` (404), `REPORT_SNAPSHOT_INVALID` (500), `REPORT_FORBIDDEN` (403) | Public unlock / report access errors. |
 | 409 | `ALREADY_SETUP`, `EMAIL_EXISTS` | Setup already completed / duplicate email. |
 | 429 | `ACCOUNT_LOCKED` | Login lockout active. |
+| 429 | `RATE_LIMITED` | Per-IP rate limit exceeded (setup/login/public report endpoints); check `Retry-After` header. |
 | 500 | `ENCRYPTION_KEY_MISSING`, `ENCRYPTION_KEY_INVALID`, `CREDENTIALS_DECRYPT_FAILED`, `USER_CREATE_FAILED` | Server crypto/state errors. |
 
 ### Audit log actions
