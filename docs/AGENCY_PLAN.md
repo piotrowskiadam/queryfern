@@ -37,7 +37,7 @@ The two editions share the React UI, `shared/` domain helpers, DataForSEO servic
 - it has the same research workspace and features as Freelancer;
 - it adds a server-side user layer: accounts, admin/editor roles, admin-managed users and passwords, encrypted workspace credentials, audit log;
 - clients do **not** get accounts — they receive read-only report links;
-- it is deployed on a VPS with Docker Compose, with a first-run owner setup like n8n.
+- it is deployed on a VPS with Docker Compose, with a first-run owner setup in the browser.
 
 Draft README structure (kept on the `agency` branch until the edition ships):
 
@@ -390,9 +390,9 @@ Build/scripts:
 - Shared routes/services are injected with repositories; no `allKeywordLists()` globals in Agency paths.
 - Prefer explicit edition entry points over scattered runtime `if (agency)` checks; shared components receive capability/auth context.
 
-## 7. Agency deployment (Docker Compose, n8n-style)
+## 7. Agency deployment (Docker Compose)
 
-Goal: installing Queryfern Agency on a VPS should feel like installing n8n — create a folder, edit `.env`, run `docker compose up -d`, open the URL, create the owner account in the browser, invite/create the team, done.
+Goal: installing Queryfern Agency on a VPS should be simple — create a folder, edit `.env`, run `docker compose up -d`, open the URL, create the owner account in the browser, invite/create the team, done.
 
 ### Quick-start experience
 
@@ -409,7 +409,7 @@ docker compose up -d
 - Ship a **compose bundle** in the GitHub release (`queryfern-agency-<version>-compose.tar.gz`) with `docker-compose.yml`, `Caddyfile`, `.env.example`, `README` and backup script. No repo clone or Node.js install on the VPS required.
 - Multi-stage Dockerfile: build Agency frontend + server, runtime `node:22-slim`, non-root user, migrations run automatically on startup before listening.
 - Prebuilt multi-arch image on GHCR: `ghcr.io/piotrowskiadam/queryfern-agency:<version>` (`linux/amd64`, `linux/arm64`).
-- First-run `/setup` creates the workspace and owner account atomically (like n8n's owner account screen); once an admin exists the endpoint returns `409` and `/setup` redirects to `/login`.
+- First-run `/setup` creates the workspace and owner account atomically on a one-time owner account screen; once an admin exists the endpoint returns `409` and `/setup` redirects to `/login`.
 - Optional HTTPS profile with bundled **Caddy** (automatic Let's Encrypt certificates); advanced users can put their own Nginx/Traefik in front and disable the profile.
 - Persistent named volume `queryfern-data` at `/var/lib/queryfern` contains SQLite DB, global cache, favicons, branding files. All state survives `docker compose pull && docker compose up -d`.
 - Healthcheck `GET /api/health` (unauthenticated, returns only `{ ok: true }`).
