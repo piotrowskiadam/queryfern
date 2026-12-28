@@ -439,22 +439,22 @@ async function main(): Promise<void> {
     for (const locale of locales) {
       const gridContext = await setupContext(browser, locale);
       const gridPage = await gridContext.newPage();
-      const file = path.join(GRID_TMP, `${locale}-overview.png`);
-      await shot(gridPage, overviewUrl, file, { viewport: { width: 1280, height: 800 }, waitForSelector: 'main h1' });
+      const file = path.join(GRID_TMP, `${locale}-landing.png`);
+      await shot(gridPage, `${server.base}/`, file, { viewport: { width: 1440, height: 900 }, waitForSelector: 'main h1' });
       await gridPage.waitForTimeout(500);
       await gridContext.close();
     }
 
-    // Compose the 2×2 multilingual grid of the main keyword overview screen.
+    // Compose the 2×2 multilingual grid of the main landing screen with its big tagline.
     const tileWidth = 720;
-    const tileHeight = Math.round((tileWidth * 800) / 1280);
+    const tileHeight = Math.round((tileWidth * 900) / 1440);
     const gap = 14;
     const pad = 14;
     const gridWidth = pad * 2 + tileWidth * 2 + gap;
     const gridHeight = pad * 2 + tileHeight * 2 + gap;
     const tiles = locales
       .map((locale) => {
-        const base64 = fs.readFileSync(path.join(GRID_TMP, `${locale}-overview.png`)).toString('base64');
+        const base64 = fs.readFileSync(path.join(GRID_TMP, `${locale}-landing.png`)).toString('base64');
         return `<div style="width:${tileWidth}px;height:${tileHeight}px;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)"><img src="data:image/png;base64,${base64}" style="display:block;width:100%;height:100%;object-fit:cover" /></div>`;
       })
       .join('');
