@@ -165,6 +165,28 @@ ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_message TEXT;
 ALTER TABLE workspace_settings ADD COLUMN refresh_schedule_last_summary_json TEXT;
 `,
   },
+  {
+    version: 3,
+    sql: `
+CREATE TABLE project_refresh_schedules (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  runs_per_day INTEGER NOT NULL DEFAULT 1,
+  hour_utc INTEGER NOT NULL DEFAULT 3,
+  include_serp INTEGER NOT NULL DEFAULT 1,
+  location_code INTEGER NOT NULL DEFAULT 2840,
+  language_code TEXT NOT NULL DEFAULT 'en',
+  set_at TEXT,
+  last_run_at TEXT,
+  last_status TEXT,
+  last_message TEXT,
+  last_summary_json TEXT,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_project_schedules_workspace ON project_refresh_schedules (workspace_id, enabled);
+`,
+  },
 ];
 
 export function openAgencyDatabase(dbPath = path.join(DATA_DIR, 'agency.sqlite')): AgencyDatabase {

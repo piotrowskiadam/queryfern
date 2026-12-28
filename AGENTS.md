@@ -91,7 +91,7 @@ Rows marked *(agency)* refer to files that exist on the `agency` branch. On `mai
 | Release automation | Freelancer `.github/workflows/release.yml` (`v*`), Agency `.github/workflows/agency-release.yml` (`agency-v*`: GHCR multi-arch + compose bundle pre-release), `.github/workflows/ci.yml`, `package.json` |
 | Agency Docker/Compose deployment | `docker/Dockerfile`, `docker/docker-compose.yml`, `docker/docker-compose.self-proxy.yml`, `docker/Caddyfile`, `docker/.env.example`, `docker/README.md`, `scripts/agency-compose-bundle.sh`, `scripts/agency-backup.sh`, `scripts/agency-restore.sh`, `scripts/build-agency-server.mjs` |
 | Agency CLI/import/backup | `server/agency/cli.ts`, `server/agency/import.ts`, `server/agency/operations.ts` |
-| Agency scheduled refresh | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 2), `server/agency/app.ts` (`/api/workspace/schedule*`), `server/agency/index.ts`, `src/agency/RefreshSchedulePanel.tsx`, `src/agency/AgencySettingsPage.tsx`, `server/__tests__/agency-scheduler.test.ts` |
+| Agency scheduled refresh (per project) | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 3 `project_refresh_schedules`), `server/agency/app.ts` (`/api/lists/:id/schedule*`), `server/agency/index.ts`, `src/agency/ProjectScheduleButton.tsx`, `src/agency/AgencyListDetailPage.tsx`, `server/__tests__/agency-scheduler.test.ts` |
 | Change/add UI copy or language support | `src/i18n/` (`config.ts`, `translations.ts`, `I18nProvider.tsx`, `LocaleSelect.tsx`, `locales/*.ts`), `src/lib/format.ts`, `docs/I18N.md` |
 | Forking/rebranding | `docs/FORKING.md` |
 

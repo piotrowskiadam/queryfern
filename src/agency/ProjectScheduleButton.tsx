@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock3, Play, RefreshCw, Save, Timer } from 'lucide-react';
-import type { AgencyRefreshSchedule, AgencyRefreshScheduleStatus } from '../../shared/types';
+import type { AgencyRefreshSchedule, AgencyRefreshScheduleStatus, KeywordList } from '../../shared/types';
 import { api, ApiClientError } from '../lib/api';
 import { useLocations } from '../lib/hooks';
 import { defaultLanguageFor } from '../lib/keywords';
 import { formatCost, formatDate, formatNumber, formatRelative } from '../lib/format';
-import { Panel } from '../components/Panel';
+import { Modal } from '../components/Modal';
 import { LocationSelect } from '../components/LocationSelect';
 import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
@@ -41,7 +41,7 @@ function scheduleSlotHours(runsPerDay: 1 | 2, startHourUtc: number): number[] {
   return runsPerDay === 2 ? [startHourUtc, (startHourUtc + 12) % 24] : [startHourUtc];
 }
 
-export function RefreshSchedulePanel() {
+function ProjectScheduleModal({ list, open, onClose }: { list: KeywordList; open: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -49,10 +49,11 @@ export function RefreshSchedulePanel() {
   const locations = locationsQuery.data?.locations || [];
 
   const scheduleQuery = useQuery({
-    queryKey: ['agency-schedule'],
-    queryFn: api.agencyRefreshSchedule,
+    queryKey: ['project-schedule', list.id],
+    queryFn: () => api.projectRefreshSchedule(list.id),
+    enabled: open,
     staleTime: 5_000,
-    refetchInterval: (query) => (query.state.data?.schedule.lastStatus === 'running' ? 3_000 : 20_000),
+    refetchInterval: (query) => (query.state.data?.schedule.lastStatus === 'running' ? 3_000 : 15_000),
   });
   const schedule = scheduleQuery.data?.schedule;
 
@@ -75,17 +76,22 @@ export function RefreshSchedulePanel() {
   };
 
   useEffect(() => {
-    if (!schedule || initialized.current) return;
-    initialized.current = true;
-    applySchedule(schedule);
-  }, [schedule]);
+    if (!open) {
+      initialized.current = false;
+      return;
+    }
+    if (schedule && !initialized.current) {
+      initialized.current = true;
+      applySchedule(schedule);
+    }
+  }, [open, schedule]);
 
   const activeLocation = locations.find((entry) => entry.code === locCode) || locations[0];
   const activeLanguage = defaultLanguageFor(activeLocation, langCode);
 
   const saveMutation = useMutation({
     mutationFn: () =>
-      api.updateAgencyRefreshSchedule({
+      api.updateProjectRefreshSchedule(list.id, {
         enabled,
         runsPerDay,
         startHourUtc,
@@ -96,19 +102,18 @@ export function RefreshSchedulePanel() {
     onSuccess: (data) => {
       setError(null);
       applySchedule(data.schedule);
-      queryClient.setQueryData(['agency-schedule'], data);
-      queryClient.invalidateQueries({ queryKey: ['agency-schedule'] });
-      queryClient.invalidateQueries({ queryKey: ['status'] });
+      queryClient.setQueryData(['project-schedule', list.id], data);
+      queryClient.invalidateQueries({ queryKey: ['project-schedule', list.id] });
       toast(t('Scheduled refresh settings saved.'), 'success');
     },
     onError: (err) => setError(err instanceof ApiClientError || err instanceof Error ? err.message : t('Could not save the schedule.')),
   });
 
   const runNowMutation = useMutation({
-    mutationFn: () => api.runAgencyRefreshScheduleNow(),
+    mutationFn: () => api.runProjectRefreshScheduleNow(list.id),
     onSuccess: () => {
       toast(t('Scheduled refresh started. It runs in the background; this status card updates automatically.'), 'info');
-      queryClient.invalidateQueries({ queryKey: ['agency-schedule'] });
+      queryClient.invalidateQueries({ queryKey: ['project-schedule', list.id] });
     },
     onError: (err) => toast(err instanceof ApiClientError || err instanceof Error ? err.message : t('Could not start the scheduled refresh.'), 'error'),
   });
@@ -119,15 +124,18 @@ export function RefreshSchedulePanel() {
   const summary = schedule?.lastSummary || null;
 
   return (
-    <Panel
+    <Modal
+      open={open}
+      onClose={onClose}
       title={t('Scheduled refresh')}
-      subtitle={t('While this server is running, automatically refresh every saved keyword, tracked-domain position, and optional SERP snapshot on a daily or twice-daily UTC schedule.')}
-      action={
-        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${schedule?.enabled ? 'border-good/25 bg-good/10 text-good' : 'border-line bg-surface-2 text-muted'}`}>
-          <CalendarClock size={13} /> {schedule?.enabled ? t('Enabled') : t('Disabled')}
-        </span>
+      description={t('Automatically refresh keywords in “{project}”, its tracked-domain positions, and optional SERP snapshots on a daily or twice-daily UTC schedule.', { project: list.name })}
+      breadcrumb={t('Keyword list')}
+      size="xl"
+      footer={
+        <button type="button" className="btn btn-dark" onClick={onClose}>
+          {t('Close')}
+        </button>
       }
-      id="scheduled-refresh"
     >
       {scheduleQuery.isLoading && !schedule ? (
         <div className="space-y-3">
@@ -137,7 +145,13 @@ export function RefreshSchedulePanel() {
       ) : scheduleQuery.isError ? (
         <ErrorPanel error={scheduleQuery.error} onRetry={() => void scheduleQuery.refetch()} title={t('Could not load the refresh schedule')} />
       ) : schedule ? (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold ${enabled ? 'border-good/25 bg-good/10 text-good' : 'border-line bg-surface-2 text-muted'}`}>
+              <CalendarClock size={13} /> {enabled ? t('Enabled') : t('Disabled')}
+            </span>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-surface-2/55 px-4 py-3.5">
               <div className="min-w-0">
@@ -167,11 +181,11 @@ export function RefreshSchedulePanel() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="label" htmlFor="schedule-runs-per-day">
+                <label className="label" htmlFor="project-schedule-runs">
                   {t('Runs per day')}
                 </label>
                 <select
-                  id="schedule-runs-per-day"
+                  id="project-schedule-runs"
                   className="input"
                   value={runsPerDay}
                   onChange={(event) => setRunsPerDay(Number(event.target.value) === 2 ? 2 : 1)}
@@ -181,11 +195,11 @@ export function RefreshSchedulePanel() {
                 </select>
               </div>
               <div>
-                <label className="label" htmlFor="schedule-start-hour">
+                <label className="label" htmlFor="project-schedule-hour">
                   {t('First run hour (UTC)')}
                 </label>
                 <select
-                  id="schedule-start-hour"
+                  id="project-schedule-hour"
                   className="input"
                   value={startHourUtc}
                   onChange={(event) => setStartHourUtc(Math.min(23, Math.max(0, Number(event.target.value))))}
@@ -223,7 +237,7 @@ export function RefreshSchedulePanel() {
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-muted-2">
-                {t('All projects in this workspace are refreshed for this market.')}
+                {t('Only keywords in this project are refreshed for the selected market.')}
               </p>
             </div>
 
@@ -265,7 +279,7 @@ export function RefreshSchedulePanel() {
                 onClick={() => {
                   if (
                     window.confirm(
-                      t('Run the scheduled refresh now?\n\nThis refreshes all keywords, tracked positions, and SERP snapshots for the selected market from DataForSEO and charges the workspace account.'),
+                      t('Run the scheduled refresh for “{project}” now?\n\nThis refreshes all keywords in this project, its tracked positions, and SERP snapshots for the selected market from DataForSEO and charges the workspace account.', { project: list.name }),
                     )
                   ) {
                     runNowMutation.mutate();
@@ -376,8 +390,27 @@ export function RefreshSchedulePanel() {
               </p>
             )}
           </div>
+          </div>
         </div>
       ) : null}
-    </Panel>
+    </Modal>
+  );
+}
+
+export function ProjectScheduleButton({ list }: { list: KeywordList }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="btn btn-ghost btn-sm"
+        title={t('Schedule automatic refresh for this project')}
+      >
+        <CalendarClock size={14} /> {t('Schedule')}
+      </button>
+      <ProjectScheduleModal list={list} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }

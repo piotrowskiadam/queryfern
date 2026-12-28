@@ -267,7 +267,7 @@ When you change behavior, update the doc that owns it:
 | Commands/env/testing/packaging | `docs/DEVELOPMENT.md` (+ `README.md` user-facing sections) |
 | Domain term | `GLOSSARY.md` |
 | Interface languages/translations | `docs/I18N.md`, `src/i18n/` |
-| Scheduled refresh (Agency) | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 2), `src/agency/RefreshSchedulePanel.tsx`, `docs/API.md`, `docker/README.md` |
+| Scheduled refresh (Agency, per project) | `server/agency/scheduler.ts`, `server/agency/db.ts` (migration 3), `server/agency/app.ts`, `src/agency/ProjectScheduleButton.tsx`, `docs/API.md`, `docker/README.md` |
 | Fork/rebrand/customization guidance | `docs/FORKING.md` |
 | Agent guardrails/routing | `AGENTS.md` |
 | Agency design/rollout decisions | `docs/AGENCY_PLAN.md` (`agency` branch) |

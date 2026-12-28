@@ -355,23 +355,23 @@ All routes below return `403 ADMIN_ONLY` for editors.
 - `PATCH` validation: `name` 1–80 chars, `agencyName` ≤120 chars (empty clears), `budgetCap` 0–10,000 (`BAD_SETTINGS`), `cacheTtlHours` 1–720 (`BAD_SETTINGS`).
 - `PUT` credentials normalizes input, tests it live against DataForSEO before saving, encrypts with AES-256-GCM (`QUERYFERN_ENCRYPTION_KEY`), stores masked login, invalidates account cache, audit-logs `credentials.updated`. Raw credentials are never returned. If the encryption key is missing/invalid the server fails to start (`ENCRYPTION_KEY_MISSING`/`ENCRYPTION_KEY_INVALID`) and decryption errors return `CREDENTIALS_DECRYPT_FAILED`.
 
-### Scheduled refresh (admin only)
+### Scheduled refresh per project (admin only)
 
-Scheduled refresh runs inside the Agency server process (no external cron required). All routes require an admin session and CSRF header on mutations.
+Each keyword list/project has its own independent schedule. Scheduled refresh runs inside the Agency server process (no external cron required). All routes require an admin session and CSRF header on mutations; `:id` is the project/list id in the session's workspace.
 
 | Method & path | Body | Response |
 |---|---|---|
-| `GET /api/workspace/schedule` | — | `{ schedule: AgencyRefreshSchedule }` |
-| `PATCH /api/workspace/schedule` | `{ enabled?, runsPerDay?, startHourUtc?, includeSerp?, locationCode?, languageCode? }` | `{ schedule: AgencyRefreshSchedule }` |
-| `POST /api/workspace/schedule/run` | `{}` | `202 { "started": true }` (runs in background; returns `409 SCHEDULE_RUNNING` if already running) |
+| `GET /api/lists/:id/schedule` | — | `{ schedule: AgencyRefreshSchedule }` |
+| `PATCH /api/lists/:id/schedule` | `{ enabled?, runsPerDay?, startHourUtc?, includeSerp?, locationCode?, languageCode? }` | `{ schedule: AgencyRefreshSchedule }` |
+| `POST /api/lists/:id/schedule/run` | `{}` | `202 { "started": true }` (runs that project in background; returns `409 SCHEDULE_RUNNING` if already running) |
 
 `AgencyRefreshSchedule` fields: `enabled` (default `false`), `runsPerDay` (`1` or `2`; default 1), `startHourUtc` (0–23 UTC, default 3; twice-daily runs 12 hours apart), `includeSerp` (default `true`), `locationCode` (default `2840`), `languageCode` (default `en`), `lastRunAt`, `lastStatus` (`idle | running | success | partial | skipped | failed`), `lastMessage`, `lastSummary` (or null), `nextRunAt` (ISO or null when disabled).
 
-- A run refreshes **all projects in the workspace** for the configured market: unique keyword overviews in batches of 100 (via the same `refreshAllProjects` orchestration, including one SERP Competitors position check per tracked list) and, when `includeSerp` is true, one **fast top-10 SERP preview snapshot** per unique keyword (`GET /api/serp`-equivalent fast path, `refresh` true, cached up to 2h; full SERP reports with resolved links/backlinks stay on-demand).
-- The due check runs about once a minute; UTC slots are `startHourUtc` (and `startHourUtc + 12h` when `runsPerDay=2`). Changing the schedule arms the next future slot (does not fire immediately). `POST .../run` triggers a paid run immediately (still subject to credentials/budget cap).
-- **Cost controls:** runs require configured workspace DataForSEO credentials (otherwise status `skipped`); the workspace monthly budget cap is checked before starting (`skipped` if already reached) and enforced per request by `server/dataforseo.ts` (remaining requests stop when hit). Exact costs are recorded in `usage_entries` and in `lastSummary.cost`; audit action `schedule.refresh_completed` records status/counts/cost. Schedule changes audit `workspace.schedule_updated`.
-- `lastSummary` contains market, list/keyword counts, `overviewFetched`, `overviewMissing`, `positionsChecked`, `positionsFound`, `serpFetched`, `serpFailed`, `cost {overview,positions,serp,total}`, durations, failures (max 50) and warnings.
-- Single-node design: the scheduler lives in the app process and assumes one Agency replica. On restart, an interrupted `running` status is marked `failed`; the next slot continues normally.
+- A run refreshes **only that project** for the configured market: its keyword overviews in batches of 100 (via `refreshAllProjects` with `listIds: [projectId]`, including one SERP Competitors position check if the project has a tracked domain) and, when `includeSerp` is true, one **fast top-10 SERP preview snapshot** per unique keyword in that project (`GET /api/serp`-equivalent fast path, `refresh` true, cached up to 2h; full SERP reports with resolved links/backlinks stay on-demand). Projects with disabled schedules are never touched by other projects' runs.
+- The due check runs about once a minute across all enabled project schedules; UTC slots are `startHourUtc` (and `startHourUtc + 12h` when `runsPerDay=2`). Changing a project's schedule arms its next future slot (does not fire immediately). `POST .../run` triggers an immediate paid run for that project (still subject to credentials/budget cap). Unknown/cross-workspace project id → `404 LIST_NOT_FOUND`.
+- **Cost controls:** runs require configured workspace DataForSEO credentials (otherwise status `skipped`); the workspace monthly budget cap is checked before starting (`skipped` if already reached) and enforced per request by `server/dataforseo.ts` (remaining requests stop when hit). Exact costs are recorded in `usage_entries` and in `lastSummary.cost`; audit action `project.schedule.refresh_completed` records project id/name/status/counts/cost. Project schedule changes audit `project.schedule_updated`.
+- `lastSummary` contains `projectId`, `projectName`, market, keyword counts, `overviewFetched`, `overviewMissing`, `positionsChecked`, `positionsFound`, `serpFetched`, `serpFailed`, `cost {overview,positions,serp,total}`, duration, failures (max 50) and warnings.
+- Single-node design: the scheduler lives in the app process and assumes one Agency replica. Schedules are stored in `project_refresh_schedules` (migration 3, keyed by project/workspace; deleted with the project). On restart, interrupted `running` statuses are marked `failed`; the next slot continues normally.
 
 ### Team members (admin only)
 
@@ -503,7 +503,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 | 404 | `USER_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `LIST_NOT_FOUND`, `REPORT_NOT_FOUND` | Missing resource in the session's workspace (or unavailable public report token → `REPORT_UNAVAILABLE`). |
 | 400 | `INVALID_REPORT_TITLE`, `INVALID_REPORT_NOTES`, `INVALID_REPORT_EXPIRY`, `INVALID_REPORT_PASSWORD`, `INVALID_REPORT_SECTIONS`, `INVALID_KEYWORD_SELECTION`, `INVALID_PROJECT`, `INVALID_SUPERSEDES_REPORT` | Report create/update validation. |
 | 400 | `BAD_SCHEDULE` | Invalid scheduled-refresh field (runs per day must be 1 or 2; start hour 0–23; booleans must be true/false). |
-| 409 | `SCHEDULE_RUNNING` | A scheduled refresh is already running for this workspace (`POST /api/workspace/schedule/run`). |
+| 409 | `SCHEDULE_RUNNING` | A scheduled refresh is already running for this project (`POST /api/lists/:id/schedule/run`). |
 | 400/401 | `REPORT_PASSWORD_INVALID` (401), `REPORT_UNAVAILABLE` (404), `REPORT_SNAPSHOT_INVALID` (500), `REPORT_FORBIDDEN` (403) | Public unlock / report access errors. |
 | 409 | `ALREADY_SETUP`, `EMAIL_EXISTS` | Setup already completed / duplicate email. |
 | 429 | `ACCOUNT_LOCKED` | Login lockout active. |
@@ -511,7 +511,7 @@ Reports are implemented in `server/agency/reports.ts` and wired in `server/agenc
 
 ### Audit log actions
 
-Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`, `report.published`, `report.updated`, `report.revoked`, `report.deleted`, `workspace.imported` (CLI Freelancer import; metadata contains counts only, no credentials), `workspace.schedule_updated`, `schedule.refresh_completed` (status/counts/cost only). Passwords/tokens are never written to metadata.
+Written by Agency code (best effort, never blocks the primary action): `workspace.setup`, `workspace.updated`, `credentials.updated`, `credentials.cleared`, `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.logout_all`, `auth.password.changed`, `user.created`, `user.password_reset`, `user.password_reset_cli`, `user.updated`, `user.deleted`, `project.created`, `project.updated`, `project.deleted`, `report.published`, `report.updated`, `report.revoked`, `report.deleted`, `workspace.imported` (CLI Freelancer import; metadata contains counts only, no credentials), `project.schedule_updated`, `project.schedule.refresh_completed` (project id/name/status/counts/cost only). Passwords/tokens are never written to metadata.
 
 ## DataForSEO endpoint map
 

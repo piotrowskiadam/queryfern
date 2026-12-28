@@ -43,7 +43,7 @@ Properties:
 3. **SERP overview** — top 10 with resolved publisher links, DR/PR/backlinks, estimated traffic/value, SERP features; tracked-domain highlight.
 4. **Bulk overview** — up to 100 keywords in one sortable/filterable table.
 5. **Projects/lists** — save keywords, unified comparison table, quick add/edit/remove drawer, optional tracked domain with organic top-100 position column, refresh all/selected with cost estimate.
-6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap. On Agency, admins can schedule automatic 1×/2× daily refreshes of all keywords, tracked positions, and optional fast SERP snapshots (UTC, opt-in, budget-capped).
+6. **Monitoring** — refresh projects, cache-aware fetching, actual cost ledger, monthly budget cap. On Agency, admins can schedule automatic 1×/2× daily refreshes **per project** (keywords, tracked positions, optional fast SERP snapshots; UTC, opt-in, budget-capped).
 7. **Agency reports** — publish immutable snapshots to tokenized read-only links (implemented on `agency`; public `/r/<token>` page with password/expiry/revoke/views, print/PDF styling, and cache-only or optional live refresh; see `docs/AGENCY_PLAN.md` and `docs/API.md`).
 
 ## Product principles and constraints
@@ -66,7 +66,7 @@ Properties:
 ## Current status snapshot
 
 - Freelancer v1.5.0 shipped with Linux/Windows/macOS/web/source release assets (adds the English/Polish/Spanish/Ukrainian interface and documentation suite since v1.4.0).
-- Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset), frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target), client reports (immutable snapshots, read-only `/r/<token>` public page, password/expiry/revoke/views, report management UI), scheduled workspace refreshes (1×/2× daily UTC with optional fast SERP snapshots), and Docker/Compose deployment, Freelancer import, and backup/restore operations.
+- Agency branch has backend foundation (SQLite, auth/session/CSRF/RBAC, temp password lifecycle, workspace/member/credential/usage APIs, encrypted credentials, scoped shared research/list routes, CLI reset), frontend shell (setup/login/forced password change, workspace settings/team/usage/account, edition build target), client reports (immutable snapshots, read-only `/r/<token>` public page, password/expiry/revoke/views, report management UI), per-project scheduled refreshes (1×/2× daily UTC with optional fast SERP snapshots), and Docker/Compose deployment, Freelancer import, and backup/restore operations.
 
 - Internationalization: English source + machine-translated Polish, Spanish, and Ukrainian UI with locale-aware number/date/currency formatting and a language selector in Appearance (and on Agency auth/public report pages).
 - Agency delivery: Dockerfile + Compose/Caddy bundle + self-proxy compose file, GHCR multi-arch `agency-v*` pre-release workflow, Freelancer `.data` import CLI, SQLite online backup/restore scripts, and deployment guide (`docker/README.md`).

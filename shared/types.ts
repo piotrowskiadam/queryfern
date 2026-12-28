@@ -491,6 +491,8 @@ export interface AgencyRefreshScheduleFailure {
 }
 
 export interface AgencyRefreshScheduleSummary {
+  projectId: string;
+  projectName: string;
   refreshedAt: string;
   durationMs: number;
   market: {

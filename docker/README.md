@@ -89,7 +89,7 @@ location / {
 
 ## Scheduled refresh (optional)
 
-Admins can enable **Settings → Scheduled refresh** per workspace to automatically refresh all keyword overviews, tracked-domain positions, and optional fast top-10 SERP snapshots once or twice a day (UTC). This runs inside the `app` container process — no external cron container is needed. Use **Run now** to test it immediately (paid DataForSEO requests).
+Admins can enable **Schedule** on each keyword list/project individually (each project has its own independent schedule) to automatically refresh that project's keyword overviews, tracked-domain positions, and optional fast top-10 SERP snapshots once or twice a day (UTC). This runs inside the `app` container process — no external cron container is needed. Use **Run now** on a project to test it immediately (paid DataForSEO requests).
 
 - The workspace monthly budget cap is enforced; a run is skipped if the cap is already reached, and remaining requests stop if it is hit mid-run.
 - Exact costs appear in workspace usage and in the last-run summary card (and `docker compose logs -f app` shows scheduled refresh start/completion lines).

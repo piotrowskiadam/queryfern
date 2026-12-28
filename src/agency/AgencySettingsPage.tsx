@@ -28,7 +28,6 @@ import { ErrorPanel } from '../components/StateBlocks';
 import { useToast } from '../components/Toast';
 import { formatCost, formatCurrency, formatRelative } from '../lib/format';
 import { useAgencyAuth } from './AuthProvider';
-import { RefreshSchedulePanel } from './RefreshSchedulePanel';
 import { useI18n } from '../i18n/I18nProvider';
 
 function errorText(error: unknown, fallback: string): string {
@@ -740,7 +739,6 @@ export function AgencySettingsPage() {
               )}
             </Panel>
 
-            <RefreshSchedulePanel />
           </>
         ) : !isAdmin ? (
           <Panel title={t('Workspace')} subtitle={t('Your workspace is managed by an admin.')}>

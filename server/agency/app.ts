@@ -63,10 +63,10 @@ import {
   updateReport,
 } from './reports';
 import {
-  getRefreshSchedule,
-  isScheduledRefreshRunning,
-  startScheduledRefreshInBackground,
-  updateRefreshSchedule,
+  getProjectRefreshSchedule,
+  isProjectScheduledRefreshRunning,
+  startProjectScheduledRefreshInBackground,
+  updateProjectRefreshSchedule,
 } from './scheduler';
 
 interface AgencyAppOptions {
@@ -414,27 +414,34 @@ export function createAgencyApp(options: AgencyAppOptions): Express {
     res.json({ usage: buildStatus().usage });
   });
 
-  /* ------------------------ Scheduled refresh (admin) ---------------------- */
+  /* -------------------- Scheduled refresh per project (admin) -------------- */
 
-  app.get('/api/workspace/schedule', requireAdmin, (_req, res) => {
+  app.get('/api/lists/:id/schedule', requireAdmin, (req, res) => {
     const ctx = requireAuthContext();
-    res.json({ schedule: getRefreshSchedule(db, ctx.workspaceId!) });
+    res.json({ schedule: getProjectRefreshSchedule(db, ctx.workspaceId!, String(req.params.id)) });
   });
 
-  app.patch('/api/workspace/schedule', requireAdmin, async (req, res) => {
+  app.patch('/api/lists/:id/schedule', requireAdmin, async (req, res) => {
     const ctx = requireAuthContext();
-    const schedule = await updateRefreshSchedule(db, ctx.workspaceId!, ctx.userId!, req.body || {});
+    const schedule = await updateProjectRefreshSchedule(
+      db,
+      ctx.workspaceId!,
+      ctx.userId!,
+      String(req.params.id),
+      req.body || {},
+    );
     res.json({ schedule });
   });
 
-  app.post('/api/workspace/schedule/run', requireAdmin, (_req, res) => {
+  app.post('/api/lists/:id/schedule/run', requireAdmin, (req, res) => {
     const ctx = requireAuthContext();
-    if (isScheduledRefreshRunning(ctx.workspaceId!)) {
-      throw new AppError(409, 'A scheduled refresh is already running for this workspace.', 'SCHEDULE_RUNNING');
+    const projectId = String(req.params.id);
+    if (isProjectScheduledRefreshRunning(ctx.workspaceId!, projectId)) {
+      throw new AppError(409, 'A scheduled refresh is already running for this project.', 'SCHEDULE_RUNNING');
     }
-    const started = startScheduledRefreshInBackground(db, ctx.workspaceId!);
+    const started = startProjectScheduledRefreshInBackground(db, ctx.workspaceId!, projectId);
     if (!started) {
-      throw new AppError(409, 'A scheduled refresh is already running for this workspace.', 'SCHEDULE_RUNNING');
+      throw new AppError(409, 'A scheduled refresh is already running for this project.', 'SCHEDULE_RUNNING');
     }
     res.status(202).json({ started: true });
   });

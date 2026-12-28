@@ -183,10 +183,12 @@ export const api = {
   updateAgencyWorkspace: (body: { name?: string; agencyName?: string; budgetCap?: number; cacheTtlHours?: number }) =>
     request<{ workspace: AgencyWorkspaceInfo }>('PATCH', '/workspace', { body }),
   agencyUsage: () => request<{ usage: import('../../shared/types').UsageSummary }>('GET', '/workspace/usage'),
-  agencyRefreshSchedule: () => request<{ schedule: AgencyRefreshSchedule }>('GET', '/workspace/schedule'),
-  updateAgencyRefreshSchedule: (body: UpdateAgencyRefreshScheduleInput) =>
-    request<{ schedule: AgencyRefreshSchedule }>('PATCH', '/workspace/schedule', { body }),
-  runAgencyRefreshScheduleNow: () => request<{ started: boolean }>('POST', '/workspace/schedule/run', { body: {} }),
+  projectRefreshSchedule: (projectId: string) =>
+    request<{ schedule: AgencyRefreshSchedule }>('GET', `/lists/${encodeURIComponent(projectId)}/schedule`),
+  updateProjectRefreshSchedule: (projectId: string, body: UpdateAgencyRefreshScheduleInput) =>
+    request<{ schedule: AgencyRefreshSchedule }>('PATCH', `/lists/${encodeURIComponent(projectId)}/schedule`, { body }),
+  runProjectRefreshScheduleNow: (projectId: string) =>
+    request<{ started: boolean }>('POST', `/lists/${encodeURIComponent(projectId)}/schedule/run`, { body: {} }),
   saveAgencyCredentials: (body: { apiKey?: string; login?: string; password?: string }) =>
     request<{ ok: boolean; loginMasked: string }>('PUT', '/workspace/credentials', { body }),
   disconnectAgencyCredentials: () => request<{ ok: boolean }>('DELETE', '/workspace/credentials'),

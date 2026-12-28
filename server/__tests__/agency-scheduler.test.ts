@@ -36,10 +36,10 @@ import { createAgencyProjectStore } from '../agency/stores';
 import { saveWorkspaceCredentials } from '../agency/workspace';
 import {
   __test__ as scheduleHelpers,
-  getRefreshSchedule,
+  getProjectRefreshSchedule,
   processDueSchedules,
-  runScheduledRefresh,
-  updateRefreshSchedule,
+  runProjectScheduledRefresh,
+  updateProjectRefreshSchedule,
 } from '../agency/scheduler';
 
 const ORIGINAL_ENCRYPTION_KEY = process.env.QUERYFERN_ENCRYPTION_KEY;
@@ -170,7 +170,16 @@ describe('Agency scheduled refresh API and runner', () => {
       const setup = await admin.setup();
       const workspaceId = setup.workspace.id as string;
 
-      const initial = await admin.request('GET', '/api/workspace/schedule');
+      const project = await admin.request('POST', '/api/lists', {
+        name: 'Scheduled project',
+        keywords: ['seo tools', 'keyword research'],
+        targetDomain: 'example.com',
+      });
+      expect(project.status).toBe(201);
+      const listId = project.body.list.id as string;
+      const schedulePath = `/api/lists/${listId}/schedule`;
+
+      const initial = await admin.request('GET', schedulePath);
       expect(initial.status).toBe(200);
       expect(initial.body.schedule).toMatchObject({
         enabled: false,
@@ -184,16 +193,17 @@ describe('Agency scheduled refresh API and runner', () => {
         lastSummary: null,
         nextRunAt: null,
       });
+      expect((await admin.request('GET', '/api/lists/lst_missing/schedule')).status).toBe(404);
 
-      const invalidRuns = await admin.request('PATCH', '/api/workspace/schedule', { runsPerDay: 3 });
+      const invalidRuns = await admin.request('PATCH', schedulePath, { runsPerDay: 3 });
       expect(invalidRuns.status).toBe(400);
       expect(invalidRuns.body.code).toBe('BAD_SCHEDULE');
-      const invalidHour = await admin.request('PATCH', '/api/workspace/schedule', { startHourUtc: 24 });
+      const invalidHour = await admin.request('PATCH', schedulePath, { startHourUtc: 24 });
       expect(invalidHour.status).toBe(400);
       expect(invalidHour.body.code).toBe('BAD_SCHEDULE');
-      expect((await admin.request('PATCH', '/api/workspace/schedule', { enabled: 'yes' })).body.code).toBe('BAD_SCHEDULE');
+      expect((await admin.request('PATCH', schedulePath, { enabled: 'yes' })).body.code).toBe('BAD_SCHEDULE');
 
-      const updated = await admin.request('PATCH', '/api/workspace/schedule', {
+      const updated = await admin.request('PATCH', schedulePath, {
         enabled: true,
         runsPerDay: 2,
         startHourUtc: 4,
@@ -214,17 +224,22 @@ describe('Agency scheduled refresh API and runner', () => {
 
       const audit = test.db
         .prepare('SELECT action, metadata_json FROM audit_log WHERE workspace_id = ? AND action = ?')
-        .get(workspaceId, 'workspace.schedule_updated') as { action: string; metadata_json: string };
-      expect(JSON.parse(audit.metadata_json)).toMatchObject({ enabled: true, runsPerDay: 2, startHourUtc: 4 });
+        .get(workspaceId, 'project.schedule_updated') as { action: string; metadata_json: string };
+      expect(JSON.parse(audit.metadata_json)).toMatchObject({
+        projectName: 'Scheduled project',
+        enabled: true,
+        runsPerDay: 2,
+        startHourUtc: 4,
+      });
 
       // Run now without stored DataForSEO credentials must finish as skipped, not call any paid service.
-      const run = await admin.request('POST', '/api/workspace/schedule/run', {});
+      const run = await admin.request('POST', `${schedulePath}/run`, {});
       expect(run.status).toBe(202);
       expect(run.body).toEqual({ started: true });
-      let schedule = getRefreshSchedule(test.db, workspaceId);
+      let schedule = getProjectRefreshSchedule(test.db, workspaceId, listId);
       for (let attempt = 0; attempt < 40 && schedule.lastStatus === 'running'; attempt += 1) {
         await new Promise((resolve) => setTimeout(resolve, 25));
-        schedule = getRefreshSchedule(test.db, workspaceId);
+        schedule = getProjectRefreshSchedule(test.db, workspaceId, listId);
       }
       expect(schedule.lastStatus).toBe('skipped');
       expect(schedule.lastMessage).toMatch(/credentials/i);
@@ -236,7 +251,7 @@ describe('Agency scheduled refresh API and runner', () => {
     }
   });
 
-  it('refreshes overviews, positions, and fast SERP snapshots in context and records a summary', async () => {
+  it('refreshes only the scheduled project (overviews, positions, SERP snapshots) and records a summary', async () => {
     const db = openAgencyDatabase(':memory:');
     const created = await createWorkspaceWithOwner(db, {
       workspaceName: 'Scheduler Agency',
@@ -245,17 +260,21 @@ describe('Agency scheduled refresh API and runner', () => {
       password: 'scheduler owner password 1',
     });
     const projectStore = createAgencyProjectStore(db, created.workspaceId, created.userId);
-    projectStore.createKeywordList({
-      name: 'Scheduled project',
+    const projectA = projectStore.createKeywordList({
+      name: 'Project A',
       keywords: ['seo tools', 'keyword research'],
       targetDomain: 'example.com',
+    });
+    const projectB = projectStore.createKeywordList({
+      name: 'Project B',
+      keywords: ['local seo'],
     });
     saveWorkspaceCredentials(db, created.workspaceId, created.userId, {
       header: Buffer.from('scheduler@example.com:secret-key').toString('base64'),
       login: 'scheduler@example.com',
     });
 
-    await updateRefreshSchedule(db, created.workspaceId, created.userId, {
+    await updateProjectRefreshSchedule(db, created.workspaceId, created.userId, projectA.id, {
       enabled: true,
       runsPerDay: 1,
       startHourUtc: 3,
@@ -285,12 +304,12 @@ describe('Agency scheduled refresh API and runner', () => {
     });
     vi.mocked(getSerp).mockResolvedValue({ cost: 0.002 } as never);
 
-    // Force a due state in the past so processDueSchedules picks this workspace up.
+    // Force a due state in the past so processDueSchedules picks Project A up.
     db.prepare(
-      `UPDATE workspace_settings
-       SET refresh_schedule_set_at = ?, refresh_schedule_last_run_at = NULL, refresh_schedule_enabled = 1
-       WHERE workspace_id = ?`,
-    ).run('2025-12-31T00:00:00.000Z', created.workspaceId);
+      `UPDATE project_refresh_schedules
+       SET set_at = ?, last_run_at = NULL, enabled = 1
+       WHERE project_id = ?`,
+    ).run('2025-12-31T00:00:00.000Z', projectA.id);
 
     const summaries = await processDueSchedules(db, {
       now: new Date('2026-01-01T03:00:00.000Z'),
@@ -299,6 +318,8 @@ describe('Agency scheduled refresh API and runner', () => {
     expect(summaries).toHaveLength(1);
     const summary = summaries[0];
     expect(summary).toMatchObject({
+      projectId: projectA.id,
+      projectName: 'Project A',
       lists: 1,
       activeLists: 1,
       uniqueKeywords: 2,
@@ -316,22 +337,30 @@ describe('Agency scheduled refresh API and runner', () => {
     expect(summary.cost.positions).toBeCloseTo(0.01212, 5);
     expect(summary.cost.serp).toBeCloseTo(0.004, 5);
     expect(summary.cost.total).toBeCloseTo(0.02836, 5);
-    expect(refreshAllProjects).toHaveBeenCalledWith({ location: 2840, language: 'en' });
+    expect(refreshAllProjects).toHaveBeenCalledWith({ location: 2840, language: 'en', listIds: [projectA.id] });
     expect(vi.mocked(getSerp)).toHaveBeenCalledTimes(2);
     expect(vi.mocked(getSerp)).toHaveBeenCalledWith('seo tools', 2840, 'en', true, false);
     expect(vi.mocked(getSerp)).toHaveBeenCalledWith('keyword research', 2840, 'en', true, false);
+    expect(vi.mocked(getSerp)).not.toHaveBeenCalledWith('local seo', 2840, 'en', true, false);
 
-    const schedule = getRefreshSchedule(db, created.workspaceId);
-    expect(schedule.lastStatus).toBe('success');
-    expect(schedule.lastMessage).toContain('Refreshed 2 keyword overviews');
-    expect(schedule.lastMessage).toContain('2 SERP snapshots');
-    expect(schedule.lastSummary?.cost.total).toBeCloseTo(0.02836, 5);
-    expect(schedule.lastRunAt).toBeTruthy();
+    const scheduleA = getProjectRefreshSchedule(db, created.workspaceId, projectA.id);
+    expect(scheduleA.lastStatus).toBe('success');
+    expect(scheduleA.lastMessage).toContain('Refreshed 2 keyword overviews for Project A');
+    expect(scheduleA.lastMessage).toContain('2 SERP snapshots');
+    expect(scheduleA.lastSummary?.projectId).toBe(projectA.id);
+    expect(scheduleA.lastSummary?.cost.total).toBeCloseTo(0.02836, 5);
+    expect(scheduleA.lastRunAt).toBeTruthy();
+
+    const scheduleB = getProjectRefreshSchedule(db, created.workspaceId, projectB.id);
+    expect(scheduleB.enabled).toBe(false);
+    expect(scheduleB.lastStatus).toBe('idle');
+    expect(scheduleB.lastRunAt).toBeNull();
 
     const audit = db
-      .prepare('SELECT metadata_json FROM audit_log WHERE workspace_id = ? AND action = ?')
-      .get(created.workspaceId, 'schedule.refresh_completed') as { metadata_json: string };
-    expect(JSON.parse(audit.metadata_json)).toMatchObject({ status: 'success' });
+      .prepare('SELECT entity_id, metadata_json FROM audit_log WHERE workspace_id = ? AND action = ?')
+      .get(created.workspaceId, 'project.schedule.refresh_completed') as { entity_id: string; metadata_json: string };
+    expect(audit.entity_id).toBe(projectA.id);
+    expect(JSON.parse(audit.metadata_json)).toMatchObject({ projectName: 'Project A', status: 'success' });
 
     // Running again at the same slot should not re-run because last_run_at marks this slot completed.
     vi.mocked(refreshAllProjects).mockClear();
@@ -343,8 +372,14 @@ describe('Agency scheduled refresh API and runner', () => {
     expect(second).toEqual([]);
     expect(refreshAllProjects).not.toHaveBeenCalled();
 
-    // Force can still run manually; here force again returns a summary.
-    const forced = await runScheduledRefresh(db, created.workspaceId, { force: true, logger: () => undefined });
-    expect(forced?.serpFetched).toBe(2);
+    // Force can still run a specific project manually; this also creates the schedule row on demand.
+    const forced = await runProjectScheduledRefresh(db, created.workspaceId, projectB.id, {
+      force: true,
+      logger: () => undefined,
+    });
+    expect(forced?.projectId).toBe(projectB.id);
+    expect(refreshAllProjects).toHaveBeenCalledWith({ location: 2840, language: 'en', listIds: [projectB.id] });
+    expect(vi.mocked(getSerp)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getSerp)).toHaveBeenCalledWith('local seo', 2840, 'en', true, false);
   });
 });
